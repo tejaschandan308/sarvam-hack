@@ -41,7 +41,7 @@ he answers right away.
 
 Each question is its own round: learn two or three words, hear and read the question, answer it, and see
 whether you got it right. Nothing moves on until you tap. Dotted words show what they mean when you tap them,
-and the meanings are in `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
+and the words are in `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
 look comes from `docs/learning` and `docs/clay`.
 
 In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
@@ -53,6 +53,26 @@ stands on the street.
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
+
+## Meanings, in any language
+
+Nothing on screen has a meaning written into it. Each language learners can read is one file in
+`content/meanings`, such as `en.json`, with the meaning of every word and line under a fixed id. To add one,
+copy that file, translate the values, and add a line to `LANGUAGES` in `lib/explain.ts`. English fills any gaps.
+Components get meanings from `useExplain()`, and `LanguageContext` holds the language in use.
+
+## My Kannada
+
+The notebook lists every word a learner has met, today or ever, with a level:
+
+- **Heard**: it was played out loud.
+- **Practised**: they said it and were understood, with that word on screen at some point in the round.
+- **Recalled**: they said it and were understood, without seeing it first.
+
+Only words Sarvam really heard count. Asking for less sugar with "kammi" finishes the round, but says nothing
+about "kadime". `lib/progress.ts` has the rules, and `lib/learning.ts` saves small events in the browser under
+`swalpa:learning:v1`: word id, place, round, date and whether there was help. Recordings and transcripts are
+never saved. Progress stays on one device and goes if the browser's site data is cleared.
 
 ## Limits
 

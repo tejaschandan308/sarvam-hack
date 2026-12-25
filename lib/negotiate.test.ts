@@ -165,7 +165,7 @@ test("no sequence of replies reaches a fare he cannot say", () => {
 
 test("every line with a fare fills in completely", () => {
   for (const move of Object.keys(DRIVER_LINES) as Move[]) {
-    const { kannada, roman, english } = driverLine(move, 150);
-    assert.ok(![kannada, roman, english].join().includes("{fare}"));
+    const { kannada, roman, meaning } = driverLine(move, 150);
+    assert.ok(![kannada, roman, meaning.en].join().includes("{fare}"));
   }
 });

@@ -1,11 +1,16 @@
 import type { Intent, Phrase } from "../lib/scene.ts";
+import { useSeen } from "../lib/learning.ts";
+import { idsIn } from "../lib/words.ts";
 import { Play, type Playback } from "./Play.tsx";
+import { useExplain } from "./useExplain.ts";
 
 export function PhraseList({ phrases, used = [], showEnglish = true, ...playback }: {
   phrases: Phrase[];
   used?: Intent[];
   showEnglish?: boolean;
 } & Playback) {
+  const explain = useExplain();
+  useSeen(phrases.flatMap(({ roman }) => idsIn(roman)));
   return (
     <ul className="phrases">
       {phrases.map((phrase) => (
@@ -13,7 +18,7 @@ export function PhraseList({ phrases, used = [], showEnglish = true, ...playback
           <div>
             <p className="roman">{phrase.roman}</p>
             <p className="kannada" lang="kn">{phrase.kannada}</p>
-            {showEnglish && <p className="english">{phrase.english}</p>}
+            {showEnglish && <p className="english">{explain(phrase.meaning)}</p>}
             {used.includes(phrase.intent) && <p className="tried">Already used</p>}
           </div>
           <Play line={phrase} voice="tutor" {...playback} />

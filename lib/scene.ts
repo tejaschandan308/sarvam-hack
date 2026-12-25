@@ -1,13 +1,18 @@
 // Everything written by hand for the auto driver scene.
 // The Kannada here is what learners copy, so have a native speaker check any change.
 
+import { meaningOf, type Meaning } from "./explain.ts";
+
 export const OPENING_FARE = 250;
 export const LOCAL_FARE = 120;
 export const MAX_REPLIES = 8;
 /** What you have on you at the start of each ride. */
 export const START_MONEY = 500;
 
-export type Line = { kannada: string; roman: string; english: string };
+/** Where a conversation happens. Progress is saved with these, so don't rename one. */
+export type Scene = "auto" | "coffee";
+
+export type Line = { kannada: string; roman: string; meaning: Meaning };
 
 export const INTENTS = [
   "destination",
@@ -31,62 +36,62 @@ export const PHRASES: Phrase[] = [
     intent: "destination",
     kannada: "ಕೋರಮಂಗಲಕ್ಕೆ ಹೋಗ್ಬೇಕು.",
     roman: "Koramangala-kke hogbeku.",
-    english: "I need to go to Koramangala.",
+    meaning: meaningOf("lines", "auto/reply-destination"),
   },
   {
     intent: "ask_price",
     kannada: "ಕೋರಮಂಗಲಕ್ಕೆ ಎಷ್ಟು ಆಗುತ್ತೆ?",
     roman: "Koramangala-kke eshtu aagutte?",
-    english: "How much to Koramangala?",
+    meaning: meaningOf("lines", "auto/reply-ask_price"),
   },
   {
     intent: "too_costly",
     kannada: "ತುಂಬಾ ಜಾಸ್ತಿ ಆಯ್ತು!",
     roman: "Tumba jaasti aaytu!",
-    english: "That's too much!",
+    meaning: meaningOf("lines", "auto/reply-too_costly"),
   },
   {
     intent: "ask_reduce",
     kannada: "ಸ್ವಲ್ಪ ಕಡಿಮೆ ಮಾಡಿ.",
     roman: "Swalpa kadime maadi.",
-    english: "Bring it down a little.",
+    meaning: meaningOf("lines", "auto/reply-ask_reduce"),
   },
   {
     intent: "meter",
     kannada: "ಮೀಟರ್ ಹಾಕಿ.",
     roman: "Meter haaki.",
-    english: "Put the meter on.",
+    meaning: meaningOf("lines", "auto/reply-meter"),
   },
   {
     intent: "local",
     kannada: "ದಿನಾ ಇದೇ ದಾರೀಲಿ ಹೋಗ್ತೀನಿ.",
     roman: "Dina ide daari-li hogteeni.",
-    english: "I go this way every day.",
+    meaning: meaningOf("lines", "auto/reply-local"),
   },
   {
     intent: "offer",
     kannada: "ನೂರಾ ಐವತ್ತು ರೂಪಾಯಿ ಕೊಡ್ತೀನಿ.",
     roman: "Noora aivattu rupaayi kodteeni.",
-    english: "I'll give you 150 rupees.",
+    meaning: meaningOf("lines", "auto/reply-offer"),
   },
   {
     intent: "walk_away",
     kannada: "ಬೇಡ ಬಿಡಿ, ಬೇರೆ ಆಟೋ ನೋಡ್ತೀನಿ.",
     roman: "Beda bidi, bere auto nodteeni.",
-    english: "Forget it, I'll find another auto.",
+    meaning: meaningOf("lines", "auto/reply-walk_away"),
   },
   {
     intent: "accept",
     kannada: "ಸರಿ, ಹೋಗೋಣ.",
     roman: "Sari, hogona.",
-    english: "Okay, let's go.",
+    meaning: meaningOf("lines", "auto/reply-accept"),
   },
 ];
 
 export const OPENING_LINE: Line = {
   kannada: "ಹೇಳಿ, ಎಲ್ಲಿಗೆ ಹೋಗ್ಬೇಕು?",
   roman: "Heli, ellige hogbeku?",
-  english: "Tell me, where do you want to go?",
+  meaning: meaningOf("lines", "auto/opening"),
 };
 
 // Sarvam's voice misreads some fares written as digits (250 came out as 200),
@@ -115,17 +120,18 @@ export function isFare(value: unknown): value is number {
 }
 
 /** How a fare appears in each version of a line, so the screen can point it out. */
-export function fareText(fare: number): Line {
+export function fareText(fare: number): { kannada: string; roman: string; figure: string } {
   const [kannada, roman] = FARE_WORDS[fare];
-  return { kannada, roman, english: `₹${fare}` };
+  return { kannada, roman, figure: `₹${fare}` };
 }
 
 /** Put a real fare where a line says {fare}. */
 export function fillFare(line: Line, fare: number): Line {
-  const { kannada, roman, english } = fareText(fare);
+  const { kannada, roman, figure } = fareText(fare);
+  const meanings = Object.entries(line.meaning).map(([language, text]) => [language, text.replaceAll("{fare}", figure)]);
   return {
     kannada: line.kannada.replaceAll("{fare}", kannada),
     roman: line.roman.replaceAll("{fare}", roman),
-    english: line.english.replace(/\{fare\}( rupees)?/g, english),
+    meaning: Object.fromEntries(meanings),
   };
 }

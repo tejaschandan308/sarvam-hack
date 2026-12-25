@@ -5,18 +5,22 @@ import { Action, ARROW } from "../components/Action.tsx";
 import { Coffee } from "../components/Coffee.tsx";
 import { Conversation, YourTurn } from "../components/Conversation.tsx";
 import { Menu, Original, type MenuView } from "../components/Menu.tsx";
-import { WHO, type Message, type Scene } from "../components/Message.tsx";
+import { WHO, type Message } from "../components/Message.tsx";
+import { Notebook } from "../components/Notebook.tsx";
 import { PhraseList } from "../components/PhraseList.tsx";
 import { CHECK, Icon } from "../components/Play.tsx";
 import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { Tabs, type Tab } from "../components/Tabs.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
 import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
+import { say, useProgress, visit } from "../lib/learning.ts";
 import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
+import { learned } from "../lib/progress.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
-import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line } from "../lib/scene.ts";
+import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Scene } from "../lib/scene.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
 import { loadClip, useVoice } from "../lib/useVoice.ts";
@@ -28,9 +32,13 @@ const OPENING: Message[] = [{ from: "them", scene: "auto", line: OPENING_LINE, f
 /** Further up the road than in layout.json, so the card never covers their feet on a short phone. */
 const MEET = { x: 462, y: 1168, width: 588 };
 const PIN = { x: 387, y: 630, width: 82 };
+/** In front of the coffee stall. */
+const STALL = { x: 715, y: 650 };
 const PUSH_IN_MS = 300;
+/** What the sugar line at the coffee stall borrows from bargaining. */
+const HINT_REUSED = ["swalpa", "kadime"];
 
-type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee";
+type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "words";
 type View = "menu" | MenuView | "review";
 const POSES = ["listen", "quote", "laugh"] as const;
 type Pose = (typeof POSES)[number];
@@ -57,10 +65,12 @@ export default function Page() {
   const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
   const [view, setView] = useState<View>("menu");
+  const progress = useProgress();
   const sheet = useRef<HTMLDialogElement>(null);
   const voice = useVoice();
   const lesson = useLesson(voice, "driver", () => {
     sheet.current?.close();
+    visit(null);
     setScreen("ending");
   });
   const mic = useMic<TurnResult>({
@@ -108,6 +118,7 @@ export default function Page() {
   function reset(to: Screen) {
     sheet.current?.close();
     voice.stop();
+    visit(null);
     mic.reset();
     setGame(NEW_GAME);
     setExit(null);
@@ -118,22 +129,41 @@ export default function Page() {
     setScreen(to);
   }
 
-  function start() {
+  function start(justRead: string[] = []) {
     reset("pushing-in");
+    visit("auto", justRead);
     lesson.begin(FIRST_ROUND);
   }
 
+  const atTheStall: Message = { from: "them", scene: "coffee", line: ORDERS.coffee.says, fare: null };
+
+  /** After a ride, so the review still has it. */
   function getCoffee() {
     voice.stop();
-    setMessages((all) => [...all, { from: "them", scene: "coffee", line: ORDERS.coffee.says, fare: null }]);
+    visit("coffee");
+    setMessages((all) => [...all, atTheStall]);
     setScreen("coffee");
   }
+
+  /** Straight from the street or the notebook. */
+  function go(to: Scene, justRead?: string[]) {
+    if (to === "auto") return start(justRead);
+    reset("coffee");
+    visit("coffee", justRead);
+    setMessages([atTheStall]);
+  }
+
+  const openTab = (tab: Tab) => reset(tab === "words" ? "words" : "home");
+  // With Manju today or on any earlier day, so let them try the sugar line from memory.
+  const said = learned(progress).filter(({ level }) => level !== "heard").map(({ word }) => word);
+  const knowsPhrase = game.used.includes("ask_reduce") || HINT_REUSED.every((word) => said.includes(word));
 
   function onAnswer(result: TurnResult) {
     if (!result.heard) return;
     const { heard, inKannada, feedback, driver, state, move } = result;
     const isRight = state.status === "deal" || state.fare !== game.fare;
     const isOver = state.status !== "playing";
+    if (isRight) say(`${heard.kannada} ${heard.roman}`, result.isGuess);
     const title = isRight ? (feedback.kind === "better" ? "He understood you" : "Correct!") : missed(result);
     // Asked again after English, the question is still the same one.
     const asksAgain = move === "not_kannada";
@@ -144,7 +174,7 @@ export default function Page() {
         from: "you",
         scene: "auto",
         // English said back in English isn't worth showing twice.
-        line: inKannada ? heard : { ...heard, english: "" },
+        line: inKannada ? heard : { ...heard, meaning: {} },
         feedback,
         reason: `${title}.`,
       },
@@ -197,7 +227,8 @@ export default function Page() {
   return (
     <main className={`stage ${screen}`}>
       <h1 className="sr-only">Swalpa: get around Bengaluru in Kannada</h1>
-      {(screen === "home" || screen === "pushing-in") && <Home onStart={start} />}
+      {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} />}
+      {screen === "words" && <Notebook voice={voice} onTab={openTab} onGo={go} />}
       {screen === "talk" && (
         <Conversation
           {...WHO.auto}
@@ -224,11 +255,11 @@ export default function Page() {
         </Conversation>
       )}
       {screen === "ending" && (
-        <Ending game={game} exit={exit} onAgain={start} onCoffee={getCoffee} onReview={() => open("review")} />
+        <Ending game={game} exit={exit} onAgain={() => start()} onCoffee={getCoffee} onReview={() => open("review")} onWords={() => openTab("words")} />
       )}
       {screen === "coffee" && (
         <Coffee
-          knowsPhrase={game.used.includes("ask_reduce")}
+          knowsPhrase={knowsPhrase}
           showEnglish={showEnglish}
           voice={voice}
           onMessages={(more) => setMessages((all) => [...all, ...more])}
@@ -236,6 +267,7 @@ export default function Page() {
           onBack={() => reset("home")}
           onMenu={() => open("menu")}
           onReview={() => open("review")}
+          onWords={() => openTab("words")}
         />
       )}
 
@@ -245,6 +277,8 @@ export default function Page() {
         onBack={menuViews.some(([name]) => name === view) ? () => setView("menu") : undefined}
         onClose={() => {
           if (lesson.step !== "listen") voice.stop();
+          // Closed views are taken away, so nothing in them counts as seen later.
+          setView("menu");
         }}
       >
         {view === "menu" && (
@@ -286,7 +320,7 @@ export default function Page() {
           </ul>
         )}
         {view === "review" && (
-          <Review game={game} messages={messages} showEnglish={showEnglish} onAgain={start} {...playback} />
+          <Review game={game} messages={messages} showEnglish={showEnglish} onAgain={() => start()} {...playback} />
         )}
       </Sheet>
     </main>
@@ -328,7 +362,7 @@ function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
   );
 }
 
-function Home({ onStart }: { onStart: () => void }) {
+function Home({ onStart, onCoffee, onTab }: { onStart: () => void; onCoffee: () => void; onTab: (tab: Tab) => void }) {
   return (
     <>
       <World>
@@ -340,13 +374,17 @@ function Home({ onStart }: { onStart: () => void }) {
             <path className="mark" d="M47 25v26M47 68v1" />
           </svg>
         </button>
+        <button className="clay pill stall-sign" style={at(STALL)} onClick={onCoffee} aria-label="Go to Darshini, the coffee stall">
+          <img src="/art/learning/coffee.webp" alt="" /> Darshini
+        </button>
       </World>
       <header className="hud">
         <p className="clay pill"><i className="sun" aria-hidden="true" /> Day 1 · Koramangala</p>
       </header>
-      <Card title="Get an auto to Koramangala" note={`${LESSON.length} short rounds, a few words at a time.`}>
+      <Card title="Get an auto to Koramangala">
         <Action icon={ARROW} onClick={onStart}>Meet Manju</Action>
       </Card>
+      <Tabs on="explore" onOpen={onTab} />
     </>
   );
 }
@@ -362,18 +400,24 @@ function Card({ title, note, children }: { title: string; note?: string; childre
   );
 }
 
-function Ending({ game, exit, onAgain, onCoffee, onReview }: {
+function Ending({ game, exit, onAgain, onCoffee, onReview, onWords }: {
   game: GameState;
   exit: Exit | null;
   onAgain: () => void;
   onCoffee: () => void;
   onReview: () => void;
+  onWords: () => void;
 }) {
   const [skip, setSkip] = useState(false);
   const [arrived, setArrived] = useState(false);
   const fare = game.status === "deal" ? game.fare : null;
   const saved = OPENING_FARE - (fare ?? OPENING_FARE);
-  const review = <button className="link" onClick={onReview}>Review</button>;
+  const review = (
+    <p className="links">
+      <button className="link" onClick={onWords}>My words</button>
+      <button className="link" onClick={onReview}>Review</button>
+    </p>
+  );
 
   return (
     <>

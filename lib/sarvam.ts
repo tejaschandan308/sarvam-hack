@@ -218,7 +218,7 @@ export async function understand(
       kannada: transcript,
       // The model turns English into Kannada here, which isn't what they said.
       roman: inKannada ? String(reply.roman) : transcript,
-      english: String(reply.english),
+      meaning: { en: String(reply.english) },
     },
   };
 }
@@ -277,7 +277,7 @@ export async function check(verbatim: string): Promise<Check | null> {
     const better = {
       kannada: String(reply.fixed),
       roman: String(reply.roman),
-      english: String(reply.english),
+      meaning: { en: String(reply.english) },
     };
     // It sometimes says "wrong" and then repeats the same sentence.
     if (reply.verdict === "correct" || sameWords(better.kannada, verbatim)) return { correct: true };

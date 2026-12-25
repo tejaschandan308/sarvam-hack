@@ -1,5 +1,6 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
+import { meaningOf } from "./explain.ts";
 import {
   fillFare,
   LOCAL_FARE,
@@ -172,52 +173,52 @@ export const DRIVER_LINES: Record<Move, Line> = {
   quote: {
     kannada: "ಕೋರಮಂಗಲಕ್ಕಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Koramangala-kka? {fare} rupaayi aagutte.",
-    english: "Koramangala? That'll be {fare}.",
+    meaning: meaningOf("lines", "auto/quote"),
   },
   drop: {
     kannada: "ಸರಿ ಬಿಡಿ, {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
     roman: "Sari bidi, {fare} rupaayi kodi.",
-    english: "Alright fine, give me {fare}.",
+    meaning: meaningOf("lines", "auto/drop"),
   },
   hold: {
     kannada: "ಅದೆಲ್ಲ ಸರಿ, {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Adella sari, {fare} rupaayi aagutte.",
-    english: "That's all fine, it's {fare}.",
+    meaning: meaningOf("lines", "auto/hold"),
   },
   repeat: {
     kannada: "ಅದನ್ನೇ ಎಷ್ಟು ಸಲ ಹೇಳ್ತೀರಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Adanne eshtu sala helteera? {fare} rupaayi aagutte.",
-    english: "How many times will you say that? It's {fare}.",
+    meaning: meaningOf("lines", "auto/repeat"),
   },
   lowball: {
     kannada: "ಅಷ್ಟಕ್ಕೆ ಆಗಲ್ಲ! {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
     roman: "Ashtakke aagalla! {fare} rupaayi kodi.",
-    english: "Not for that much! Give me {fare}.",
+    meaning: meaningOf("lines", "auto/lowball"),
   },
   last_price: {
     kannada: "{fare} ರೂಪಾಯಿ, ಇದೇ ಕೊನೆ ರೇಟು.",
     roman: "{fare} rupaayi, ide kone rate-u.",
-    english: "{fare}, that's my last price.",
+    meaning: meaningOf("lines", "auto/last_price"),
   },
   not_kannada: {
     kannada: "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ, ಸ್ವಲ್ಪ ಸ್ವಲ್ಪ ಸಾಕು.",
     roman: "Kannada-dalli heli, swalpa swalpa saaku.",
-    english: "Say it in Kannada, even a little is enough.",
+    meaning: meaningOf("lines", "auto/not_kannada"),
   },
   ask_destination: {
     kannada: "ಸರಿ, ಎಲ್ಲಿಗೆ ಹೋಗ್ಬೇಕು ಹೇಳಿ.",
     roman: "Sari, ellige hogbeku heli.",
-    english: "Okay, tell me where you want to go.",
+    meaning: meaningOf("lines", "auto/ask_destination"),
   },
   deal: {
     kannada: "ಆಯ್ತು, {fare} ರೂಪಾಯಿ. ಬನ್ನಿ, ಕೂತ್ಕೊಳ್ಳಿ!",
     roman: "Aaytu, {fare} rupaayi. Banni, kootkolli!",
-    english: "Okay, {fare}. Come, get in!",
+    meaning: meaningOf("lines", "auto/deal"),
   },
   leave: {
     kannada: "ಆಗಲ್ಲ ಬಿಡಿ, ನಾನು ಹೊರಟೆ.",
     roman: "Aagalla bidi, naanu horate.",
-    english: "Not possible, I'm off.",
+    meaning: meaningOf("lines", "auto/leave"),
   },
 };
 

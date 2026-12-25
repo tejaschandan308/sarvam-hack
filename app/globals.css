@@ -189,6 +189,58 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } }
 .skip { position: absolute; z-index: 2; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom)); translate: -50%; padding-inline: 2rem; }
 
+.links { display: flex; justify-content: center; }
+/* A place you can go, on the street itself */
+.stall-sign { position: absolute; transform: translate(-50%, -50%); padding: 0.15rem 0.9rem 0.15rem 0.5rem; font-size: 1.1rem; white-space: nowrap; }
+.world .stall-sign img { width: 1.9rem; }
+
+/* Where you can go from the street and the notebook */
+.stage.home, .stage.pushing-in, .stage.words { --tabs: calc(4.3rem + env(safe-area-inset-bottom)); }
+.stage.home .backdrop, .stage.pushing-in .backdrop { inset: 0 0 var(--tabs); container-type: size; }
+.stage.home .card, .stage.pushing-in .card { bottom: calc(var(--tabs) + 0.9rem); }
+.tabs { position: absolute; z-index: 2; inset: auto 0 0; height: var(--tabs); padding: 0.3rem 0.75rem env(safe-area-inset-bottom); display: flex; justify-content: center; gap: 0.5rem; border-top: 1px solid var(--line); background: #fffcf5; }
+.tabs button { flex: 0 1 9rem; padding: 0; display: grid; justify-items: center; align-content: center; color: var(--muted); font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+.tabs span { padding: 0 1.3rem; border-radius: 1.2rem; }
+.tabs img { display: block; height: 2.4rem; }
+.tabs [aria-current] { color: var(--rust); }
+.tabs [aria-current] span { background: #f9e6c7; }
+
+/* My Kannada */
+.stage.words { padding-bottom: var(--tabs); background: var(--cream); }
+.book-head { flex: none; padding: max(0.6rem, env(safe-area-inset-top)) 1.1rem 1.3rem; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(#bee6d5, #e8f4d3); }
+.book-head h2 { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+.book-head p { color: var(--leaf); font-size: 1.1rem; font-weight: 700; }
+.book-head img { height: 5.2rem; margin-bottom: -0.5rem; }
+.book { position: relative; flex: 1; min-height: 0; margin-top: -1.1rem; padding: 0.75rem 0.75rem 1rem; overflow: hidden auto; border-radius: 1.6rem 1.6rem 0 0; background: var(--cream); }
+.switch { display: grid; grid-template-columns: 1fr 1fr; padding: 0.2rem; border-radius: 1.5rem; background: #f0e3c9; }
+.switch button { min-height: 2.75rem; border-radius: 1.3rem; color: var(--muted); font-size: 1.05rem; font-weight: 700; }
+.switch [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 0 #e5ca9e; }
+.book-list { margin-top: 0.6rem; padding: 0 0.9rem; border-radius: 1.3rem; background: #fff; box-shadow: 0 3px 0 #e5ca9e; }
+.book-list li + li { border-top: 1px solid #f1e5cc; }
+.book-list button { width: 100%; min-height: 3.25rem; padding: 0.3rem 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.5rem; text-align: left; }
+.book-list b { display: block; font-size: 1.2rem; font-weight: 750; line-height: 1.15; }
+.book-list .english { font-size: 1rem; line-height: 1.2; }
+.book-list .icon { width: 1rem; height: 1rem; color: var(--muted); }
+.book-empty { padding: 1rem 0.5rem; display: grid; justify-items: center; gap: 0.8rem; text-align: center; font-size: 1.15rem; }
+.book-empty img { width: min(12rem, 25cqh); }
+.level { min-width: 5.3rem; padding: 0.15rem 0.7rem; border-radius: 0.9rem; font-size: 0.92rem; font-weight: 700; text-align: center; }
+.level.heard { background: #eeeadf; color: #655040; }
+.level.practised { background: #ffebbc; color: #834308; }
+.level.recalled { background: #d9eedc; color: var(--leaf); }
+.detail-word { display: flex; align-items: center; gap: 0.8rem; }
+.detail-word div { flex: 1; }
+.detail-word p { font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.detail-word .link { display: block; }
+.detail-word [lang] { font-size: 1.25rem; }
+.detail > .fine { margin-bottom: 0.6rem; }
+.examples { display: grid; gap: 0.5rem; }
+.examples li { padding: 0.6rem 0.6rem 0.6rem 0.7rem; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.7rem; border-radius: 1.2rem; background: #fff; }
+.examples img { width: 100%; }
+.examples .sentence { font-size: 1.2rem; font-weight: 700; line-height: 1.5; }
+.word-note { margin-top: 0.8rem; color: var(--leaf); font-weight: 700; text-align: center; text-wrap: balance; }
+/* Always in reach, even when large text makes the sheet scroll. */
+.detail .action { position: sticky; bottom: 0.4rem; margin-top: 0.8rem; }
+
 /* Talking to someone: them above, one thought below */
 .stage.talk .hud, .stage.coffee .hud { position: absolute; inset: 0 0 auto; }
 .portrait { position: relative; flex: 1 1 0; min-height: 8rem; background: var(--gold); overflow: hidden; }

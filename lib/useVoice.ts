@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import coffee from "../content/coffee.json";
+import { hear } from "./learning.ts";
 import { createPlayer, type Now } from "./player.ts";
 import type { Voice } from "./sarvam.ts";
 
@@ -30,7 +31,14 @@ export function useVoice() {
   const [now, setNow] = useState<Now<Voice> | null>(null);
   const [{ say, stop }] = useState(() => {
     let audio: HTMLAudioElement | null = null;
-    return createPlayer<Voice>({ speaker: () => (audio ??= new Audio()), load: loadClip, onChange: setNow });
+    return createPlayer<Voice>({
+      speaker: () => (audio ??= new Audio()),
+      load: loadClip,
+      onChange: (next) => {
+        setNow(next);
+        if (next?.state === "playing") hear(next.text);
+      },
+    });
   });
   useEffect(() => stop, [stop]);
   return { say, stop, now };

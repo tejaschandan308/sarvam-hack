@@ -1,85 +1,103 @@
-// What each word means, for the dotted words you can tap and the words taught before a round.
-// Every word in a hand-written line must be here. Have a native speaker check any change.
+// The words in the lines, for the dotted words you can tap, the words taught before a round and My Kannada.
+// What they mean is in content/meanings, once per language. Have a native speaker check any change.
 
+import { meaningOf, type Meaning } from "./explain.ts";
+import { soundsOf } from "./match.ts";
 import { FARES, fareText, type Intent } from "./scene.ts";
 
-export type Word = { roman: string; kannada: string; english: string };
+/** id is null for a price: it can be tapped, but it isn't a word to collect. */
+export type Word = { id: string | null; roman: string; kannada: string; meaning: Meaning };
 
-/** By how it's written in the lines, in small letters: the Kannada, then what it means there. */
-const MEANINGS: Record<string, [kannada: string, english: string]> = {
-  aagalla: ["ಆಗಲ್ಲ", "not possible"],
-  aagutte: ["ಆಗುತ್ತೆ", "it will be"],
-  aaytu: ["ಆಯ್ತು", "it has become"],
-  // On its own at the start of a line, it agrees.
-  "aaytu,": ["ಆಯ್ತು", "okay, done"],
-  adanne: ["ಅದನ್ನೇ", "that same thing"],
-  adella: ["ಅದೆಲ್ಲ", "all that"],
-  adirli: ["ಅದಿರ್ಲಿ", "leave that aside"],
-  ashtakke: ["ಅಷ್ಟಕ್ಕೆ", "for that much"],
-  auto: ["ಆಟೋ", "auto"],
-  banni: ["ಬನ್ನಿ", "come"],
-  beda: ["ಬೇಡ", "don't want it"],
-  bedvaa: ["ಬೇಡ್ವಾ", "don't you want it?"],
-  bekaa: ["ಬೇಕಾ", "do you want?"],
-  beku: ["ಬೇಕು", "want, need"],
-  bere: ["ಬೇರೆ", "another"],
-  bidi: ["ಬಿಡಿ", "leave it, never mind"],
-  bisi: ["ಬಿಸಿ", "hot"],
-  coffee: ["ಕಾಫಿ", "coffee"],
-  "daari-li": ["ದಾರೀಲಿ", "on the road"],
-  dhanyavaada: ["ಧನ್ಯವಾದ", "thank you"],
-  dina: ["ದಿನಾ", "every day"],
-  duddu: ["ದುಡ್ಡು", "money"],
-  ellige: ["ಎಲ್ಲಿಗೆ", "where to"],
-  enandri: ["ಏನಂದ್ರಿ", "what did you say?"],
-  enu: ["ಏನು", "what"],
-  eshtaaytu: ["ಎಷ್ಟಾಯ್ತು", "how much is it?"],
-  eshtu: ["ಎಷ್ಟು", "how much, how many"],
-  famous: ["ಫೇಮಸ್", "famous"],
-  haaki: ["ಹಾಕಿ", "put, add"],
-  haakli: ["ಹಾಕ್ಲಿ", "shall I add"],
-  heli: ["ಹೇಳಿ", "tell me, say it"],
-  helteera: ["ಹೇಳ್ತೀರಾ", "will you say"],
-  hogbeku: ["ಹೋಗ್ಬೇಕು", "need to go"],
-  hogona: ["ಹೋಗೋಣ", "let's go"],
-  hogteeni: ["ಹೋಗ್ತೀನಿ", "I go"],
-  horate: ["ಹೊರಟೆ", "I'm off"],
-  ide: ["ಇದೇ", "this very"],
-  innond: ["ಇನ್ನೊಂದ್", "one more"],
-  innu: ["ಇನ್ನೂ", "even more"],
-  ippattu: ["ಇಪ್ಪತ್ತು", "20"],
-  jaasti: ["ಜಾಸ್ತಿ", "a lot, too much"],
-  jaastina: ["ಜಾಸ್ತಿನಾ", "more?"],
-  kadime: ["ಕಡಿಮೆ", "less"],
-  kahi: ["ಕಹಿ", "bitter"],
-  "kannada-dalli": ["ಕನ್ನಡದಲ್ಲಿ", "in Kannada"],
-  kannadadalli: ["ಕನ್ನಡದಲ್ಲಿ", "in Kannada"],
-  kodi: ["ಕೊಡಿ", "give"],
-  kodteeni: ["ಕೊಡ್ತೀನಿ", "I'll give"],
-  kone: ["ಕೊನೆ", "last"],
-  kootkolli: ["ಕೂತ್ಕೊಳ್ಳಿ", "sit down"],
-  "koramangala-kka": ["ಕೋರಮಂಗಲಕ್ಕಾ", "to Koramangala?"],
-  "koramangala-kke": ["ಕೋರಮಂಗಲಕ್ಕೆ", "to Koramangala"],
-  kottilla: ["ಕೊಟ್ಟಿಲ್ಲ", "haven't given"],
-  maadi: ["ಮಾಡಿ", "make it, do it"],
-  matte: ["ಮತ್ತೆ", "again"],
-  meter: ["ಮೀಟರ್", "the fare meter"],
-  naanu: ["ನಾನು", "I"],
-  nam: ["ನಮ್", "our"],
-  nodteeni: ["ನೋಡ್ತೀನಿ", "I'll look for"],
-  ondu: ["ಒಂದು", "one"],
-  "rate-u": ["ರೇಟು", "price"],
-  rupaayi: ["ರೂಪಾಯಿ", "rupees"],
-  saaku: ["ಸಾಕು", "is enough"],
-  sakkare: ["ಸಕ್ಕರೆ", "sugar"],
-  sakkarene: ["ಸಕ್ಕರೆನೇ", "sugar at all"],
-  sala: ["ಸಲ", "times"],
-  sari: ["ಸರಿ", "okay"],
-  sihi: ["ಸಿಹಿ", "sweet"],
-  swalpa: ["ಸ್ವಲ್ಪ", "a little"],
-  togolli: ["ತಗೊಳ್ಳಿ", "take it, here you go"],
-  tumba: ["ತುಂಬಾ", "very"],
+/**
+ * Every word in a hand-written line, by its id. Progress is saved under these ids, so don't rename one.
+ * After a colon is a second meaning of the same word.
+ */
+const WORDS: Record<string, string> = {
+  aagalla: "ಆಗಲ್ಲ",
+  aagutte: "ಆಗುತ್ತೆ",
+  aaytu: "ಆಯ್ತು",
+  "aaytu:okay": "ಆಯ್ತು",
+  adanne: "ಅದನ್ನೇ",
+  adella: "ಅದೆಲ್ಲ",
+  adirli: "ಅದಿರ್ಲಿ",
+  ashtakke: "ಅಷ್ಟಕ್ಕೆ",
+  auto: "ಆಟೋ",
+  banni: "ಬನ್ನಿ",
+  beda: "ಬೇಡ",
+  bedvaa: "ಬೇಡ್ವಾ",
+  bekaa: "ಬೇಕಾ",
+  beku: "ಬೇಕು",
+  bere: "ಬೇರೆ",
+  bidi: "ಬಿಡಿ",
+  bisi: "ಬಿಸಿ",
+  coffee: "ಕಾಫಿ",
+  "daari-li": "ದಾರೀಲಿ",
+  dhanyavaada: "ಧನ್ಯವಾದ",
+  dina: "ದಿನಾ",
+  duddu: "ದುಡ್ಡು",
+  ellige: "ಎಲ್ಲಿಗೆ",
+  enandri: "ಏನಂದ್ರಿ",
+  enu: "ಏನು",
+  eshtaaytu: "ಎಷ್ಟಾಯ್ತು",
+  eshtu: "ಎಷ್ಟು",
+  famous: "ಫೇಮಸ್",
+  haaki: "ಹಾಕಿ",
+  haakli: "ಹಾಕ್ಲಿ",
+  heli: "ಹೇಳಿ",
+  helteera: "ಹೇಳ್ತೀರಾ",
+  hogbeku: "ಹೋಗ್ಬೇಕು",
+  hogona: "ಹೋಗೋಣ",
+  hogteeni: "ಹೋಗ್ತೀನಿ",
+  horate: "ಹೊರಟೆ",
+  ide: "ಇದೇ",
+  innond: "ಇನ್ನೊಂದ್",
+  innu: "ಇನ್ನೂ",
+  ippattu: "ಇಪ್ಪತ್ತು",
+  jaasti: "ಜಾಸ್ತಿ",
+  jaastina: "ಜಾಸ್ತಿನಾ",
+  kadime: "ಕಡಿಮೆ",
+  kahi: "ಕಹಿ",
+  "kannada-dalli": "ಕನ್ನಡದಲ್ಲಿ",
+  kodi: "ಕೊಡಿ",
+  kodteeni: "ಕೊಡ್ತೀನಿ",
+  kone: "ಕೊನೆ",
+  kootkolli: "ಕೂತ್ಕೊಳ್ಳಿ",
+  "koramangala-kka": "ಕೋರಮಂಗಲಕ್ಕಾ",
+  "koramangala-kke": "ಕೋರಮಂಗಲಕ್ಕೆ",
+  kottilla: "ಕೊಟ್ಟಿಲ್ಲ",
+  maadi: "ಮಾಡಿ",
+  matte: "ಮತ್ತೆ",
+  meter: "ಮೀಟರ್",
+  naanu: "ನಾನು",
+  nam: "ನಮ್",
+  nodteeni: "ನೋಡ್ತೀನಿ",
+  ondu: "ಒಂದು",
+  "rate-u": "ರೇಟು",
+  rupaayi: "ರೂಪಾಯಿ",
+  saaku: "ಸಾಕು",
+  sakkare: "ಸಕ್ಕರೆ",
+  sakkarene: "ಸಕ್ಕರೆನೇ",
+  sala: "ಸಲ",
+  sari: "ಸರಿ",
+  sihi: "ಸಿಹಿ",
+  swalpa: "ಸ್ವಲ್ಪ",
+  togolli: "ತಗೊಳ್ಳಿ",
+  tumba: "ತುಂಬಾ",
 };
+
+/** Other ways a word gets written, in the lines or when Sarvam hears it. */
+const SPELLINGS: Record<string, string> = {
+  // On its own at the start of a line, it agrees.
+  "aaytu,": "aaytu:okay",
+  "ಆಯ್ತು,": "aaytu:okay",
+  kannadadalli: "kannada-dalli",
+  aayitu: "aaytu",
+  eshtaayitu: "eshtaaytu",
+  hogabeku: "hogbeku",
+};
+
+/** You knew these before you came, so there's nothing to collect. */
+const BORROWED = ["auto", "coffee", "famous", "meter"];
 
 /** New words for each round of the ride, so you meet them before you need them. */
 const TEACHES: Partial<Record<Intent, string[]>> = {
@@ -90,24 +108,40 @@ const TEACHES: Partial<Record<Intent, string[]>> = {
   accept: ["sari", "hogona"],
 };
 
-export function word(roman: string): Word {
-  const [kannada, english] = MEANINGS[roman];
-  return { roman, kannada, english };
-}
+export const word = (id: string): Word => ({
+  id,
+  roman: id.split(":")[0],
+  kannada: WORDS[id],
+  meaning: meaningOf("words", id),
+});
 
+export const isWord = (id: string) => Object.hasOwn(WORDS, id);
 export const wordsFor = (intent: Intent): Word[] => (TEACHES[intent] ?? []).map(word);
 
 const NUMBERS = new Map(
-  FARES.map((fare) => {
+  FARES.flatMap((fare) => {
     const { kannada, roman } = fareText(fare);
-    return [roman, { kannada, roman, english: String(fare) }];
+    const number: Word = { id: null, kannada, roman, meaning: { en: String(fare) } };
+    return [[roman, number], [kannada, number]];
   }),
 );
-const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\s-]/gu, "");
+const BY_KANNADA = new Map(Object.keys(WORDS).reverse().map((id) => [WORDS[id], id]));
+const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\s-]/gu, "");
 
-/** Splits a line into its words. A price stays in one piece, and a word we can't explain has no meaning. */
-export function wordsIn(roman: string): { text: string; word: Word | null }[] {
-  const texts = roman.split(" ");
+function idOf(text: string): string | undefined {
+  for (const each of [text.toLowerCase(), letters(text)]) {
+    if (Object.hasOwn(SPELLINGS, each)) return SPELLINGS[each];
+    if (isWord(each)) return each;
+  }
+  return BY_KANNADA.get(letters(text));
+}
+
+/**
+ * Splits a line into its words, in English letters or in Kannada. A price stays in one piece,
+ * and a word we can't explain has no meaning.
+ */
+export function wordsIn(line: string): { text: string; word: Word | null }[] {
+  const texts = line.split(" ");
   const found = [];
   for (let i = 0; i < texts.length; i++) {
     const pair = texts.slice(i, i + 2).join(" ");
@@ -118,8 +152,25 @@ export function wordsIn(roman: string): { text: string; word: Word | null }[] {
       continue;
     }
     const text = texts[i];
-    const key = [text.toLowerCase(), letters(text)].find((each) => Object.hasOwn(MEANINGS, each));
-    found.push({ text, word: key ? { ...word(key), roman: letters(text) } : (NUMBERS.get(letters(text)) ?? null) });
+    const id = idOf(text);
+    found.push({ text, word: id ? { ...word(id), roman: letters(text) } : (NUMBERS.get(letters(text)) ?? null) });
   }
   return found;
 }
+
+/** The words in a line that are worth collecting. */
+export const idsIn = (line: string): string[] => [
+  ...new Set(wordsIn(line).flatMap(({ word }) => (word?.id && !BORROWED.includes(word.id) ? word.id : []))),
+];
+
+const joined = (text: string) => soundsOf(text.replaceAll("-", "")).join("");
+const BY_SOUND = new Map(
+  [
+    ...Object.entries(SPELLINGS).filter(([text]) => /^[a-z]+$/.test(text)),
+    ...Object.keys(WORDS).filter((id) => !id.includes(":")).map((id) => [id, id]),
+  ].map(([text, id]) => [joined(text), id]),
+);
+
+/** The words someone really said. A sentence can be right without the word you expected, so only these count. */
+export const idsHeard = (transcript: string): string[] =>
+  idsIn(transcript.split(/\s+/).map((text) => BY_SOUND.get(joined(text)) ?? text).join(" "));

@@ -17,6 +17,8 @@ export type TurnResult =
   | { heard: null }
   | {
       heard: Line;
+      /** Speech recognition got it wrong, so heard is the phrase we think they said. */
+      isGuess: boolean;
       inKannada: boolean;
       feedback: Feedback;
       driver: Line;
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
     }
     return Response.json({
       heard: line,
+      isGuess: guessed,
       inKannada: heard.inKannada,
       feedback,
       driver: driverLine(next.move, next.state.fare),

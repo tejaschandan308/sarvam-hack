@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import layout from "../docs/clay/layout.json";
 import { prefersStill } from "../lib/prefersStill.ts";
 
-type Spot = { x: number; y: number; width: number };
+type Spot = { x: number; y: number; width?: number };
 type Shadow = { x: number; y: number; width: number };
 
 const { stage, drive, publicRoot } = layout;
@@ -26,7 +26,7 @@ export const art = (name: string) => `${publicRoot}${name}.webp`;
 export const at = ({ x, y, width }: Spot): CSSProperties => ({
   left: `${(x / stage.width) * 100}%`,
   top: `${(y / stage.height) * 100}%`,
-  width: `${(width / stage.width) * 100}%`,
+  ...(width && { width: `${(width / stage.width) * 100}%` }),
 });
 
 export function World({ close = false, children }: { close?: boolean; children?: ReactNode }) {

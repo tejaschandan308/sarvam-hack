@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSeen } from "../lib/learning.ts";
 import type { Line } from "../lib/scene.ts";
 import type { Result, useLesson } from "../lib/useLesson.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
-import type { Word } from "../lib/words.ts";
+import { idsIn, type Word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
 import { CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
+import { useExplain } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
@@ -32,6 +34,7 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
   children: ReactNode;
 }) {
   const { step, round, result, failed, next, hear } = lesson;
+  const explain = useExplain();
   const panel = useRef<HTMLElement>(null);
   const isSpeaking = voice.now?.text === round?.line.kannada;
 
@@ -76,7 +79,7 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
           <>
             <p className="eyebrow">{isSpeaking && <Bars />} {speaker} says</p>
             <div className="line">{line}</div>
-            <Meaning key={round.line.kannada} text={round.line.english} />
+            <Meaning key={round.line.kannada} text={explain(round.line.meaning)} />
             {isFirst && !failed && <p className="fine">Tap a dotted word to see what it means.</p>}
             {failed && <p className="fine" role="status">The sound didn't play. You can still read it.</p>}
             <Action icon={ARROW} onClick={next}>{round.isLast ? "Continue" : "Answer"}</Action>
@@ -91,6 +94,8 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
 }
 
 function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer; onNext: () => void }) {
+  const explain = useExplain();
+  useSeen(words.map((each) => each.id!));
   useEffect(() => {
     for (const { kannada } of words) loadClip(kannada, "tutor").catch(() => {});
   }, [words]);
@@ -98,12 +103,12 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
     <>
       <p className="eyebrow">Words you'll need</p>
       <ul className="new-words">
-        {words.map(({ roman, kannada, english }) => (
+        {words.map(({ roman, kannada, meaning }) => (
           <li key={roman}>
-            <button onClick={() => void voice.say(kannada, "tutor")} aria-label={`Hear "${roman}": ${english}`}>
+            <button onClick={() => void voice.say(kannada, "tutor")} aria-label={`Hear "${roman}": ${explain(meaning)}`}>
               <span className={voice.now?.text === kannada ? "play on" : "play"}><Icon path={SPEAKER} /></span>
               <span><b>{roman}</b> <span lang="kn">{kannada}</span></span>
-              <span className="english">{english}</span>
+              <span className="english">{explain(meaning)}</span>
             </button>
           </li>
         ))}
@@ -113,7 +118,7 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
   );
 }
 
-/** The whole sentence in English, only when you ask, so you try the words first. */
+/** What the whole sentence means, only when you ask, so you try the words first. */
 function Meaning({ text }: { text: string }) {
   const [shown, setShown] = useState(false);
   return shown ? (
@@ -125,6 +130,8 @@ function Meaning({ text }: { text: string }) {
 
 function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlayer; onNext: () => void }) {
   const { kind, title, note, said, line, next } = result;
+  const explain = useExplain();
+  useSeen(line ? idsIn(line.roman) : []);
   return (
     <>
       <h2 className="verdict" role="status">
@@ -137,7 +144,7 @@ function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlay
           <div>
             <p className="fine">{kind === "better" ? "Even better" : "Say this"}</p>
             <p className="roman">{line.roman}</p>
-            <p>{line.english}</p>
+            <p>{explain(line.meaning)}</p>
           </div>
           <button
             className={voice.now?.text === line.kannada ? "play on" : "play"}
@@ -168,6 +175,7 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
   /** In place of the line, while it's still a secret. */
   children?: ReactNode;
 }) {
+  const explain = useExplain();
   const isListening = example !== null && voice.now?.text === example.kannada;
   const isIdle = mic.state === "idle";
 
@@ -196,7 +204,7 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
       {example ? (
         <>
           <div className="says"><Sentence roman={example.roman} voice={voice} /></div>
-          {showEnglish && <p className="meaning">{example.english}</p>}
+          {showEnglish && <p className="meaning">{explain(example.meaning)}</p>}
           <button
             className={isIdle && !isListening ? "link hear" : "link hear away"}
             onClick={() => hear(example)}

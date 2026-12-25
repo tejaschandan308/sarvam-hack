@@ -4,7 +4,7 @@ import { matchPhrase } from "./match.ts";
 import { PHRASES } from "./scene.ts";
 
 const heard = (transcript: string) => matchPhrase(transcript, PHRASES)?.intent ?? null;
-const line = (roman: string) => ({ roman, kannada: "", english: "" });
+const line = (roman: string) => ({ roman, kannada: "", meaning: {} });
 
 test("a phrase heard slightly wrong still counts", () => {
   for (const said of ["Meter haaki.", "Meter hockey.", "Meter Haki", "Peter Haki."]) {

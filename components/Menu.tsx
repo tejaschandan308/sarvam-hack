@@ -1,6 +1,11 @@
+import { useContext } from "react";
 import type { Line } from "../lib/scene.ts";
 import type { Voice } from "../lib/sarvam.ts";
+import { LANGUAGES } from "../lib/explain.ts";
+import { useSeen } from "../lib/learning.ts";
+import { idsIn } from "../lib/words.ts";
 import { Icon, Play, type Playback } from "./Play.tsx";
+import { LanguageContext, useExplain } from "./useExplain.ts";
 
 export type MenuView = "choices" | "original" | "phrases" | "chat" | "help";
 
@@ -11,6 +16,7 @@ export function Menu({ views, showEnglish, onOpen, onToggleEnglish }: {
   onOpen: (view: MenuView) => void;
   onToggleEnglish: () => void;
 }) {
+  const { name } = LANGUAGES[useContext(LanguageContext)];
   return (
     <ul className="menu">
       {views.map(([view, label]) => (
@@ -20,7 +26,7 @@ export function Menu({ views, showEnglish, onOpen, onToggleEnglish }: {
       ))}
       <li>
         <button onClick={onToggleEnglish} aria-pressed={showEnglish}>
-          Language <span>{showEnglish ? "English on" : "English off"}</span>
+          Language <span>{name} {showEnglish ? "on" : "off"}</span>
         </button>
       </li>
     </ul>
@@ -29,6 +35,8 @@ export function Menu({ views, showEnglish, onOpen, onToggleEnglish }: {
 
 /** A line written all three ways. */
 export function Original({ title, line, voice, ...playback }: { title: string; line: Line; voice: Voice } & Playback) {
+  const explain = useExplain();
+  useSeen(idsIn(line.roman));
   return (
     <section className="original">
       <div>
@@ -36,7 +44,7 @@ export function Original({ title, line, voice, ...playback }: { title: string; l
         <dl>
           <dt>Kannada</dt><dd className="kannada" lang="kn">{line.kannada}</dd>
           <dt>In English letters</dt><dd className="roman">{line.roman}</dd>
-          <dt>Meaning</dt><dd>{line.english}</dd>
+          <dt>Meaning</dt><dd>{explain(line.meaning)}</dd>
         </dl>
       </div>
       <Play line={line} voice={voice} {...playback} />

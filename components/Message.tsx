@@ -1,9 +1,11 @@
 import type { Feedback } from "../app/api/turn/route.ts";
+import { useSeen } from "../lib/learning.ts";
 import type { Voice } from "../lib/sarvam.ts";
-import { fareText, type Line } from "../lib/scene.ts";
+import { fareText, type Line, type Scene } from "../lib/scene.ts";
+import { idsIn } from "../lib/words.ts";
 import { CHECK, CROSS, Icon, Play, type Playback } from "./Play.tsx";
+import { useExplain } from "./useExplain.ts";
 
-export type Scene = "auto" | "coffee";
 export const WHO = {
   auto: { place: "Manju", speaker: "Manju", voice: "driver" },
   coffee: { place: "Darshini", speaker: "Coffee seller", voice: "seller" },
@@ -25,6 +27,9 @@ export function MessageView({ message, showEnglish, ...playback }: {
   showEnglish: boolean;
 } & Playback) {
   const { line } = message;
+  const meaning = useExplain()(line.meaning);
+  const corrected = message.from === "you" && "line" in message.feedback ? message.feedback.line.roman : "";
+  useSeen(idsIn(`${line.roman} ${corrected}`));
   if (message.from === "them") {
     const fare = message.fare === null ? null : fareText(message.fare);
     const { speaker, voice } = WHO[message.scene];
@@ -34,7 +39,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
         <div>
           <p className="roman"><WithFare text={line.roman} fare={fare?.roman} /></p>
           <p className="kannada" lang="kn"><WithFare text={line.kannada} fare={fare?.kannada} /></p>
-          {showEnglish && <p className="english"><WithFare text={line.english} fare={fare?.english} /></p>}
+          {showEnglish && <p className="english"><WithFare text={meaning} fare={fare?.figure} /></p>}
         </div>
         <Play line={line} voice={voice} {...playback} />
       </li>
@@ -45,7 +50,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
       <span className="sr-only">You:</span>
       <div className="words">
         <p className="roman">{line.roman}</p>
-        {showEnglish && line.english && <p className="english">{line.english}</p>}
+        {showEnglish && meaning && <p className="english">{meaning}</p>}
       </div>
       <FeedbackView feedback={message.feedback} reason={message.reason} {...playback} />
     </li>

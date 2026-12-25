@@ -28,7 +28,7 @@ export function Review({ game, messages, showEnglish, onAgain, ...playback }: {
   const rating = fare === null ? 0 : stars(fare, correct, checked.length);
   return (
     <>
-      <section className="score">
+      {messages.some(({ scene }) => scene === "auto") && <section className="score">
         {fare !== null && (
           <p className="stars" role="img" aria-label={`${rating} out of 3 stars`}>
             {[1, 2, 3].map((n) => <span key={n} className={n <= rating ? "lit" : ""}>★</span>)}
@@ -40,7 +40,7 @@ export function Review({ game, messages, showEnglish, onAgain, ...playback }: {
           <p className="fine">For three stars, pay ₹{LOCAL_FARE + 20} or less and get 3 in 4 correct.</p>
         )}
         <button className="link" onClick={onAgain}>Ride again</button>
-      </section>
+      </section>}
       <Chat messages={messages} showEnglish={showEnglish} {...playback} />
     </>
   );

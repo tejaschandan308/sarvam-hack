@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
 import { GOODBYE, HINT_WORDS, ORDER_IDS, orderOf } from "../lib/coffee.ts";
+import { say, useSeen } from "../lib/learning.ts";
 import type { Line } from "../lib/scene.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
@@ -11,6 +12,7 @@ import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
 import { WHO, type Message } from "./Message.tsx";
+import { useExplain } from "./useExplain.ts";
 import { art } from "./World.tsx";
 
 const roundOf = (at: number): Round => {
@@ -19,8 +21,8 @@ const roundOf = (at: number): Round => {
 };
 
 /** Order a coffee, say how you like it, and pay. The sugar round uses a phrase you may know from bargaining. */
-export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, onBack, onMenu, onReview }: {
-  /** They used most of the sugar phrase with Manju, so let them try before showing it. */
+export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, onBack, onMenu, onReview, onWords }: {
+  /** They've already used most of the sugar phrase, so let them try before showing it. */
   knowsPhrase: boolean;
   showEnglish: boolean;
   voice: ReturnType<typeof useVoice>;
@@ -30,6 +32,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   onBack: () => void;
   onMenu: () => void;
   onReview: () => void;
+  onWords: () => void;
 }) {
   const lesson = useLesson(voice, "seller");
   const [done, setDone] = useState(0);
@@ -40,6 +43,8 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   // For the sugar: 0 is only the task, 1 the words to use, 2 the whole line.
   const [sugarHint, setSugarHint] = useState(knowsPhrase ? 0 : 2);
   const hint = id === "sugar" ? sugarHint : 2;
+  const explain = useExplain();
+  useSeen(hint === 1 ? HINT_WORDS : []);
   const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id }, onStart: voice.stop, onAnswer });
 
   useEffect(() => {
@@ -56,6 +61,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   function onAnswer(result: CoffeeResult) {
     if (result.heard === null) return;
     const { heard, outcome } = result;
+    if (outcome === "right") say(heard);
     const miss = outcome === "right" ? null : missed[outcome]!;
     const nextHint = miss ? Math.min(hint + 1, 2) : hint;
     if (id === "sugar") setSugarHint(nextHint);
@@ -70,7 +76,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       {
         from: "you",
         scene: "coffee",
-        line: { roman: heard, kannada: "", english: "" },
+        line: { roman: heard, kannada: "", meaning: {} },
         reason: miss ? `${title}.` : undefined,
         feedback: line ? { kind: miss ? "retry" : "better", line } : { kind: miss ? "unchecked" : "correct" },
       },
@@ -103,7 +109,10 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
         <>
           <p className="says">You ordered and paid in Kannada.</p>
           <Action tone="done" icon={ARROW} onClick={onBack}>Back to the street</Action>
-          <button className="link" onClick={onReview}>Review</button>
+          <p className="links">
+            <button className="link" onClick={onWords}>My words</button>
+            <button className="link" onClick={onReview}>Review</button>
+          </p>
         </>
       ) : (
         <YourTurn
@@ -116,8 +125,8 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
           <p className="says">{task}</p>
           {hint === 1 && (
             <dl className="words-hint">
-              {HINT_WORDS.map(word).map(({ roman, english }) => (
-                <div key={roman}><dt>{roman}</dt><dd>{english}</dd></div>
+              {HINT_WORDS.map(word).map(({ roman, meaning }) => (
+                <div key={roman}><dt>{roman}</dt><dd>{explain(meaning)}</dd></div>
               ))}
             </dl>
           )}

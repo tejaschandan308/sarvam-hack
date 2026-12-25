@@ -20,7 +20,7 @@ function sameSounds(heard: string[], expected: string[]): boolean {
 }
 
 /** One spelling for the many ways to write a Kannada sound in English letters. */
-function soundsOf(text: string): string[] {
+export function soundsOf(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, "")

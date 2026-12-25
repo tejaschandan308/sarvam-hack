@@ -2,17 +2,21 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { useVoice } from "../lib/useVoice.ts";
-import { wordsIn } from "../lib/words.ts";
+import { useSeen } from "../lib/learning.ts";
+import { idsIn, wordsIn } from "../lib/words.ts";
 import { SPEAKER, Icon } from "./Play.tsx";
+import { useExplain } from "./useExplain.ts";
 
 /** Kannada in English letters. Tap a dotted word to see what it means. */
 export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<typeof useVoice> }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
+  const explain = useExplain();
   const words = wordsIn(roman);
   const word = open === null ? null : words[open].word;
 
+  useSeen(idsIn(roman));
   useEffect(() => setOpen(null), [roman]);
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<ty
           <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={`Hear "${word.roman}"`}>
             <Icon path={SPEAKER} />
           </button>
-          <span><b>{word.english}</b><span lang="kn">{word.kannada}</span></span>
+          <span><b>{explain(word.meaning)}</b><span lang="kn">{word.kannada}</span></span>
         </span>
       )}
     </p>

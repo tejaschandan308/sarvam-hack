@@ -3,12 +3,13 @@
 
 import lines from "../content/coffee.json" with { type: "json" };
 import type { Beat, Reply } from "./beat.ts";
+import { meaningOf } from "./explain.ts";
 import type { Setting, Verdict } from "./judge.ts";
 import type { Line } from "./scene.ts";
 
 function line(id: string): Line {
-  const { text, roman, english } = lines.find((each) => each.id === `coffee/${id}`)!;
-  return { kannada: text, roman, english };
+  const { text, roman } = lines.find((each) => each.id === `coffee/${id}`)!;
+  return { kannada: text, roman, meaning: meaningOf("lines", `coffee/${id}`) };
 }
 
 /** Only "right" ends the round. none and more are about sugar. */
@@ -104,7 +105,7 @@ export const SETTING: Setting = {
 
 export function beatOf(id: OrderId): Beat {
   const { says, replies } = orderOf(id);
-  return { character: { kn: says.kannada, latin: says.roman, en: says.english }, replies, reactionHints: [] };
+  return { character: { kn: says.kannada, latin: says.roman, en: says.meaning.en! }, replies, reactionHints: [] };
 }
 
 export function outcomeOf(id: OrderId, verdict: Verdict): Outcome {
