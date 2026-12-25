@@ -1,9 +1,7 @@
 // Spots an expected phrase in a transcript, even when it was heard slightly wrong:
 // a short "haaki" comes back as "hockey".
 
-import type { Line } from "./scene.ts";
-
-export function matchPhrase<T extends Line>(transcript: string, phrases: T[]): T | null {
+export function matchPhrase<T extends { roman: string }>(transcript: string, phrases: T[]): T | null {
   const heard = soundsOf(transcript);
   return phrases.find((phrase) => sameSounds(heard, soundsOf(phrase.roman))) ?? null;
 }
@@ -47,4 +45,38 @@ function slips(a: string, b: string): number {
     row = next;
   }
   return row[b.length];
+}
+
+const TENS: [RegExp, number][] = [
+  [/tombat/, 90],
+  [/[mn]bat/, 80],
+  [/epat/, 70],
+  [/ar[au]?vat/, 60],
+  [/[iy]vat/, 50],
+  [/nal[au]?vat/, 40],
+  [/m[uo]vat/, 30],
+  [/ipat/, 20],
+  [/hat/, 10],
+];
+
+const ENGLISH_TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/**
+ * The amount someone names, as in "nooraivattu" (150), or null. Reads digits, Kannada numbers
+ * from 100 to 390, and prices the way people say them in English, as in "one fifty".
+ */
+export function amountIn(text: string): number | null {
+  const digits = text.match(/\d+/);
+  if (digits) return Number(digits[0]);
+  const english = text.toLowerCase().match(/\b(one|two|three)[\s-]+(\w+ty)\b/);
+  const tens = english ? ENGLISH_TENS.indexOf(english[2]) : -1;
+  if (english && tens >= 0) return ["one", "two", "three"].indexOf(english[1]) * 100 + 100 + (tens + 2) * 10;
+  const words = soundsOf(text);
+  // nooru, innooru and munnooru: 100, 200 and 300.
+  const at = words.findIndex((word) => /^(i|mu)?nur/.test(word));
+  if (at < 0) return null;
+  const hundreds = words[at].startsWith("i") ? 200 : words[at].startsWith("mu") ? 300 : 100;
+  // The rest can be the same word or the next one: "nooraivattu", "noora aivattu".
+  const rest = words[at] + (words[at + 1] ?? "");
+  return hundreds + (TENS.find(([sound]) => sound.test(rest))?.[1] ?? 0);
 }

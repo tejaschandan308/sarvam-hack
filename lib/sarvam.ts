@@ -87,8 +87,10 @@ export async function speak(text: string, voice: Voice, pace: number = USUAL_PAC
   return Buffer.from(audios[0], "base64");
 }
 
-async function askForJson(
-  model: typeof CHAT_MODEL | typeof JUDGE_MODEL,
+export type Model = typeof CHAT_MODEL | typeof JUDGE_MODEL | "sarvam-105b";
+
+export async function askForJson(
+  model: Model,
   system: string,
   user: string,
   properties: Record<string, unknown>,
@@ -96,8 +98,8 @@ async function askForJson(
 ): Promise<Record<string, unknown>> {
   const response = await client().chat.completionsV2({
     model,
-    // Null stops Gemma thinking first, which is too slow here. The SDK's types don't list it.
-    ...(model === JUDGE_MODEL && { reasoning_effort: null as unknown as undefined }),
+    // Null stops these two thinking first, which is too slow here. The SDK's types don't list it.
+    ...(model !== CHAT_MODEL && { reasoning_effort: null as unknown as undefined }),
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
