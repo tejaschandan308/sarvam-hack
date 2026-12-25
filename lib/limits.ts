@@ -32,6 +32,7 @@ export async function spend(request: Request, kind: keyof typeof LIMITS, amount 
   const next = totals.map(({ key }, i) => Math.max(counted.get(key) ?? 0, shared[i]) + amount);
   if (next.some((count, i) => count > totals[i].limit)) return false;
   totals.forEach(({ key }, i) => counted.set(key, next[i]));
+  console.log(`Used ${next[0]} of ${totals[0].limit} ${kind} today`);
   waitUntil(Promise.all(totals.map(({ key }, i) => write(key, next[i]))));
   return true;
 }
@@ -54,7 +55,8 @@ async function read(key: string): Promise<number> {
 
 async function write(key: string, count: number): Promise<void> {
   try {
-    await getCache().set(key, count, { ttl: KEEP_SECONDS });
+    // Named, because Vercel would otherwise show the key, which has their IP address in it.
+    await getCache().set(key, count, { ttl: KEEP_SECONDS, name: "daily limit" });
   } catch (error) {
     console.error("Saving a limit failed", error);
   }
