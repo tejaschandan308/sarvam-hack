@@ -1,6 +1,6 @@
 // All calls to Sarvam. Server only: this reads the API key.
 
-import { SarvamAIClient } from "sarvamai";
+import { SarvamAIClient, SarvamAIError } from "sarvamai";
 import { DRIVER_LINES, type Heard, type Move } from "./negotiate.ts";
 import { fillFare, INTENTS, PHRASES, type Intent, type Line, type Phrase } from "./scene.ts";
 
@@ -85,6 +85,49 @@ export async function speak(text: string, voice: Voice, pace: number = USUAL_PAC
     pace,
   });
   return Buffer.from(audios[0], "base64");
+}
+
+// Steps in if Sarvam ever turns down the usual voice. A Hindi one, because no other Kannada voice is a man's.
+const BACKUP_DRIVER = "kabir_hi_conversational";
+
+const FEELINGS = {
+  happy: "<happy> ",
+  angry: "<angry> ",
+  confused: "<confused> ",
+  sigh: "[SIGH] ",
+  laugh: "[LAUGH] ",
+} as const;
+export type Emotion = keyof typeof FEELINGS;
+
+export const isEmotion = (value: unknown): value is Emotion =>
+  typeof value === "string" && Object.hasOwn(FEELINGS, value);
+
+/** The driver's voice with feeling, as mp3. Its model name comes from the environment, because it isn't public. */
+export async function react(reaction: string, emotion: Emotion | null): Promise<Buffer> {
+  const model = process.env.SARVAM_EXPRESSIVE_MODEL;
+  if (!model) throw new Error("SARVAM_EXPRESSIVE_MODEL is not set");
+  const say = async (speaker: string) => {
+    // Streaming, because the whole clip arrives sooner than from the plain endpoint.
+    const clip = await client().textToSpeech.convertStream(
+      {
+        text: (emotion ? FEELINGS[emotion] : "") + reaction,
+        language_code: "kn-IN",
+        model: model as "bulbul:v4-flash",
+        speaker: speaker as typeof VOICES.driver,
+        output_audio_codec: "mp3",
+      },
+      { timeoutInSeconds: 90 },
+    );
+    return Buffer.from(await clip.arrayBuffer());
+  };
+  try {
+    return await say(VOICES.driver);
+  } catch (error) {
+    if (!(error instanceof SarvamAIError && error.statusCode === 400 && /speaker/i.test(error.message))) throw error;
+    const clip = await say(BACKUP_DRIVER);
+    console.warn(`${VOICES.driver} was turned down, so ${BACKUP_DRIVER} spoke instead`);
+    return clip;
+  }
 }
 
 export type Model = typeof CHAT_MODEL | typeof JUDGE_MODEL | "sarvam-105b";

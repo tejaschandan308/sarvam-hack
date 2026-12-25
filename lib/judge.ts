@@ -4,10 +4,9 @@
 
 import type { Beat, Reply } from "./beat.ts";
 import { amountIn, matchPhrase } from "./match.ts";
-import { askForJson, type Model } from "./sarvam.ts";
+import { askForJson, type Emotion, type Model } from "./sarvam.ts";
 
-export const EMOTIONS = ["happy", "angry", "confused", "sigh", "laugh"] as const;
-export type Emotion = (typeof EMOTIONS)[number];
+const EMOTIONS: Emotion[] = ["happy", "angry", "confused", "sigh", "laugh"];
 
 export type Turn = { beat: Beat; transcript: string; fare: number; patience: number };
 
