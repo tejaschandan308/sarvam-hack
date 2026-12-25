@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swalpa • Double bluff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#021418;color:#fff2d9;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,440px,calc((100svh - 78px)*.4875))}
+canvas{width:100%;height:auto;display:block}button{font:inherit;color:#041c20;background:#ffcb12;padding:.8rem 1rem;border:0;border-radius:9px;font-weight:700;cursor:pointer;min-height:44px}
+button:disabled{opacity:.45}nav{display:flex;gap:8px;margin:8px}#play{flex:1}
+#mute{background:#164348;color:#fff4d9}#error{margin:0}button:focus-visible{outline:3px solid white}
+</style>
+<main>
+<canvas width="780" height="1600" aria-label="Swalpa. Manju pulls up on a rainy Bengaluru street. He lowers his quote from 250 to 220 rupees when the passenger bluffs. A second bluff sends him driving away. The passenger walks."></canvas>
+<nav><button id="play" disabled>Loading…</button><button id="mute" aria-pressed="false">Mute</button></nav>
+<p id="error" role="status"></p>
+</main>
+<script type="module">
+import {frame} from './demo.mjs';
+import {loadArt} from './street.mjs';
+const play=document.querySelector('#play'), mute=document.querySelector('#mute');
+const ctx=document.querySelector('canvas').getContext('2d',{alpha:false});
+const sound=new Audio('./street.mp3');
+mute.onclick=()=>{
+  sound.muted=!sound.muted;
+  mute.textContent=sound.muted?'Unmute':'Mute';
+  mute.setAttribute('aria-pressed',String(sound.muted));
+};
+try {
+  const art=await loadArt();
+  let start=0, raf=0, elapsed=0;
+  frame(ctx,art,3.16);
+  play.textContent='Play 14s preview';play.disabled=false;
+  function pause(){
+    cancelAnimationFrame(raf); raf=0; sound.pause();
+    play.textContent=elapsed>=14?'Replay':'Resume';
+  }
+  function tick(now){
+    elapsed=Math.max(0,Math.min(14,(now-start)/1000));
+    frame(ctx,art,elapsed);
+    if(elapsed>=14) pause();
+    else raf=requestAnimationFrame(tick);
+  }
+  play.onclick=()=>{
+    if(raf){ pause(); return; }
+    if(elapsed>=14)elapsed=0;
+    sound.currentTime=elapsed;
+    sound.play().catch(()=>{document.querySelector('#error').textContent='Playing without audio.'});
+    play.textContent='Pause';
+    start=performance.now()-elapsed*1000;
+    raf=requestAnimationFrame(tick);
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf)pause()});
+} catch {
+  document.querySelector('#error').textContent='Could not load the street art. Refresh to try again.';
+  play.textContent='Preview unavailable';
+}
+</script>
+</html>
