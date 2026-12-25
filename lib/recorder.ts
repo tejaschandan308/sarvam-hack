@@ -1,31 +1,38 @@
 // Records one spoken reply. The mic is released after each one, because phones
 // play sound quietly while a page is holding the microphone.
 
-const MAX_MS = 10_000;
+// Sarvam takes up to 30 seconds in one request.
+const MAX_MS = 25_000;
 const MIN_MS = 400;
+// Go ahead anyway after this long, in case the browser never reports any sound.
+const MAX_WAIT_MS = 1_500;
 
 export type Recording = {
   stop: () => void;
   done: Promise<Blob | null>;
   /** How loud the mic is right now, from 0 to 1. */
   level: () => number;
+  /** How long the mic took to come on. */
+  readyMs: number;
 };
 
+/** Resolves once the mic is really picking up sound, so it's safe to say "speak now". */
 export async function record(): Promise<Recording> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     throw new Error("unsupported");
   }
+  const askedAt = performance.now();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const type = ["audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
   const meter = listenIn(stream);
   const chunks: Blob[] = [];
-  const startedAt = performance.now();
+  let startedAt = performance.now();
   const stop = () => {
     if (recorder.state !== "inactive") recorder.stop();
   };
-  const timer = setTimeout(stop, MAX_MS);
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const done = new Promise<Blob | null>((resolve) => {
     recorder.ondataavailable = (event) => chunks.push(event.data);
     recorder.onstop = () => {
@@ -36,8 +43,14 @@ export async function record(): Promise<Recording> {
       resolve(tooShort ? null : new Blob(chunks, { type: recorder.mimeType }));
     };
   });
+
   recorder.start();
-  return { stop, done, level: meter.level };
+  // A mic can be handed over before it works, and speaking then loses the first word.
+  // "Meter haaki" without its first 0.2 seconds comes back as "Peter Haki".
+  await meter.firstSound;
+  startedAt = performance.now();
+  timer = setTimeout(stop, MAX_MS);
+  return { stop, done, level: meter.level, readyMs: Math.round(startedAt - askedAt) };
 }
 
 function listenIn(stream: MediaStream) {
@@ -46,7 +59,19 @@ function listenIn(stream: MediaStream) {
   analyser.fftSize = 512;
   context.createMediaStreamSource(stream).connect(analyser);
   const samples = new Float32Array(analyser.fftSize);
+  // A mic that isn't on yet gives exact zeros. Even a silent room gives a little noise.
+  const firstSound = new Promise<void>((resolve) => {
+    const giveUpAt = performance.now() + MAX_WAIT_MS;
+    const poll = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      if (samples.some((x) => x !== 0) || performance.now() > giveUpAt) {
+        clearInterval(poll);
+        resolve();
+      }
+    }, 20);
+  });
   return {
+    firstSound,
     level: () => {
       analyser.getFloatTimeDomainData(samples);
       const loudness = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);

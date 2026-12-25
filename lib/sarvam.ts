@@ -20,6 +20,24 @@ function client() {
   return (cached ??= new SarvamAIClient({ apiSubscriptionKey, timeoutInSeconds: 20, maxRetries: 1 }));
 }
 
+/** What they said, in English letters. */
+export async function listen(audio: Blob, contentType: string, keyterms: string[]): Promise<string> {
+  const { transcript } = await client().speechToText.transcribe({
+    file: asFile(audio, contentType),
+    model: "saaras:v4",
+    mode: "translit",
+    language_code: "kn-IN",
+    // Careful: with keyterms, silence and street noise can come back as one of the phrases.
+    ...(keyterms.length > 0 && { keyterms }),
+  });
+  // A muted mic comes back as "Aa."
+  return transcript.replace(/^Aa\.?$/, "").trim();
+}
+
+/** Sarvam rejects types with codec details, and the SDK sends the blob's own type. */
+const asFile = (audio: Blob, contentType: string) =>
+  new File([audio], `reply.${contentType.split("/")[1]}`, { type: contentType });
+
 export type Transcripts = { heard: string; verbatim: string };
 
 /**
@@ -28,8 +46,7 @@ export type Transcripts = { heard: string; verbatim: string };
  * in Kannada script too.
  */
 export async function transcribe(audio: Blob, contentType: string): Promise<Transcripts> {
-  // Sarvam rejects types with codec details, and the SDK sends the blob's own type.
-  const file = new File([audio], `reply.${contentType.split("/")[1]}`, { type: contentType });
+  const file = asFile(audio, contentType);
   const run = async (mode: "codemix" | "verbatim") => {
     const { transcript } = await client().speechToText.transcribe({
       file,

@@ -1,10 +1,7 @@
-import { SarvamAIError } from "sarvamai";
 import { negotiate, suggest, type GameState } from "../../../lib/negotiate.ts";
+import { BAD_RECORDING, errorMessage, readAudio } from "../../../lib/request.ts";
 import { check, driverReply, transcribe, understand } from "../../../lib/sarvam.ts";
 import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
-
-const AUDIO_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"];
-const MAX_AUDIO_BYTES = 1_000_000;
 
 /**
  * correct: good Kannada. better: he understood, but there is a better way to say it.
@@ -21,16 +18,12 @@ export type TurnResult =
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
-  const audio = form?.get("audio");
+  const recording = readAudio(form);
   const state = parseState(form?.get("state"));
-  // Browsers add codec details, such as "audio/webm;codecs=opus".
-  const type = audio instanceof Blob ? audio.type.split(";")[0] : "";
-  if (!(audio instanceof Blob) || !state || !AUDIO_TYPES.includes(type) || audio.size > MAX_AUDIO_BYTES) {
-    return Response.json({ error: "Something was wrong with that recording. Try again." }, { status: 400 });
-  }
+  if (!recording || !state) return Response.json({ error: BAD_RECORDING }, { status: 400 });
 
   try {
-    const { heard: transcript, verbatim } = await transcribe(audio, type);
+    const { heard: transcript, verbatim } = await transcribe(recording.audio, recording.type);
     if (!transcript) return Response.json({ heard: null } satisfies TurnResult);
 
     const [{ heard, line }, checked] = await Promise.all([
@@ -56,14 +49,7 @@ export async function POST(request: Request) {
     } satisfies TurnResult);
   } catch (error) {
     console.error("Turn failed", error);
-    const status = error instanceof SarvamAIError ? error.statusCode : undefined;
-    const message =
-      status === 402
-        ? "The Sarvam account is out of credits."
-        : status === 429
-          ? "Too many people are bargaining right now. Wait a few seconds and try again."
-          : "That didn't go through. Try saying it again.";
-    return Response.json({ error: message }, { status: 502 });
+    return Response.json({ error: errorMessage(error) }, { status: 502 });
   }
 }
 
