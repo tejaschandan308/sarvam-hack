@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DRIVER_LINES, NEW_GAME, negotiate, stars, type GameState } from "./negotiate.ts";
+import { fillFare, isFare, type Intent } from "./scene.ts";
+
+const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
+  negotiate(state, { intent, offer, inKannada });
+
+const quoted = say(NEW_GAME, "ask_price").state;
+
+test("he opens at 250 once you name the place or ask the price", () => {
+  assert.equal(say(NEW_GAME, "destination").state.fare, 250);
+  assert.equal(quoted.fare, 250);
+});
+
+test("a greeting does not get you a price", () => {
+  const { state, move } = say(NEW_GAME, "greeting");
+  assert.equal(state.fare, null);
+  assert.equal(move, "ask_destination");
+});
+
+test("a tactic brings the fare down once, then he teases you", () => {
+  const first = say(quoted, "too_costly");
+  assert.equal(first.state.fare, 220);
+  assert.equal(first.move, "drop");
+  const second = say(first.state, "too_costly");
+  assert.equal(second.state.fare, 220);
+  assert.equal(second.move, "repeat");
+});
+
+test("a tactic used before he quotes still works afterwards", () => {
+  const early = say(NEW_GAME, "too_costly").state;
+  assert.equal(say(early, "too_costly").state.fare, 220);
+});
+
+test("English costs a reply and never moves the fare", () => {
+  const { state, move } = say(quoted, "too_costly", null, false);
+  assert.equal(move, "not_kannada");
+  assert.equal(state.fare, 250);
+  assert.equal(state.repliesLeft, quoted.repliesLeft - 1);
+});
+
+test("offers: silly ones get laughed at, fair ones meet halfway, close ones seal it", () => {
+  assert.equal(say(quoted, "offer", 50).move, "lowball");
+  const met = say(quoted, "offer", 150);
+  assert.equal(met.state.fare, 200);
+  assert.equal(say(met.state, "offer", 150).move, "repeat");
+  const close = say(met.state, "offer", 185);
+  assert.equal(close.move, "deal");
+  assert.equal(close.state.fare, 190);
+});
+
+test("offering more than he asked settles at his price", () => {
+  assert.equal(say(quoted, "offer", 400).state.fare, 250);
+});
+
+test("walking away works once, then he drives off", () => {
+  const bluff = say(quoted, "walk_away");
+  assert.equal(bluff.state.fare, 220);
+  assert.equal(say(bluff.state, "walk_away").state.status, "left");
+});
+
+test("the best game reaches the local fare in seven replies", () => {
+  let state = quoted;
+  for (const intent of ["too_costly", "ask_reduce", "meter", "local", "walk_away"] as const) {
+    state = say(state, intent).state;
+  }
+  assert.equal(state.fare, 130);
+  state = say(state, "offer", 120).state;
+  assert.equal(state.status, "deal");
+  assert.equal(state.fare, 120);
+  assert.equal(state.repliesLeft, 1);
+  assert.equal(stars(120), 3);
+});
+
+test("he drives off when you run out of replies, unless you agree", () => {
+  const last = { ...quoted, repliesLeft: 1 };
+  assert.equal(say(last, "ask_reduce").state.status, "left");
+  assert.equal(say(last, "other").state.status, "left");
+  assert.equal(say(last, "accept").state.status, "deal");
+});
+
+test("no sequence of replies reaches a fare he cannot say", () => {
+  const seen = new Set<string>();
+  const queue: GameState[] = [NEW_GAME];
+  const replies: [Intent, number | null][] = [
+    ["ask_price", null], ["too_costly", null], ["ask_reduce", null], ["meter", null],
+    ["local", null], ["walk_away", null], ["accept", null], ["other", null],
+    ["offer", null], ["offer", -5], ["offer", 121], ["offer", 135], ["offer", 175], ["offer", 9999],
+  ];
+  while (queue.length) {
+    const state = queue.pop()!;
+    for (const [intent, offer] of replies) {
+      const next = say(state, intent, offer);
+      if (next.state.fare !== null) assert.ok(isFare(next.state.fare), `fare ${next.state.fare}`);
+      const key = JSON.stringify([next.state.fare, [...next.state.used].sort(), next.state.repliesLeft]);
+      if (next.state.status === "playing" && !seen.has(key)) {
+        seen.add(key);
+        queue.push(next.state);
+      }
+    }
+  }
+});
+
+test("every line with a fare fills in completely", () => {
+  for (const line of Object.values(DRIVER_LINES)) {
+    const { kannada, roman, english } = fillFare(line, 150);
+    assert.ok(![kannada, roman, english].join().includes("{fare}"));
+  }
+});

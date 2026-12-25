@@ -1,0 +1,169 @@
+// The bargaining rules. Plain code decides the fare; the AI only voices it.
+
+import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, type Intent, type Line } from "./scene.ts";
+
+export type GameState = {
+  /** null until the driver has named a price */
+  fare: number | null;
+  /** tactics that have already moved him; each works once */
+  used: Intent[];
+  repliesLeft: number;
+  status: "playing" | "deal" | "left";
+};
+
+export type Move =
+  | "quote"
+  | "drop"
+  | "hold"
+  | "repeat"
+  | "lowball"
+  | "last_price"
+  | "not_kannada"
+  | "ask_destination"
+  | "deal"
+  | "leave";
+
+export type Heard = { intent: Intent; offer: number | null; inKannada: boolean };
+
+export const NEW_GAME: GameState = {
+  fare: null,
+  used: [],
+  repliesLeft: MAX_REPLIES,
+  status: "playing",
+};
+
+const DROPS: Partial<Record<Intent, number>> = {
+  too_costly: 30,
+  ask_reduce: 20,
+  meter: 20,
+  local: 20,
+  walk_away: 30,
+};
+
+const roundUpToTen = (n: number) => Math.ceil(n / 10) * 10;
+
+export function negotiate(state: GameState, heard: Heard): { state: GameState; move: Move } {
+  const repliesLeft = state.repliesLeft - 1;
+  const { fare, used } = state;
+
+  const stay = (move: Move): { state: GameState; move: Move } =>
+    repliesLeft > 0
+      ? { state: { ...state, repliesLeft }, move }
+      : { state: { ...state, repliesLeft, status: "left" }, move: "leave" };
+
+  const deal = (at: number): { state: GameState; move: Move } => ({
+    state: { ...state, fare: at, repliesLeft, status: "deal" },
+    move: "deal",
+  });
+
+  const comeDownTo = (target: number): { state: GameState; move: Move } => {
+    if (repliesLeft <= 0) return stay("leave");
+    const next = Math.max(LOCAL_FARE, target);
+    return {
+      state: { ...state, fare: next, used: [...used, heard.intent], repliesLeft },
+      move: next === LOCAL_FARE ? "last_price" : "drop",
+    };
+  };
+
+  if (!heard.inKannada) return stay("not_kannada");
+
+  if (fare === null) {
+    if (heard.intent === "greeting" || heard.intent === "other") return stay("ask_destination");
+    return { state: { ...state, fare: OPENING_FARE, repliesLeft }, move: "quote" };
+  }
+
+  if (heard.intent === "accept") return deal(fare);
+
+  if (heard.intent === "offer" && heard.offer !== null) {
+    const offer = roundUpToTen(heard.offer);
+    if (offer >= fare) return deal(fare);
+    if (offer < LOCAL_FARE) return stay("lowball");
+    if (fare - offer <= 20) return deal(offer);
+    if (used.includes("offer")) return stay("repeat");
+    return comeDownTo(roundUpToTen((fare + offer) / 2));
+  }
+
+  // Bluffing about leaving works once. The second time he believes you.
+  if (heard.intent === "walk_away" && used.includes("walk_away")) {
+    return { state: { ...state, repliesLeft, status: "left" }, move: "leave" };
+  }
+
+  // Asking the price or naming the place again just gets the same fare back.
+  if (heard.intent === "ask_price" || heard.intent === "destination") return stay("quote");
+
+  const drop = DROPS[heard.intent];
+  if (drop === undefined) return stay("hold");
+  if (fare === LOCAL_FARE) return stay("last_price");
+  if (used.includes(heard.intent)) return stay("repeat");
+  return comeDownTo(fare - drop);
+}
+
+export function stars(fare: number): 1 | 2 | 3 {
+  if (fare <= LOCAL_FARE + 20) return 3;
+  if (fare <= 180) return 2;
+  return 1;
+}
+
+/** Hand-written driver lines: examples for the AI, and what he says if the AI slips. */
+export const DRIVER_LINES: Record<Move, Line & { direction: string }> = {
+  quote: {
+    direction: "Tell them the fare to Koramangala is {fare} rupees.",
+    kannada: "ಕೋರಮಂಗಲಕ್ಕಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+    roman: "Koramangala-kka? {fare} rupaayi aagutte.",
+    english: "Koramangala? That'll be {fare}.",
+  },
+  drop: {
+    direction: "Grumble a little, then come down to {fare} rupees.",
+    kannada: "ಸರಿ ಬಿಡಿ, {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
+    roman: "Sari bidi, {fare} rupaayi kodi.",
+    english: "Alright fine, give me {fare}.",
+  },
+  hold: {
+    direction: "React to what they said, then say the fare is still {fare} rupees.",
+    kannada: "ಅದೆಲ್ಲ ಸರಿ, {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+    roman: "Adella sari, {fare} rupaayi aagutte.",
+    english: "That's all fine, it's {fare}.",
+  },
+  repeat: {
+    direction: "They already tried this. Tease them for repeating it. The fare stays at {fare} rupees.",
+    kannada: "ಅದನ್ನೇ ಎಷ್ಟು ಸಲ ಹೇಳ್ತೀರಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+    roman: "Adanne eshtu sala helteera? {fare} rupaayi aagutte.",
+    english: "How many times will you say that? It's {fare}.",
+  },
+  lowball: {
+    direction: "Laugh at how low their offer is. The fare stays at {fare} rupees.",
+    kannada: "ಅಷ್ಟಕ್ಕೆ ಆಗಲ್ಲ! {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
+    roman: "Ashtakke aagalla! {fare} rupaayi kodi.",
+    english: "Not for that much! Give me {fare}.",
+  },
+  last_price: {
+    direction: "Say {fare} rupees is your last price, you cannot go lower.",
+    kannada: "{fare} ರೂಪಾಯಿ, ಇದೇ ಕೊನೆ ರೇಟು.",
+    roman: "{fare} rupaayi, ide kone rate-u.",
+    english: "{fare}, that's my last price.",
+  },
+  not_kannada: {
+    direction: "They did not speak Kannada. Ask them to say it in Kannada.",
+    kannada: "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ, ಸ್ವಲ್ಪ ಸ್ವಲ್ಪ ಸಾಕು.",
+    roman: "Kannada-dalli heli, swalpa swalpa saaku.",
+    english: "Say it in Kannada, even a little is enough.",
+  },
+  ask_destination: {
+    direction: "You do not know where they are going yet. Reply to them, then ask where they want to go.",
+    kannada: "ಸರಿ, ಎಲ್ಲಿಗೆ ಹೋಗ್ಬೇಕು ಹೇಳಿ.",
+    roman: "Sari, ellige hogbeku heli.",
+    english: "Okay, tell me where you want to go.",
+  },
+  deal: {
+    direction: "Agree to {fare} rupees and tell them to get in.",
+    kannada: "ಆಯ್ತು, {fare} ರೂಪಾಯಿ. ಬನ್ನಿ, ಕೂತ್ಕೊಳ್ಳಿ!",
+    roman: "Aaytu, {fare} rupaayi. Banni, kootkolli!",
+    english: "Okay, {fare}. Come, get in!",
+  },
+  leave: {
+    direction: "You have had enough. Say no and drive off.",
+    kannada: "ಆಗಲ್ಲ ಬಿಡಿ, ನಾನು ಹೊರಟೆ.",
+    roman: "Aagalla bidi, naanu horate.",
+    english: "Not possible, I'm off.",
+  },
+};

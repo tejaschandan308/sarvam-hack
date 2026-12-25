@@ -1,1 +1,28 @@
 # sarvam-hack
+
+A voice game for learning everyday Kannada. In the first scene you need an auto to Koramangala.
+The driver opens at ₹250, locals pay ₹120, and the fare only comes down when you bargain in Kannada.
+
+## Run it
+
+Needs Node 22.18 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
+```bash
+npm install
+cp .env.example .env.local   # then paste your key into .env.local
+npm run dev
+```
+
+Open http://localhost:3000. Browsers only allow the microphone on localhost or https, so to play on
+your phone, use a deployed link.
+
+`npm test` checks the bargaining rules. `npm run typecheck` checks types.
+
+## How a turn works
+
+1. Your recording goes to `/api/turn`, and Sarvam `saaras:v4` turns it into text.
+2. `sarvam-105b-conversations` works out what you were trying to say (too costly, use the meter, and so on).
+3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
+4. `sarvam-105b-conversations` writes the driver's reply, and `bulbul:v4-flash` speaks it.
+
+The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
