@@ -1,0 +1,72 @@
+{
+  "vocabulary": [
+    {
+      "id": "swalpa",
+      "gloss": "A little",
+      "kn": "ಸ್ವಲ್ಪ"
+    },
+    {
+      "id": "kadime",
+      "gloss": "Less",
+      "kn": "ಕಡಿಮೆ"
+    },
+    {
+      "id": "maadi",
+      "gloss": "Do / make politely",
+      "kn": "ಮಾಡಿ"
+    },
+    {
+      "id": "sakkare",
+      "gloss": "Sugar",
+      "kn": "ಸಕ್ಕರೆ"
+    },
+    {
+      "id": "haaki",
+      "gloss": "Put / add",
+      "kn": "ಹಾಕಿ"
+    },
+    {
+      "id": "eshtu",
+      "gloss": "How much?",
+      "kn": "ಎಷ್ಟು"
+    },
+    {
+      "id": "haakli",
+      "gloss": "Shall I add?",
+      "kn": "ಹಾಕ್ಲಿ"
+    }
+  ],
+  "examples": [
+    {
+      "ref": "ask_reduce",
+      "roman": "Swalpa kadime maadi.",
+      "meaning": "Bring it down a little.",
+      "words": [
+        "swalpa",
+        "kadime",
+        "maadi"
+      ]
+    },
+    {
+      "ref": "coffee/reply-less",
+      "roman": "Sakkare swalpa kadime haaki.",
+      "meaning": "A little less sugar, please.",
+      "words": [
+        "sakkare",
+        "swalpa",
+        "kadime",
+        "haaki"
+      ]
+    },
+    {
+      "ref": "coffee/ask",
+      "roman": "Sakkare eshtu haakli?",
+      "meaning": "How much sugar shall I add?",
+      "words": [
+        "sakkare",
+        "eshtu",
+        "haakli"
+      ]
+    }
+  ]
+}
