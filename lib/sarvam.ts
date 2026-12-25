@@ -1,6 +1,7 @@
 // All calls to Sarvam. Server only: this reads the API key.
 
 import { SarvamAIClient, SarvamAIError } from "sarvamai";
+import { LANGUAGES, type Language } from "./explain.ts";
 import type { Heard } from "./negotiate.ts";
 import { INTENTS, PHRASES, type Intent, type Line, type Phrase } from "./scene.ts";
 
@@ -136,6 +137,24 @@ export async function react(reaction: string, emotion: Emotion | null): Promise<
   }
 }
 
+/**
+ * Lines sent together give each other context, which short ones need. Null if they came back joined up,
+ * because then nobody can tell which is which.
+ */
+export async function translate(lines: string[], to: string): Promise<string[] | null> {
+  const { translated_text } = await client().text.translate({
+    input: lines.join("\n"),
+    // The other model, mayura:v1, sounds more casual, but it made things up in our lines.
+    model: "sarvam-translate:v1",
+    source_language_code: "en-IN",
+    // Manju and the coffee seller are men. Without this, they sometimes talk as women.
+    speaker_gender: "Male",
+    target_language_code: to as "hi-IN",
+  });
+  const translated = translated_text.split("\n").map((line) => line.trim()).filter(Boolean);
+  return translated.length === lines.length ? translated : null;
+}
+
 export type Model = typeof CHAT_MODEL | typeof JUDGE_MODEL | "sarvam-105b";
 
 export async function askForJson(
@@ -188,23 +207,24 @@ Pick one intent:
 - other: anything else
 
 If they name an amount they will pay, the intent is offer. "offer" is null unless they named an amount in rupees.
-"roman" is the transcript in simple English letters, the way people type Kannada on WhatsApp. "english" is a short plain translation.`;
+"roman" is the transcript in simple English letters, the way people type Kannada on WhatsApp. "meaning" is a short plain translation into {language}.`;
 
 export async function understand(
   transcript: string,
   fare: number | null,
+  language: Language,
 ): Promise<{ heard: Heard; line: Line }> {
   const inKannada = isKannada(transcript);
   const price = fare === null ? "He has not named a price yet." : `His current price: ${fare} rupees.`;
   const reply = await askForJson(
     CHAT_MODEL,
-    UNDERSTAND,
+    UNDERSTAND.replace("{language}", LANGUAGES[language].english),
     `${price}\nTranscript: ${transcript}`,
     {
       intent: { type: "string", enum: INTENTS },
       offer: { type: ["integer", "null"] },
       roman: { type: "string" },
-      english: { type: "string" },
+      meaning: { type: "string" },
     },
     0,
   );
@@ -218,7 +238,7 @@ export async function understand(
       kannada: transcript,
       // The model turns English into Kannada here, which isn't what they said.
       roman: inKannada ? String(reply.roman) : transcript,
-      meaning: { en: String(reply.english) },
+      meaning: { [language]: String(reply.meaning) },
     },
   };
 }
@@ -254,30 +274,30 @@ const JUDGE = `A beginner is learning everyday spoken Bengaluru Kannada and is b
 Informal, short and English-mixed sentences are fine, and so is any spelling of a spoken form. The transcript has no commas or full stops, so it may be two short sentences in a row. When a more common or more polite version exists, the sentence is still correct. A sentence is wrong only if the verb does not match the person, a case ending is wrong or missing, or the word order or words make no sense.
 Example: "ನಾನು ಮನೆಗೆ ಹೋಗ್ತೀನಿ" is correct. "ನಾನು ಮನೆಗೆ ಹೋಗ್ತಾಳೆ" is wrong, fixed: "ನಾನು ಮನೆಗೆ ಹೋಗ್ತೀನಿ".
 
-"verdict" is correct or wrong. "fixed" is what a native speaker would say to mean the same thing, in Kannada script, changing as little as possible, with numbers as words. "roman" is "fixed" in simple English letters, the way people type Kannada on WhatsApp. "english" is what "fixed" means in plain English.`;
+"verdict" is correct or wrong. "fixed" is what a native speaker would say to mean the same thing, in Kannada script, changing as little as possible, with numbers as words. "roman" is "fixed" in simple English letters, the way people type Kannada on WhatsApp. "meaning" is what "fixed" means, in plain {language}.`;
 
 export type Check = { correct: true } | { correct: false; better: Line };
 
 /** Was that good Kannada? Null when the check itself failed, so nobody is marked wrong by accident. */
-export async function check(verbatim: string): Promise<Check | null> {
+export async function check(verbatim: string, language: Language): Promise<Check | null> {
   if (!isKannada(verbatim)) return null;
   try {
     const reply = await askForJson(
       JUDGE_MODEL,
-      JUDGE,
+      JUDGE.replace("{language}", LANGUAGES[language].english),
       verbatim,
       {
         verdict: { type: "string", enum: ["correct", "wrong"] },
         fixed: { type: "string" },
         roman: { type: "string" },
-        english: { type: "string" },
+        meaning: { type: "string" },
       },
       0,
     );
     const better = {
       kannada: String(reply.fixed),
       roman: String(reply.roman),
-      meaning: { en: String(reply.english) },
+      meaning: { [language]: String(reply.meaning) },
     };
     // It sometimes says "wrong" and then repeats the same sentence.
     if (reply.verdict === "correct" || sameWords(better.kannada, verbatim)) return { correct: true };

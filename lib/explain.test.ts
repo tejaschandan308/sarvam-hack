@@ -19,7 +19,7 @@ test("every line and word has an English meaning, and none is left over", () => 
 
 test("other languages use the same ids and keep the price", () => {
   for (const { name, meanings } of Object.values(LANGUAGES)) {
-    for (const kind of ["words", "lines", "notes"] as const) {
+    for (const kind of ["words", "lines", "tasks", "notes"] as const) {
       for (const [id, text] of Object.entries(meanings[kind])) {
         assert.ok(Object.hasOwn(en.meanings[kind], id), `${name} ${id}`);
         assert.equal(text.includes("{fare}"), en.meanings[kind][id].includes("{fare}"), `${name} ${id}`);
@@ -28,10 +28,18 @@ test("other languages use the same ids and keep the price", () => {
   }
 });
 
+test("Hindi explains everything, in Devanagari", () => {
+  const { meanings } = LANGUAGES.hi;
+  for (const kind of ["words", "lines", "tasks", "notes"] as const) {
+    for (const id of Object.keys(en.meanings[kind])) assert.match(meanings[kind][id] ?? "", /\p{Script=Devanagari}/u, `${kind} ${id}`);
+  }
+});
+
 test("a price is filled in, and English covers a language's gaps", () => {
   assert.equal(driverLine("drop", 150).meaning.en, "Alright fine, give me ₹150.");
-  assert.equal(explain({ en: "less" }, "hi" as "en"), "less");
-  assert.equal(explain({ hi: "कम", en: "less" } as {}, "hi" as "en"), "कम");
+  assert.equal(driverLine("drop", 150).meaning.hi, "चलिए ठीक है, ₹150 दीजिए।");
+  assert.equal(explain({ en: "less" }, "hi"), "less");
+  assert.equal(explain({ hi: "कम", en: "less" }, "hi"), "कम");
   assert.equal(explain({}, "en"), "");
 });
 

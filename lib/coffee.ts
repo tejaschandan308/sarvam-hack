@@ -3,7 +3,7 @@
 
 import lines from "../content/coffee.json" with { type: "json" };
 import type { Beat, Reply } from "./beat.ts";
-import { meaningOf } from "./explain.ts";
+import { meaningOf, type Meaning } from "./explain.ts";
 import type { Setting, Verdict } from "./judge.ts";
 import type { Line } from "./scene.ts";
 
@@ -21,8 +21,8 @@ export type Order = {
   says: Line;
   /** Taught first. */
   words: string[];
-  /** What to do, in English, while the line itself is still hidden. */
-  task: string;
+  /** What to do, while the line itself is still hidden. */
+  task: Meaning;
   /** The line to say. */
   reply: Line;
   /** What you got done. */
@@ -44,7 +44,7 @@ export const ORDERS = {
   coffee: {
     says: line("welcome"),
     words: ["beku", "ondu", "kodi"],
-    task: "Ask for a coffee",
+    task: meaningOf("tasks", "coffee"),
     reply: line("reply-order"),
     done: "He's making your coffee.",
     missed: { other: { title: "Ask him for a coffee", answer: line("famous") }, unclear: UNCLEAR, english: ENGLISH },
@@ -57,7 +57,7 @@ export const ORDERS = {
   sugar: {
     says: line("ask"),
     words: ["sakkare", "eshtu"],
-    task: "Ask for less sugar",
+    task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
     done: "Less sugar in your coffee.",
     missed: {
@@ -78,7 +78,7 @@ export const ORDERS = {
   pay: {
     says: line("less"),
     words: ["togolli", "eshtaaytu"],
-    task: "Ask how much it is",
+    task: meaningOf("tasks", "pay"),
     reply: line("reply-pay"),
     done: "He knows you want to pay. Now listen for the price.",
     missed: { other: { title: "Ask him how much it is", answer: line("unpaid") }, unclear: UNCLEAR, english: ENGLISH },

@@ -56,10 +56,21 @@ The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.jso
 
 ## Meanings, in any language
 
-Nothing on screen has a meaning written into it. Each language learners can read is one file in
-`content/meanings`, such as `en.json`, with the meaning of every word and line under a fixed id. To add one,
-copy that file, translate the values, and add a line to `LANGUAGES` in `lib/explain.ts`. English fills any gaps.
-Components get meanings from `useExplain()`, and `LanguageContext` holds the language in use.
+Learners can have the Kannada explained in English or Hindi. The button at the top of the street switches it, and
+so does the menu. The choice is saved in the browser.
+
+Nothing on screen has a meaning written into it. Each language is one file in `content/meanings`, such as
+`hi.json`, with the meaning of every word, line, task and note under a fixed id. Components get meanings from
+`useExplain()`. English fills any gaps. What the learner says is explained live, in the same language.
+
+To add a language:
+
+1. Run `npm run draft-meanings ta` with its code. Sarvam Translate drafts everything from `en.json`.
+2. Have someone who reads the language check every line. The drafts are often wrong for single words: "sala",
+   meaning "times", came back in Hindi as "sugar". Running it again only fills in what's missing, so corrections stay.
+3. Add a line to `LANGUAGES` in `lib/explain.ts`.
+
+Buttons and feedback such as "Correct!" are still in English.
 
 ## My Kannada
 

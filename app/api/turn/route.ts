@@ -1,3 +1,4 @@
+import { isLanguage } from "../../../lib/explain.ts";
 import { driverLine, guide, negotiate, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
 import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const recording = readAudio(form);
   const state = parseState(form?.get("state"));
+  const picked = form?.get("language");
+  const language = isLanguage(picked) ? picked : "en";
   if (!recording || !state) return Response.json({ error: BAD_RECORDING }, { status: 400 });
   if (!(await spend(request, "turns"))) return Response.json({ error: NO_MORE_TODAY }, { status: 429 });
 
@@ -40,8 +43,8 @@ export async function POST(request: Request) {
     if (!transcript) return Response.json({ heard: null } satisfies TurnResult);
 
     const [understood, checked, guess] = await Promise.all([
-      understand(transcript, state.fare),
-      check(verbatim),
+      understand(transcript, state.fare, language),
+      check(verbatim, language),
       misheard(transcript),
     ]);
     // Small talk is a fair start, but once he has named a price it gets them nowhere.

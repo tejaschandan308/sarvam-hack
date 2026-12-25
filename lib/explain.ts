@@ -2,14 +2,19 @@
 // content/meanings with the same ids, so adding one is a new file and a line in LANGUAGES.
 
 import en from "../content/meanings/en.json" with { type: "json" };
+import hi from "../content/meanings/hi.json" with { type: "json" };
 
-type Kind = "words" | "lines" | "notes";
+type Kind = "words" | "lines" | "tasks" | "notes";
 type Meanings = Record<Kind, Record<string, string>>;
 
+/** name is what its readers call it. english is for telling the AI which language to answer in. */
 export const LANGUAGES = {
-  en: { name: "English", meanings: en as Meanings },
+  en: { name: "English", english: "English", meanings: en as Meanings },
+  hi: { name: "हिन्दी", english: "Hindi, in Devanagari", meanings: hi as Meanings },
 };
 export type Language = keyof typeof LANGUAGES;
+export const isLanguage = (value: unknown): value is Language =>
+  typeof value === "string" && Object.hasOwn(LANGUAGES, value);
 
 /** The same meaning in every language we have it in. Empty when there is nothing to explain. */
 export type Meaning = Partial<Record<Language, string>>;

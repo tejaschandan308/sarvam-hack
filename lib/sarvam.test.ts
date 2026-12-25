@@ -10,6 +10,6 @@ test("punctuation and spaces don't make two sentences different", () => {
 test("a failed check gives no verdict instead of breaking the turn", async (t) => {
   t.mock.method(console, "error", () => {});
   delete process.env.SARVAM_API_KEY;
-  assert.equal(await check("ಮೀಟರ್ ಹಾಕಿ"), null);
-  assert.equal(await check(""), null);
+  assert.equal(await check("ಮೀಟರ್ ಹಾಕಿ", "en"), null);
+  assert.equal(await check("", "en"), null);
 });

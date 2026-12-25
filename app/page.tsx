@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Action, ARROW } from "../components/Action.tsx";
 import { Coffee } from "../components/Coffee.tsx";
 import { Conversation, YourTurn } from "../components/Conversation.tsx";
-import { Menu, Original, type MenuView } from "../components/Menu.tsx";
+import { Languages, Menu, Original, type MenuView } from "../components/Menu.tsx";
 import { WHO, type Message } from "../components/Message.tsx";
 import { Notebook } from "../components/Notebook.tsx";
 import { PhraseList } from "../components/PhraseList.tsx";
@@ -13,8 +13,10 @@ import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Tabs, type Tab } from "../components/Tabs.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
+import { LanguageContext } from "../components/useExplain.ts";
 import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
+import { isLanguage, LANGUAGES, type Language } from "../lib/explain.ts";
 import { say, useProgress, visit } from "../lib/learning.ts";
 import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { learned } from "../lib/progress.ts";
@@ -28,6 +30,7 @@ import { wordsFor } from "../lib/words.ts";
 import type { TurnResult } from "./api/turn/route.ts";
 
 const HIDE_ENGLISH = "hide-english";
+const LANGUAGE = "swalpa:language:v1";
 const OPENING: Message[] = [{ from: "them", scene: "auto", line: OPENING_LINE, fare: null }];
 /** Further up the road than in layout.json, so the card never covers their feet on a short phone. */
 const MEET = { x: 462, y: 1168, width: 588 };
@@ -50,6 +53,7 @@ const TITLES: Record<View, string> = {
   phrases: "Phrases",
   chat: "Conversation",
   help: "Help",
+  language: "Explain Kannada in",
   choices: "Say something else",
   review: "Review",
 };
@@ -64,6 +68,7 @@ export default function Page() {
   const [chosen, setChosen] = useState<Line | null>(null);
   const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
+  const [language, setLanguage] = useState<Language>("en");
   const [view, setView] = useState<View>("menu");
   const progress = useProgress();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -75,7 +80,7 @@ export default function Page() {
   });
   const mic = useMic<TurnResult>({
     url: "/api/turn",
-    fields: { state: JSON.stringify(game) },
+    fields: { state: JSON.stringify(game), language },
     onStart: voice.stop,
     onAnswer,
   });
@@ -85,6 +90,8 @@ export default function Page() {
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
     for (const name of [...POSES, "ride", "depart", "waiting", "coffee"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
+    const picked = localStorage.getItem(LANGUAGE);
+    if (isLanguage(picked)) setLanguage(picked);
   }, []);
 
   useEffect(() => {
@@ -102,6 +109,12 @@ export default function Page() {
     if (showEnglish) localStorage.setItem(HIDE_ENGLISH, "yes");
     else localStorage.removeItem(HIDE_ENGLISH);
     setShowEnglish(!showEnglish);
+  }
+
+  function pickLanguage(next: Language) {
+    localStorage.setItem(LANGUAGE, next);
+    setLanguage(next);
+    sheet.current?.close();
   }
 
   /** From a list. Tap a line again to stop it. */
@@ -219,15 +232,18 @@ export default function Page() {
     "original",
     ...(isRide ? ["phrases" as const] : []),
     "chat",
+    "language",
     "help",
   ];
   const menuViews = names.map((name): [MenuView, string] => [name, TITLES[name]]);
+  const isTalking = screen === "talk" || screen === "coffee";
   const copyLine = isRide ? next : coffeeLine;
 
   return (
+    <LanguageContext value={language}>
     <main className={`stage ${screen}`}>
       <h1 className="sr-only">Swalpa: get around Bengaluru in Kannada</h1>
-      {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} />}
+      {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} language={LANGUAGES[language].name} onLanguage={() => open("language")} />}
       {screen === "words" && <Notebook voice={voice} onTab={openTab} onGo={go} />}
       {screen === "talk" && (
         <Conversation
@@ -274,7 +290,7 @@ export default function Page() {
       <Sheet
         title={TITLES[view]}
         sheet={sheet}
-        onBack={menuViews.some(([name]) => name === view) ? () => setView("menu") : undefined}
+        onBack={isTalking && menuViews.some(([name]) => name === view) ? () => setView("menu") : undefined}
         onClose={() => {
           if (lesson.step !== "listen") voice.stop();
           // Closed views are taken away, so nothing in them counts as seen later.
@@ -284,10 +300,11 @@ export default function Page() {
         {view === "menu" && (
           <Menu
             views={menuViews}
-            showEnglish={showEnglish}
             onOpen={setView}
-            onToggleEnglish={toggleEnglish}
           />
+        )}
+        {view === "language" && (
+          <Languages onPick={pickLanguage} showEnglish={showEnglish} onToggleEnglish={toggleEnglish} />
         )}
         {view === "original" && (
           <>
@@ -324,6 +341,7 @@ export default function Page() {
         )}
       </Sheet>
     </main>
+    </LanguageContext>
   );
 }
 
@@ -362,7 +380,14 @@ function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
   );
 }
 
-function Home({ onStart, onCoffee, onTab }: { onStart: () => void; onCoffee: () => void; onTab: (tab: Tab) => void }) {
+function Home({ onStart, onCoffee, onTab, language, onLanguage }: {
+  onStart: () => void;
+  onCoffee: () => void;
+  onTab: (tab: Tab) => void;
+  /** What meanings are shown in. */
+  language: string;
+  onLanguage: () => void;
+}) {
   return (
     <>
       <World>
@@ -378,8 +403,11 @@ function Home({ onStart, onCoffee, onTab }: { onStart: () => void; onCoffee: () 
           <img src="/art/learning/coffee.webp" alt="" /> Darshini
         </button>
       </World>
-      <header className="hud">
+      <header className="hud street">
         <p className="clay pill"><i className="sun" aria-hidden="true" /> Day 1 · Koramangala</p>
+        <button className="clay pill language" onClick={onLanguage} aria-label={`Explain Kannada in ${language}. Change`}>
+          {language} <Icon path="M7 10l5 5 5-5" />
+        </button>
       </header>
       <Card title="Get an auto to Koramangala">
         <Action icon={ARROW} onClick={onStart}>Meet Manju</Action>

@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 import { explain, type Language, type Meaning } from "../lib/explain.ts";
 
-/** The language the learner reads meanings in. Wrap the page in a provider once there's more than one to pick. */
+/** The language the learner reads meanings in. */
 export const LanguageContext = createContext<Language>("en");
 
 /** The only way a meaning should get onto the screen. */

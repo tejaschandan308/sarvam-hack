@@ -86,7 +86,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     lesson.finish({
       kind: miss ? "wrong" : line ? "better" : "correct",
       title,
-      note: miss ? (miss.title.startsWith("Ask") || line ? undefined : `${task}.`) : gained,
+      note: miss ? (miss.title.startsWith("Ask") || line ? undefined : explain(task)) : gained,
       said: heard,
       line,
       next,
@@ -122,7 +122,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
           showEnglish={showEnglish}
           isFirst={false}
         >
-          <p className="says">{task}</p>
+          <p className="says">{explain(task)}</p>
           {hint === 1 && (
             <dl className="words-hint">
               {HINT_WORDS.map(word).map(({ roman, meaning }) => (
