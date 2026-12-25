@@ -24,6 +24,7 @@ your phone, use a deployed link.
    and once word for word, so your mistakes are kept.
 2. `sarvam-105b-conversations` works out what you were trying to say (too costly, use the meter, and so on).
    At the same time `gemma4`, on the same Sarvam key, checks the word-for-word version for mistakes.
+   It also catches phrases that were heard as nonsense, such as "Meter haaki" coming back as "Meet Rocky".
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
 4. `sarvam-105b-conversations` writes the driver's reply, and `bulbul:v4-flash` speaks it.
 

@@ -2,10 +2,10 @@
 
 import { SarvamAIClient } from "sarvamai";
 import { DRIVER_LINES, type Heard, type Move } from "./negotiate.ts";
-import { fillFare, INTENTS, type Intent, type Line } from "./scene.ts";
+import { fillFare, INTENTS, PHRASES, type Intent, type Line, type Phrase } from "./scene.ts";
 
 const CHAT_MODEL = "sarvam-105b-conversations";
-// Checks the learner's grammar. It judged spoken test lines better than Sarvam's own chat models.
+// Checks the learner's grammar and spots misheard phrases. It did better on both than Sarvam's own chat models.
 const JUDGE_MODEL = "gemma4";
 const VOICES = { driver: "chetan_kn_conversation", tutor: "chaitra_kn_conversation" } as const;
 export type Voice = keyof typeof VOICES;
@@ -166,6 +166,32 @@ export async function understand(
       english: String(reply.english),
     },
   };
+}
+
+// Offers are left out: a price has to be heard properly, never guessed.
+const GUESSABLE = PHRASES.filter((phrase) => phrase.intent !== "offer");
+
+const MISHEARD = `Speech recognition wrote down what a beginner in Kannada said to an auto driver, and it often mishears. It splits words in the wrong place and swaps in English words or names that sound close. Decide if the transcript is a misheard version of one of these phrases:
+${GUESSABLE.map((phrase) => `- ${phrase.intent}: ${phrase.roman}`).join("\n")}
+
+Go only by sound: read the transcript and the phrase aloud and compare them. For example, "Heli, elli gay hog bake" is "Heli, ellige hogbeku" misheard.
+Answer none if the transcript makes sense as something else a person would say, if it only means the same thing in another language, or if a word like beda, illa or alla makes it mean the opposite. When unsure, answer none.`;
+
+/** The phrase they probably said, when it was heard as nonsense: "Meter haaki" came back as "Meet Rocky". */
+export async function misheard(transcript: string): Promise<Phrase | null> {
+  try {
+    const { phrase } = await askForJson(
+      JUDGE_MODEL,
+      MISHEARD,
+      transcript,
+      { phrase: { type: "string", enum: [...GUESSABLE.map(({ intent }) => intent), "none"] } },
+      0,
+    );
+    return GUESSABLE.find(({ intent }) => intent === phrase) ?? null;
+  } catch (error) {
+    console.error("Checking for a misheard phrase failed", error);
+    return null;
+  }
 }
 
 const JUDGE = `A beginner is learning everyday spoken Bengaluru Kannada and is bargaining with an auto driver. You get a transcript of what they said to him. Decide if it is correct.

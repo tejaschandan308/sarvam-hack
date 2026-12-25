@@ -1,11 +1,11 @@
 import { negotiate, suggest, type GameState } from "../../../lib/negotiate.ts";
 import { BAD_RECORDING, errorMessage, readAudio } from "../../../lib/request.ts";
-import { check, driverReply, transcribe, understand } from "../../../lib/sarvam.ts";
+import { check, driverReply, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
 import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
 
 /**
  * correct: good Kannada. better: he understood, but there is a better way to say it.
- * retry: not Kannada, or nothing to do with the ride. unchecked: the check failed.
+ * retry: not Kannada, or nothing that helps the bargaining. unchecked: the check failed.
  */
 export type Feedback =
   | { kind: "correct" }
@@ -26,15 +26,26 @@ export async function POST(request: Request) {
     const { heard: transcript, verbatim } = await transcribe(recording.audio, recording.type);
     if (!transcript) return Response.json({ heard: null } satisfies TurnResult);
 
-    const [{ heard, line }, checked] = await Promise.all([
+    const [understood, checked, guess] = await Promise.all([
       understand(transcript, state.fare),
       check(verbatim),
+      misheard(transcript),
     ]);
+    // Small talk is a fair start, but once he has named a price it gets them nowhere.
+    const isStuck = ({ heard }: typeof understood) =>
+      !heard.inKannada || heard.intent === "other" || (heard.intent === "greeting" && state.fare !== null);
+    // Only guess when stuck, so a real sentence is never swapped for a phrase.
+    const guessed = guess !== null && isStuck(understood);
+    const { heard, line } = guessed
+      ? { heard: { intent: guess.intent, offer: null, inKannada: true }, line: guess }
+      : understood;
     const next = negotiate(state, heard);
     const driver = await driverReply(next.move, next.state.fare, line);
 
     let feedback: Feedback = { kind: "unchecked" };
-    if (!heard.inKannada || heard.intent === "other") {
+    if (guessed) {
+      feedback = { kind: "correct" };
+    } else if (isStuck(understood)) {
       const phrase = PHRASES.find((p) => p.intent === heard.intent) ?? suggest(state)[0];
       feedback = { kind: "retry", line: phrase };
     } else if (checked) {
