@@ -11,6 +11,7 @@ import {
   OPENING_FARE,
   OPENING_LINE,
   PHRASES,
+  fareText,
   type Intent,
   type Line,
 } from "../lib/scene.ts";
@@ -19,6 +20,8 @@ import type { TurnResult } from "./api/turn/route.ts";
 
 type Said = Line & { intent: Intent; inKannada: boolean };
 type MicState = "idle" | "starting" | "recording" | "thinking";
+
+const HIDE_ENGLISH = "hide-english";
 
 const VERDICTS = {
   3: "You bargain like a local.",
@@ -32,7 +35,7 @@ export default function Page() {
   const [driver, setDriver] = useState<Line>(OPENING_LINE);
   const [said, setSaid] = useState<Said[]>([]);
   const [mic, setMic] = useState<MicState>("idle");
-  const [showEnglish, setShowEnglish] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(true);
   const [notice, setNotice] = useState("");
   const recording = useRef<Recording | null>(null);
   const voice = useVoice();
@@ -40,8 +43,15 @@ export default function Page() {
   useEffect(() => {
     // Have his first line ready, so it plays the moment you flag him down.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
+    if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
     return () => recording.current?.stop();
   }, []);
+
+  function toggleEnglish() {
+    if (showEnglish) localStorage.setItem(HIDE_ENGLISH, "yes");
+    else localStorage.removeItem(HIDE_ENGLISH);
+    setShowEnglish(!showEnglish);
+  }
 
   async function play(line: Line, who: "driver" | "tutor") {
     const played = await voice.say(line.kannada, who);
@@ -53,7 +63,6 @@ export default function Page() {
     setGame(NEW_GAME);
     setDriver(OPENING_LINE);
     setSaid([]);
-    setShowEnglish(false);
     setNotice("");
     play(OPENING_LINE, "driver");
   }
@@ -107,10 +116,10 @@ export default function Page() {
     setSaid((all) => [...all, heard]);
     setGame(result.state);
     setDriver(result.driver);
-    setShowEnglish(false);
     play(result.driver, "driver");
   }
 
+  const fare = game.fare === null ? null : fareText(game.fare);
   const last = said.at(-1);
   const over = game.status !== "playing";
   const micLabel = {
@@ -128,13 +137,15 @@ export default function Page() {
           <>
             <Meter fare={game.fare} />
             <div className="bubble" aria-live="polite">
-              <p className="bubble-roman">{driver.roman}</p>
-              <p className="bubble-kannada" lang="kn">{driver.kannada}</p>
-              {showEnglish && <p className="bubble-english">{driver.english}</p>}
+              <p className="bubble-roman"><WithFare text={driver.roman} fare={fare?.roman} /></p>
+              <p className="bubble-kannada" lang="kn"><WithFare text={driver.kannada} fare={fare?.kannada} /></p>
+              {showEnglish && (
+                <p className="bubble-english"><WithFare text={driver.english} fare={fare?.english} /></p>
+              )}
               <div className="bubble-actions">
                 <button onClick={() => play(driver, "driver")}>Hear again</button>
-                <button onClick={() => setShowEnglish((shown) => !shown)} aria-expanded={showEnglish}>
-                  {showEnglish ? "Hide English" : "In English"}
+                <button onClick={toggleEnglish} aria-expanded={showEnglish}>
+                  {showEnglish ? "Hide English" : "Show English"}
                 </button>
               </div>
             </div>
@@ -199,6 +210,13 @@ export default function Page() {
       {over && <Result game={game} said={said} onAgain={start} onHear={(phrase) => play(phrase, "tutor")} />}
     </main>
   );
+}
+
+/** Marks the price inside his line, so the words and the number can be matched up. */
+function WithFare({ text, fare }: { text: string; fare?: string }) {
+  const at = fare ? text.indexOf(fare) : -1;
+  if (!fare || at < 0) return text;
+  return <>{text.slice(0, at)}<mark>{fare}</mark>{text.slice(at + fare.length)}</>;
 }
 
 function Result({ game, said, onAgain, onHear }: {

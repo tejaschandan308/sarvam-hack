@@ -104,12 +104,18 @@ export function isFare(value: unknown): value is number {
   return typeof value === "number" && value in FARE_WORDS;
 }
 
+/** How a fare appears in each version of a line, so the screen can point it out. */
+export function fareText(fare: number): Line {
+  const [kannada, roman] = FARE_WORDS[fare];
+  return { kannada, roman, english: `₹${fare}` };
+}
+
 /** Put a real fare where a line says {fare}. */
 export function fillFare(line: Line, fare: number): Line {
-  const [kannada, roman] = FARE_WORDS[fare];
+  const { kannada, roman, english } = fareText(fare);
   return {
     kannada: line.kannada.replaceAll("{fare}", kannada),
     roman: line.roman.replaceAll("{fare}", roman),
-    english: line.english.replace(/\{fare\}( rupees)?/g, `₹${fare}`),
+    english: line.english.replace(/\{fare\}( rupees)?/g, english),
   };
 }
