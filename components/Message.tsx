@@ -1,7 +1,7 @@
 import type { Feedback } from "../app/api/turn/route.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { fareText, type Line } from "../lib/scene.ts";
-import { Icon, Play, type Playback } from "./Play.tsx";
+import { CHECK, CROSS, Icon, Play, type Playback } from "./Play.tsx";
 
 export type Scene = "auto" | "coffee";
 export const WHO = {
@@ -57,7 +57,7 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
   if (feedback.kind === "correct") {
     return (
       <p className="feedback correct">
-        <Icon path="M5 12.5l4.5 4.5L19 7.5" /> Correct
+        <Icon path={CHECK} /> Correct
       </p>
     );
   }
@@ -66,7 +66,7 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
     <div className={`feedback ${feedback.kind}`}>
       <div>
         <p className="feedback-title">
-          <Icon path={better ? "M4 14c3-6 5-6 8-2s5 4 8-2" : "M7 7l10 10M17 7L7 17"} />
+          <Icon path={better ? "M4 14c3-6 5-6 8-2s5 4 8-2" : CROSS} />
           {better ? "You were understood. Better:" : `${reason} Try:`}
         </p>
         <p className="roman">{feedback.line.roman}</p>

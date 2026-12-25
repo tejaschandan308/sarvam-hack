@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { choices, DRIVER_LINES, guide, NEW_GAME, negotiate, stars, suggest, whyHeLeft, type GameState } from "./negotiate.ts";
-import { fillFare, isFare, PHRASES, type Intent } from "./scene.ts";
+import { choices, DRIVER_LINES, driverLine, guide, LESSON, NEW_GAME, negotiate, roundsDone, stars, whyHeLeft, type GameState, type Move } from "./negotiate.ts";
+import { isFare, type Intent } from "./scene.ts";
 
 const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
   negotiate(state, { intent, offer, inKannada });
@@ -82,25 +82,31 @@ test("stars need a good price and mostly correct Kannada", () => {
   assert.equal(stars(120, 0, 0), 3);
 });
 
-test("suggestions fit the moment and never repeat a used tactic", () => {
-  const intents = (state: GameState) => suggest(state).map((phrase) => phrase.intent);
-  assert.deepEqual(intents(NEW_GAME), ["destination", "ask_price"]);
-  assert.deepEqual(intents(quoted), ["too_costly", "ask_reduce"]);
-  assert.deepEqual(intents(say(quoted, "too_costly").state), ["ask_reduce", "meter"]);
-  assert.deepEqual(intents({ ...quoted, fare: 120 }), ["accept"]);
-  assert.ok(intents({ ...quoted, repliesLeft: 2 }).includes("accept"));
-  assert.ok(!intents({ ...quoted, fare: 160, used: ["too_costly", "ask_reduce", "meter", "local"] }).includes("offer"));
+test("each round has one phrase to teach, and a way that already worked is skipped", () => {
+  const steps = (state: GameState) => [guide(state).intent, roundsDone(state)];
+  assert.deepEqual(steps(NEW_GAME), ["destination", 0]);
+  assert.deepEqual(steps(quoted), ["too_costly", 1]);
+  assert.deepEqual(steps(say(quoted, "too_costly").state), ["ask_reduce", 2]);
+  assert.deepEqual(steps(say(quoted, "meter").state), ["too_costly", 2]);
+  // A miss is the same round again.
+  assert.deepEqual(steps(say(quoted, "too_costly", null, false).state), ["too_costly", 1]);
+  // Ways the lesson doesn't teach still bring him down, but they aren't a round.
+  assert.deepEqual(steps(say(quoted, "walk_away").state), ["too_costly", 1]);
 });
 
-test("the last reply always suggests agreeing, even after a miss", () => {
-  const last = { ...quoted, repliesLeft: 1 };
-  const missed = PHRASES.find((p) => p.intent === "ask_reduce")!;
-  assert.equal(guide(last, null).roman, "Sari, hogona.");
-  assert.equal(guide(last, missed).roman, "Sari, hogona.");
-  assert.equal(guide(quoted, missed), missed);
-  assert.equal(guide(quoted, null).roman, "Tumba jaasti aaytu!");
-  // There's no price to agree to yet.
-  assert.equal(guide({ ...NEW_GAME, repliesLeft: 1 }, null).roman, "Koramangala-kke hogbeku.");
+test("following the rounds gets you a ride at 180 with replies to spare", () => {
+  let state = NEW_GAME;
+  for (const intent of LESSON) {
+    assert.equal(guide(state).intent, intent);
+    state = say(state, intent).state;
+  }
+  assert.deepEqual([state.status, state.fare, state.repliesLeft, roundsDone(state)], ["deal", 180, 3, 5]);
+});
+
+test("the last reply always suggests agreeing, if there's a price", () => {
+  assert.equal(guide({ ...quoted, repliesLeft: 1 }).intent, "accept");
+  assert.equal(guide({ ...quoted, fare: 120 }).intent, "accept");
+  assert.equal(guide({ ...NEW_GAME, repliesLeft: 1 }).intent, "destination");
 });
 
 test("other replies only offer what can still work", () => {
@@ -158,8 +164,8 @@ test("no sequence of replies reaches a fare he cannot say", () => {
 });
 
 test("every line with a fare fills in completely", () => {
-  for (const line of Object.values(DRIVER_LINES)) {
-    const { kannada, roman, english } = fillFare(line, 150);
+  for (const move of Object.keys(DRIVER_LINES) as Move[]) {
+    const { kannada, roman, english } = driverLine(move, 150);
     assert.ok(![kannada, roman, english].join().includes("{fare}"));
   }
 });

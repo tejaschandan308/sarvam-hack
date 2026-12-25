@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { useVoice } from "../lib/useVoice.ts";
+import { wordsIn } from "../lib/words.ts";
+import { SPEAKER, Icon } from "./Play.tsx";
+
+/** Kannada in English letters. Tap a dotted word to see what it means. */
+export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<typeof useVoice> }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const box = useRef<HTMLParagraphElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const words = wordsIn(roman);
+  const word = open === null ? null : words[open].word;
+
+  useEffect(() => setOpen(null), [roman]);
+
+  useEffect(() => {
+    if (open === null) return;
+    const close = (event: Event) => {
+      const isKey = event instanceof KeyboardEvent;
+      if (isKey ? event.key === "Escape" : !box.current!.contains(event.target as Node)) setOpen(null);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  // Under its word, but never off the side of the screen.
+  useLayoutEffect(() => {
+    if (open === null) return;
+    const at = box.current!.querySelector<HTMLElement>(`[data-word="${open}"]`)!;
+    const left = at.offsetLeft + at.offsetWidth / 2 - tip.current!.offsetWidth / 2;
+    const most = box.current!.offsetWidth - tip.current!.offsetWidth;
+    tip.current!.style.left = `${Math.max(0, Math.min(left, most))}px`;
+    tip.current!.style.top = `${at.offsetTop + at.offsetHeight + 4}px`;
+  }, [open]);
+
+  return (
+    <p className="sentence" ref={box}>
+      {words.map(({ text, word }, i) => (
+        <span key={i}>
+          {i > 0 && " "}
+          {word ? (
+            <button
+              className={open === i ? "word on" : "word"}
+              data-word={i}
+              onClick={() => setOpen(open === i ? null : i)}
+              aria-expanded={open === i}
+            >
+              {text}
+            </button>
+          ) : (
+            text
+          )}
+        </span>
+      ))}
+      {word && (
+        <span className="tip" ref={tip} role="status">
+          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={`Hear "${word.roman}"`}>
+            <Icon path={SPEAKER} />
+          </button>
+          <span><b>{word.english}</b><span lang="kn">{word.kannada}</span></span>
+        </span>
+      )}
+    </p>
+  );
+}

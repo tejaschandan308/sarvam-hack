@@ -1,93 +1,177 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { fareText, type Line } from "../lib/scene.ts";
-import type { useTheirTurn } from "../lib/useTheirTurn.ts";
-import type { useVoice } from "../lib/useVoice.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Line } from "../lib/scene.ts";
+import type { Result, useLesson } from "../lib/useLesson.ts";
+import { loadClip, type useVoice } from "../lib/useVoice.ts";
+import type { Word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
-import { WithFare } from "./Message.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
-import { Icon } from "./Play.tsx";
+import { CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
+import { Sentence } from "./Sentence.tsx";
 
-/** Keeps "Koramangala-kke" on one line, with an invisible character that stops it splitting at the hyphen. */
-export const unbroken = (text: string) => text.replaceAll("-", "-\u2060");
+type VoicePlayer = ReturnType<typeof useVoice>;
 
-/** One person, one panel, one sentence at a time. While they speak it's theirs, and then it's yours. */
-export function Conversation({ place, speaker, portrait, theirs, isPlaying, showEnglish, fare = null, busy, onBack, onMenu, children }: {
+/** One person above, one step of the round below. */
+export function Conversation({ place, speaker, portrait, lesson, voice, done, total, busy, onBack, onMenu, children }: {
   place: string;
   speaker: string;
   portrait: ReactNode;
-  theirs: ReturnType<typeof useTheirTurn>;
-  isPlaying: boolean;
-  showEnglish: boolean;
-  /** Pointed out inside their line. */
-  fare?: number | null;
+  lesson: ReturnType<typeof useLesson>;
+  voice: VoicePlayer;
+  /** Rounds behind you, out of how many. */
+  done: number;
+  total: number;
   /** You're recording or waiting, so the menu would only get in the way. */
   busy: boolean;
   onBack: () => void;
   onMenu: () => void;
+  /** Your turn to speak, and what's left once it's all over. */
   children: ReactNode;
 }) {
-  const { line, failed, skip, again } = theirs;
-  const language = showEnglish ? "english" : "roman";
+  const { step, round, result, failed, next, hear } = lesson;
+  const panel = useRef<HTMLElement>(null);
+  const isSpeaking = voice.now?.text === round?.line.kannada;
+
+  // The button you pressed is gone, so carry on from the next thing to press.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      panel.current?.querySelector<HTMLElement>(".action")?.focus({ preventScroll: true });
+    }
+  }, [step]);
+
+  if (!round) return null;
+  const line = (
+    <>
+      <button
+        className={isSpeaking ? "play on" : "play"}
+        onClick={isSpeaking ? voice.stop : hear}
+        aria-label={isSpeaking ? "Stop" : `Hear ${speaker} again`}
+      >
+        <Icon path={SPEAKER} />
+      </button>
+      <Sentence roman={round.line.roman} voice={voice} />
+    </>
+  );
+
   return (
     <>
       <header className="hud">
         <button className="clay pill back" onClick={onBack} aria-label={`Leave ${place} and go back to the street`}>
           <Icon path="M14.5 5.5 8 12l6.5 6.5" /> {place}
         </button>
+        <div className="clay progress" role="progressbar" aria-label="Rounds done" aria-valuenow={done} aria-valuemax={total}>
+          <i style={{ width: `${(100 * done) / total}%` }} />
+        </div>
         <button className="clay pill dots" onClick={onMenu} disabled={busy} aria-label="Menu">
           <Icon path="M5.5 12h.01M12 12h.01M18.5 12h.01" />
         </button>
       </header>
       <div className="portrait" aria-hidden="true">{portrait}</div>
-      <section className={line ? "panel theirs" : "panel"} aria-label={line ? `${speaker} says` : "Your turn"}>
-        {line ? (
+      <section className={step === "result" ? `panel ${result!.kind}` : "panel"} ref={panel}>
+        {step === "words" && <NewWords words={round.words} voice={voice} onNext={next} />}
+        {step === "listen" && (
           <>
-            <p className="eyebrow">{isPlaying && <Bars />} {speaker}</p>
-            <p className="says" aria-live="polite">
-              <WithFare text={unbroken(line[language])} fare={fare === null ? undefined : fareText(fare)[language]} />
-            </p>
-            {failed ? (
-              <>
-                <p className="fine">The sound didn't play.</p>
-                <button className="link" onClick={again}>Try the sound again</button>
-                <Action icon={ARROW} onClick={skip}>Continue</Action>
-              </>
-            ) : (
-              <button className="link" onClick={skip}>Skip audio</button>
-            )}
+            <p className="eyebrow">{isSpeaking && <Bars />} {speaker} says</p>
+            <div className="line">{line}</div>
+            <Meaning key={round.line.kannada} text={round.line.english} />
+            {done === 0 && !failed && <p className="fine">Tap a dotted word to see what it means.</p>}
+            {failed && <p className="fine" role="status">The sound didn't play. You can still read it.</p>}
+            <Action icon={ARROW} onClick={next}>{round.isLast ? "Continue" : "Answer"}</Action>
           </>
-        ) : (
-          children
         )}
+        {step === "speak" && <div className="line asked">{line}</div>}
+        {(step === "speak" || step === "done") && children}
+        {step === "result" && <HowItWent result={result!} voice={voice} onNext={next} />}
       </section>
     </>
   );
 }
 
-/** Your side of the panel. The words stay put from the moment you read them until you've said them. */
-export function YourTurn({ status, reason, mic, example, voice, isFirst, children, more }: {
+function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer; onNext: () => void }) {
+  useEffect(() => {
+    for (const { kannada } of words) loadClip(kannada, "tutor").catch(() => {});
+  }, [words]);
+  return (
+    <>
+      <p className="eyebrow">New words</p>
+      <ul className="new-words">
+        {words.map(({ roman, kannada, english }) => (
+          <li key={roman}>
+            <button onClick={() => void voice.say(kannada, "tutor")} aria-label={`Hear "${roman}": ${english}`}>
+              <span className={voice.now?.text === kannada ? "play on" : "play"}><Icon path={SPEAKER} /></span>
+              <span><b>{roman}</b> <span lang="kn">{kannada}</span></span>
+              <span className="english">{english}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Action icon={ARROW} onClick={onNext}>Use them</Action>
+    </>
+  );
+}
+
+/** The whole sentence in English, only when you ask, so you try the words first. */
+function Meaning({ text }: { text: string }) {
+  const [shown, setShown] = useState(false);
+  return shown ? (
+    <p className="meaning whole">{text}</p>
+  ) : (
+    <button className="link whole" onClick={() => setShown(true)}>Show the whole meaning</button>
+  );
+}
+
+function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlayer; onNext: () => void }) {
+  const { kind, title, note, said, line, next } = result;
+  return (
+    <>
+      <h2 className="verdict" role="status">
+        <Icon path={kind === "wrong" ? CROSS : CHECK} /> {title}
+      </h2>
+      {note && <p className="note">{note}</p>}
+      <p className="fine">You said: {said}</p>
+      {line && (
+        <div className="fix">
+          <div>
+            <p className="fine">{kind === "better" ? "Even better" : "Say this"}</p>
+            <p className="roman">{line.roman}</p>
+            <p>{line.english}</p>
+          </div>
+          <button
+            className={voice.now?.text === line.kannada ? "play on" : "play"}
+            onClick={() => void voice.say(line.kannada, "tutor")}
+            aria-label={`Hear "${line.roman}"`}
+          >
+            <Icon path={SPEAKER} />
+          </button>
+        </div>
+      )}
+      <Action tone={kind === "wrong" ? "go" : "done"} icon={ARROW} onClick={onNext}>
+        {kind === "wrong" && !next?.isLast ? "Try again" : "Continue"}
+      </Action>
+    </>
+  );
+}
+
+/** Your side of the round. The words stay put from the moment you read them until you've said them. */
+export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, children }: {
   status?: string;
-  /** Why to try again, if the last one didn't work. */
-  reason?: string;
   mic: Mic;
-  /** The line to copy, if it's on screen. */
+  /** The line to say, if it's on screen. */
   example: Line | null;
-  voice: ReturnType<typeof useVoice>;
+  voice: VoicePlayer;
+  showEnglish: boolean;
   /** Before the first reply, say where your voice goes. */
   isFirst: boolean;
-  children: ReactNode;
-  more?: ReactNode;
+  /** In place of the line, while it's still a secret. */
+  children?: ReactNode;
 }) {
-  const button = useRef<HTMLButtonElement>(null);
   const isListening = example !== null && voice.now?.text === example.kannada;
   const isIdle = mic.state === "idle";
 
-  // The button you used to skip is gone, so carry on from the next thing to press.
   useEffect(() => {
-    if (document.activeElement === document.body) button.current?.focus({ preventScroll: true });
-  }, []);
+    if (example) loadClip(example.kannada, "tutor").catch(() => {});
+  }, [example]);
 
   async function hear(line: Line) {
     mic.setNotice("");
@@ -106,28 +190,27 @@ export function YourTurn({ status, reason, mic, example, voice, isFirst, childre
           status ?? "Your turn"
         )}
       </p>
-      {reason && <p className="reason" role="status">{reason}</p>}
-      {children}
-      {example && (
-        <button
-          className={isIdle && !isListening ? "link hear" : "link hear away"}
-          onClick={() => hear(example)}
-          aria-label={`Hear "${example.roman}"`}
-        >
-          <Icon path="M5 9.5v5h3.5l4.5 4v-13l-4.5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /> Hear it
-        </button>
-      )}
-      {isListening ? (
-        <Action tone="quiet" onClick={voice.stop}><Bars /> Stop</Action>
+      {mic.notice && <p className="reason" role="status">{mic.notice}</p>}
+      {example ? (
+        <>
+          <div className="says"><Sentence roman={example.roman} voice={voice} /></div>
+          {showEnglish && <p className="meaning">{example.english}</p>}
+          <button
+            className={isIdle && !isListening ? "link hear" : "link hear away"}
+            onClick={() => hear(example)}
+            aria-label={`Hear "${example.roman}"`}
+          >
+            <Icon path={SPEAKER} /> Hear it
+          </button>
+        </>
       ) : (
-        <MicButton mic={mic} ref={button} />
+        children
       )}
-      {isFirst ? (
+      {isListening ? <Action tone="quiet" onClick={voice.stop}><Bars /> Stop</Action> : <MicButton mic={mic} />}
+      {isFirst && (
         <p className="fine">
           {mic.state === "starting" ? "Allow the microphone if your browser asks." : "Sarvam AI processes your voice."}
         </p>
-      ) : (
-        <div className={isIdle ? "more" : "more away"}>{more}</div>
       )}
     </>
   );

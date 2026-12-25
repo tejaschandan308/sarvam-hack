@@ -108,6 +108,8 @@ const FARE_WORDS: Record<number, [kannada: string, roman: string]> = {
   250: ["ಇನ್ನೂರ ಐವತ್ತು", "innoora aivattu"],
 };
 
+export const FARES = Object.keys(FARE_WORDS).map(Number);
+
 export function isFare(value: unknown): value is number {
   return typeof value === "number" && value in FARE_WORDS;
 }

@@ -191,7 +191,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* Talking to someone: them above, one thought below */
 .stage.talk .hud, .stage.coffee .hud { position: absolute; inset: 0 0 auto; }
-.portrait { position: relative; flex: 1 1 0; min-height: 11rem; background: var(--gold); overflow: hidden; }
+.portrait { position: relative; flex: 1 1 0; min-height: 8rem; background: var(--gold); overflow: hidden; }
 .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0; }
 .portrait .shown { opacity: 1; }
 .portrait .stall { object-position: 50% 40%; }
@@ -213,8 +213,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .eyebrow { min-height: 1.6rem; display: flex; align-items: center; gap: 0.6rem; color: var(--leaf); font-size: 0.95rem; font-weight: 750; text-transform: uppercase; }
 .eyebrow.recording { color: var(--red); }
-.says { margin-top: 0.4rem; font-size: 2rem; font-weight: 750; line-height: 1.15; text-wrap: balance; }
-.says mark { background: none; color: var(--rust); }
+.says { width: 100%; margin-top: 0.3rem; font-size: 1.9rem; font-weight: 750; line-height: 1.35; text-wrap: balance; }
 .meaning { margin-top: 0.4rem; color: var(--muted); font-size: 1.12rem; }
 .reason { color: var(--red); font-weight: 700; }
 .fine { color: var(--muted); font-size: 0.95rem; }
@@ -223,12 +222,62 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .panel > :first-child { margin-top: auto; }
 .panel .link { padding: 0 1rem; }
 .panel .hear { margin: 0.2rem 0 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
-.panel .action + .fine, .more { min-height: 2.75rem; display: grid; place-items: center; }
-.panel .action + .fine { margin-top: 0.2rem; }
-.more { margin-top: 0.2rem; }
+.panel .action + .fine { margin-top: 0.7rem; }
 .away { visibility: hidden; }
-.theirs .link { margin: auto 0 0.6rem; }
-.theirs .fine { margin-top: 0.6rem; }
+
+/* Where you are in the lesson */
+.progress { flex: 1; align-self: center; height: 1.1rem; padding: 0.25rem; border-radius: 1rem; }
+.progress i { display: block; height: 100%; min-width: 0.6rem; border-radius: 1rem; background: var(--leaf); transition: width 0.4s; }
+
+/* A sentence whose words explain themselves */
+.sentence { position: relative; width: 100%; word-spacing: 0.12em; }
+.word { position: relative; padding: 0 0.05em 0.02em; border-bottom: 3px dotted #c79a62; line-height: 1.1; white-space: nowrap; }
+.word.on { border-color: var(--rust); color: var(--rust); }
+/* Taller than it looks, for a finger. */
+.word::after { content: ""; position: absolute; inset: -0.35rem 0; }
+.tip {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.35rem 1rem 0.35rem 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+.tip button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
+.tip span span { display: block; color: #e8cfae; }
+
+/* What they said. It stays above your line while you answer. */
+.line { width: 100%; display: grid; justify-items: center; gap: 0.8rem; margin-top: 0.4rem; font-size: 1.75rem; font-weight: 750; line-height: 1.45; text-wrap: balance; }
+.line.asked { grid-template-columns: auto 1fr; align-items: center; gap: 0.7rem; margin-bottom: 0.7rem; padding: 0.5rem 0.9rem 0.5rem 0.5rem; border-radius: 1.2rem; background: #fff; font-size: 1.15rem; font-weight: 650; text-align: left; text-wrap: wrap; }
+.whole { min-height: 2.75rem; margin: 0.3rem 0 0.5rem; display: grid; place-items: center; }
+
+.new-words { width: 100%; margin: 0.4rem 0 1rem; display: grid; gap: 0.5rem; }
+.new-words button { width: 100%; min-height: 3.6rem; padding: 0.35rem 1rem 0.35rem 0.5rem; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0.7rem; border-radius: 1.2rem; background: #fff; text-align: left; }
+.new-words b { display: block; font-size: 1.3rem; font-weight: 750; line-height: 1.2; }
+.new-words [lang] { color: var(--muted); font-size: 0.95rem; line-height: 1.2; }
+.new-words .english { color: var(--ink); font-size: 1.1rem; text-align: right; }
+
+/* How the round went. The whole panel changes colour, so you can't miss it. */
+.panel.correct { background: var(--mint); }
+.panel.better { background: var(--amber-tint); }
+.panel.wrong { background: var(--red-tint); }
+.verdict { display: flex; align-items: center; gap: 0.5rem; font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.correct .verdict { color: var(--green); }
+.better .verdict { color: var(--amber); }
+.wrong .verdict { color: var(--red); }
+.note { margin-top: 0.5rem; font-size: 1.2rem; font-weight: 650; }
+.panel.correct .fine, .panel.better .fine, .panel.wrong .fine { color: var(--ink); }
+.verdict ~ .fine { margin-top: 0.5rem; }
+.fix { width: 100%; margin: 0.8rem 0; padding: 0.6rem 0.6rem 0.6rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border-radius: 1.2rem; background: rgb(255 255 255 / 0.65); text-align: left; }
 
 .words-hint { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding-top: 0.6rem; }
 .words-hint div { padding: 0.3rem 0.9rem; border-radius: 0.9rem; background: var(--amber-tint); }

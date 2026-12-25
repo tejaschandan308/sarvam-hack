@@ -1,6 +1,7 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
 import {
+  fillFare,
   LOCAL_FARE,
   MAX_REPLIES,
   OPENING_FARE,
@@ -123,27 +124,24 @@ export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3
   return 1;
 }
 
-/** The two or three phrases that make sense to say next. */
-export function suggest(state: GameState): Phrase[] {
-  const phrase = (intent: Intent) => PHRASES.find((p) => p.intent === intent)!;
-  if (state.fare === null) return [phrase("destination"), phrase("ask_price")];
-  if (state.fare === LOCAL_FARE) return [phrase("accept")];
+/** The rounds of a ride, in order: name the place, bring the price down three ways, then agree. */
+export const LESSON: Intent[] = ["destination", "too_costly", "ask_reduce", "meter", "accept"];
 
-  const tactics: Intent[] = ["too_costly", "ask_reduce", "meter", "local", "offer", "walk_away"];
-  const next = tactics
-    .filter((intent) => !state.used.includes(intent))
-    // The written offer is ₹150, which is no use once he is nearly there.
-    .filter((intent) => intent !== "offer" || state.fare! > 170)
-    .slice(0, 2)
-    .map(phrase);
-  return state.fare <= 180 || state.repliesLeft <= 2 ? [...next, phrase("accept")] : next;
+/** What this round is for. A way that has already worked is skipped, and near the end you agree. */
+export function guide({ fare, used, repliesLeft }: GameState): Phrase {
+  const intent =
+    fare === null
+      ? "destination"
+      : fare === LOCAL_FARE || repliesLeft === 1
+        ? "accept"
+        : LESSON.slice(1).find((each) => !used.includes(each))!;
+  return PHRASES.find((phrase) => phrase.intent === intent)!;
 }
 
-/** The one phrase to put in front of a beginner. missed is what would have worked last time. */
-export function guide(state: GameState, missed: Line | null): Line {
-  // One reply left and a price on the table: agreeing is the only way to get the ride.
-  if (state.fare !== null && state.repliesLeft === 1) return PHRASES.find((p) => p.intent === "accept")!;
-  return missed ?? suggest(state)[0];
+/** How many of the rounds are behind you. */
+export function roundsDone({ fare, used, status }: GameState): number {
+  if (status === "deal") return LESSON.length;
+  return fare === null ? 0 : 1 + LESSON.filter((intent) => used.includes(intent) && intent !== "destination").length;
 }
 
 export type Choice = { label: string; phrase: Phrase };
@@ -169,66 +167,60 @@ export function choices({ fare, used }: GameState): Choice[] {
   });
 }
 
-/** Hand-written driver lines: examples for the AI, and what he says if the AI slips. */
-export const DRIVER_LINES: Record<Move, Line & { direction: string }> = {
+/** All he ever says. Written by hand, so every word can be taught first and explained when you tap it. */
+export const DRIVER_LINES: Record<Move, Line> = {
   quote: {
-    direction: "Tell them the fare to Koramangala is {fare} rupees.",
     kannada: "ಕೋರಮಂಗಲಕ್ಕಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Koramangala-kka? {fare} rupaayi aagutte.",
     english: "Koramangala? That'll be {fare}.",
   },
   drop: {
-    direction: "Grumble a little, then come down to {fare} rupees.",
     kannada: "ಸರಿ ಬಿಡಿ, {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
     roman: "Sari bidi, {fare} rupaayi kodi.",
     english: "Alright fine, give me {fare}.",
   },
   hold: {
-    direction: "React to what they said, then say the fare is still {fare} rupees.",
     kannada: "ಅದೆಲ್ಲ ಸರಿ, {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Adella sari, {fare} rupaayi aagutte.",
     english: "That's all fine, it's {fare}.",
   },
   repeat: {
-    direction: "They already tried this. Tease them for repeating it. The fare stays at {fare} rupees.",
     kannada: "ಅದನ್ನೇ ಎಷ್ಟು ಸಲ ಹೇಳ್ತೀರಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Adanne eshtu sala helteera? {fare} rupaayi aagutte.",
     english: "How many times will you say that? It's {fare}.",
   },
   lowball: {
-    direction: "Laugh at how low their offer is. The fare stays at {fare} rupees.",
     kannada: "ಅಷ್ಟಕ್ಕೆ ಆಗಲ್ಲ! {fare} ರೂಪಾಯಿ ಕೊಡಿ.",
     roman: "Ashtakke aagalla! {fare} rupaayi kodi.",
     english: "Not for that much! Give me {fare}.",
   },
   last_price: {
-    direction: "Say {fare} rupees is your last price, you cannot go lower.",
     kannada: "{fare} ರೂಪಾಯಿ, ಇದೇ ಕೊನೆ ರೇಟು.",
     roman: "{fare} rupaayi, ide kone rate-u.",
     english: "{fare}, that's my last price.",
   },
   not_kannada: {
-    direction: "They did not speak Kannada. Ask them to say it in Kannada.",
     kannada: "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ, ಸ್ವಲ್ಪ ಸ್ವಲ್ಪ ಸಾಕು.",
     roman: "Kannada-dalli heli, swalpa swalpa saaku.",
     english: "Say it in Kannada, even a little is enough.",
   },
   ask_destination: {
-    direction: "You do not know where they are going yet. Reply to them, then ask where they want to go.",
     kannada: "ಸರಿ, ಎಲ್ಲಿಗೆ ಹೋಗ್ಬೇಕು ಹೇಳಿ.",
     roman: "Sari, ellige hogbeku heli.",
     english: "Okay, tell me where you want to go.",
   },
   deal: {
-    direction: "Agree to {fare} rupees and tell them to get in.",
     kannada: "ಆಯ್ತು, {fare} ರೂಪಾಯಿ. ಬನ್ನಿ, ಕೂತ್ಕೊಳ್ಳಿ!",
     roman: "Aaytu, {fare} rupaayi. Banni, kootkolli!",
     english: "Okay, {fare}. Come, get in!",
   },
   leave: {
-    direction: "You have had enough. Say no and drive off.",
     kannada: "ಆಗಲ್ಲ ಬಿಡಿ, ನಾನು ಹೊರಟೆ.",
     roman: "Aagalla bidi, naanu horate.",
     english: "Not possible, I'm off.",
   },
 };
+
+export function driverLine(move: Move, fare: number | null): Line {
+  return fare === null ? DRIVER_LINES[move] : fillFare(DRIVER_LINES[move], fare);
+}

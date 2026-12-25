@@ -1,8 +1,8 @@
 // All calls to Sarvam. Server only: this reads the API key.
 
 import { SarvamAIClient, SarvamAIError } from "sarvamai";
-import { DRIVER_LINES, type Heard, type Move } from "./negotiate.ts";
-import { fillFare, INTENTS, PHRASES, type Intent, type Line, type Phrase } from "./scene.ts";
+import type { Heard } from "./negotiate.ts";
+import { INTENTS, PHRASES, type Intent, type Line, type Phrase } from "./scene.ts";
 
 const CHAT_MODEL = "sarvam-105b-conversations";
 // Checks the learner's grammar and spots misheard phrases. It did better on both than Sarvam's own chat models.
@@ -294,52 +294,4 @@ const isKannada = (text: string) => /\p{Script=Kannada}/u.test(text);
 export function sameWords(a: string, b: string): boolean {
   const letters = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
   return letters(a) === letters(b);
-}
-
-const DRIVER = `You are Manjunath, an auto driver in Bengaluru, bargaining with a passenger at the roadside. You are witty and a bit dramatic, never rude or crude. You speak everyday Bengaluru Kannada, not bookish Kannada.
-
-You get what the passenger said and a direction for your reply. Reply to what they actually said, and follow the direction. Say one or two short sentences, 12 words at most, simple enough for a beginner.
-
-Write {fare} exactly like that wherever the fare goes. Never write any amount yourself.
-
-"kannada" is your reply in Kannada script. "roman" is the same reply in simple English letters, the way people type Kannada on WhatsApp. "english" is what it means in plain English.`;
-
-export async function driverReply(move: Move, fare: number | null, heard: Line): Promise<Line> {
-  const example = DRIVER_LINES[move];
-  const { direction, ...fallback } = example;
-  const fill = (line: Line) => (fare === null ? line : fillFare(line, fare));
-  try {
-    const reply = await askForJson(
-      CHAT_MODEL,
-      DRIVER,
-      `Passenger said: ${heard.kannada} (${heard.english})
-Direction: ${direction}
-Example of a good reply: ${JSON.stringify(fallback)}
-Write your own reply, in the same style.`,
-      { kannada: { type: "string" }, roman: { type: "string" }, english: { type: "string" } },
-      0.6,
-    );
-    const line = {
-      kannada: String(reply.kannada),
-      roman: String(reply.roman),
-      english: String(reply.english),
-    };
-    return fill(isUsable(line, fallback) ? line : fallback);
-  } catch (error) {
-    console.error("Driver reply failed, using the hand-written line", error);
-    return fill(fallback);
-  }
-}
-
-/** The fare must appear where it should, he may not invent a number, and Kannada stays in its own script. */
-export function isUsable(line: Line, fallback: Line): boolean {
-  const needsFare = fallback.kannada.includes("{fare}");
-  return (
-    isKannada(line.kannada) &&
-    line.kannada.length <= 160 &&
-    !/\p{Script=Latin}/u.test(line.kannada.replace("{fare}", "")) &&
-    [line.kannada, line.roman, line.english].every(
-      (text) => text.split("{fare}").length - 1 === (needsFare ? 1 : 0) && !/\p{Nd}/u.test(text),
-    )
-  );
 }

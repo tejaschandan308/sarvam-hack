@@ -1,7 +1,7 @@
-import { negotiate, suggest, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
+import { driverLine, guide, negotiate, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
 import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
-import { check, driverReply, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
+import { check, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
 import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
 
 /**
@@ -51,13 +51,12 @@ export async function POST(request: Request) {
       ? { heard: { intent: guess.intent, offer: null, inKannada: true }, line: guess }
       : understood;
     const next = negotiate(state, heard);
-    const driver = await driverReply(next.move, next.state.fare, line);
 
     let feedback: Feedback = { kind: "unchecked" };
     if (guessed) {
       feedback = { kind: "correct" };
     } else if (isStuck(understood)) {
-      const phrase = PHRASES.find((p) => p.intent === heard.intent) ?? suggest(state)[0];
+      const phrase = PHRASES.find((p) => p.intent === heard.intent) ?? guide(state);
       feedback = { kind: "retry", line: phrase };
     } else if (checked) {
       feedback = checked.correct ? { kind: "correct" } : { kind: "better", line: checked.better };
@@ -66,7 +65,7 @@ export async function POST(request: Request) {
       heard: line,
       inKannada: heard.inKannada,
       feedback,
-      driver,
+      driver: driverLine(next.move, next.state.fare),
       state: next.state,
       move: next.move,
       exit: whyHeLeft(state, heard, next.state),

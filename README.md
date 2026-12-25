@@ -30,15 +30,17 @@ your phone, use a deployed link.
    At the same time `gemma4`, on the same Sarvam key, checks the word-for-word version for mistakes.
    It also catches phrases that were heard as nonsense, such as "Meter haaki" coming back as "Meet Rocky".
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
-4. `sarvam-105b-conversations` writes the driver's reply, and `bulbul:v4-flash` speaks it.
+4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
+   so that every word can be taught first and explained when you tap it.
 
 At the coffee stall you ask for less sugar, with words you may have used on Manju. `/api/coffee` hears you
 with `saaras:v4`, and `lib/judge.ts` decides what you asked for: two models read your reply side by side, one
 for what you meant and one for how you said it. The seller's lines are saved audio, so he answers right away.
 
-You see one sentence at a time. While they talk you hear Kannada and read what it means, and when the clip
-ends it's your turn, with one line to copy. The ••• menu has the Kannada script, phrases, your conversation
-and help. The design is in `docs/learning` and `docs/clay`.
+Each question is its own round: learn two or three words, hear and read the question, answer it, and see
+whether you got it right. Nothing moves on until you tap. Dotted words show what they mean when you tap them,
+and the meanings are in `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
+look comes from `docs/learning` and `docs/clay`.
 
 In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
@@ -47,7 +49,7 @@ check sees it. Stars count both the fare and how many sentences were correct.
 The pictures are in `public/art/clay`, and `docs/clay` has the design they follow, including where everything
 stands on the street.
 
-The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
+The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
 
 ## Limits
