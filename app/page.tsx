@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Coffee } from "../components/Coffee.tsx";
 import { BigButton, Hud } from "../components/Hud.tsx";
 import { FeedbackView, MessageView, type Message } from "../components/Message.tsx";
 import { MicButton, type MicState } from "../components/MicButton.tsx";
@@ -10,10 +11,12 @@ import { Sheet } from "../components/Sheet.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
 import layout from "../docs/clay/layout.json";
 import { NEW_GAME, stars, suggest, type Exit, type GameState } from "../lib/negotiate.ts";
-import { record, type Recording } from "../lib/recorder.ts";
+import { QUESTION } from "../lib/coffee.ts";
+import type { Recording } from "../lib/recorder.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LOCAL_FARE, OPENING_FARE, OPENING_LINE, PHRASES, START_MONEY, type Line } from "../lib/scene.ts";
 import { prefersStill, useCountTo } from "../lib/useCountTo.ts";
+import { useMic } from "../lib/useMic.ts";
 import { loadClip, useVoice } from "../lib/useVoice.ts";
 import type { TurnResult } from "./api/turn/route.ts";
 
@@ -24,7 +27,7 @@ const LAUGH_MS = 2200;
 /** Time to read his last line before he drives. */
 const LAST_LINE_MS = 2400;
 
-type Screen = "home" | "pushing-in" | "talk" | "ending";
+type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee";
 const POSES = ["listen", "quote", "laugh"] as const;
 type Pose = (typeof POSES)[number];
 
@@ -34,24 +37,26 @@ export default function Page() {
   const [exit, setExit] = useState<Exit | null>(null);
   const [messages, setMessages] = useState<Message[]>(OPENING);
   const [pose, setPose] = useState<Pose>("listen");
-  const [mic, setMic] = useState<MicState>("idle");
-  const [recording, setRecording] = useState<Recording | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
-  const [notice, setNotice] = useState("");
-  // Goes up with every new ride, so a slow answer from the last one is ignored.
-  const ride = useRef(0);
   const phrases = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDialogElement>(null);
   const voice = useVoice();
+  const mic = useMic<TurnResult>({
+    url: "/api/turn",
+    fields: { state: JSON.stringify(game) },
+    onStart: () => {
+      voice.stop();
+      setPose("listen");
+    },
+    onAnswer,
+  });
 
   useEffect(() => {
     // Have his first line and his faces ready, so they show the moment you walk up.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
-    for (const name of [...POSES, "ride", "depart", "waiting"]) new Image().src = art(name);
+    for (const name of [...POSES, "ride", "depart", "waiting", "coffee"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
   }, []);
-
-  useEffect(() => () => recording?.stop(), [recording]);
 
   useEffect(() => {
     if (screen !== "pushing-in") return;
@@ -82,21 +87,18 @@ export default function Page() {
   }
 
   async function play(line: Line, who: Voice) {
-    if (mic === "recording" || mic === "starting") return;
+    if (mic.state === "recording" || mic.state === "starting") return;
     const played = await voice.say(line.kannada, who);
-    if (!played) setNotice("The sound didn't play. You can still read the line and reply.");
+    if (!played) mic.setNotice("The sound didn't play. You can still read the line and reply.");
   }
 
   function reset(next: Screen) {
-    ride.current++;
     voice.stop();
-    recording?.stop();
-    setMic("idle");
+    mic.reset();
     setGame(NEW_GAME);
     setExit(null);
     setMessages(OPENING);
     setPose("listen");
-    setNotice("");
     setScreen(next);
   }
 
@@ -105,62 +107,13 @@ export default function Page() {
     voice.say(OPENING_LINE.kannada, "driver");
   }
 
-  async function onMic() {
-    if (mic === "recording") return recording?.stop();
-    if (mic !== "idle") return;
-    const thisRide = ride.current;
-    voice.stop();
-    setNotice("");
-    setPose("listen");
-    setMic("starting");
-    let current: Recording;
-    try {
-      current = await record();
-    } catch (error) {
-      if (thisRide !== ride.current) return;
-      setMic("idle");
-      const blocked = error instanceof DOMException && error.name === "NotAllowedError";
-      setNotice(
-        blocked
-          ? "The microphone is blocked. Allow it in your browser settings, then tap again."
-          : "No microphone found. Try this on your phone, or plug one in.",
-      );
-      return;
-    }
-    if (thisRide !== ride.current) return current.stop();
-    setRecording(current);
-    setMic("recording");
-    const audio = await current.done;
-    setRecording(null);
-    if (thisRide !== ride.current) return;
-    if (audio) {
-      setMic("thinking");
-      await sendReply(audio, thisRide);
-      if (thisRide !== ride.current) return;
-    } else {
-      setNotice("That was too quick. Tap, say your line, then tap again.");
-    }
-    setMic("idle");
+  function getCoffee() {
+    setScreen("coffee");
+    voice.say(QUESTION.kannada, "seller");
   }
 
-  async function sendReply(audio: Blob, thisRide: number) {
-    const form = new FormData();
-    form.set("audio", audio);
-    form.set("state", JSON.stringify(game));
-    let result: TurnResult | { error: string };
-    try {
-      const response = await fetch("/api/turn", { method: "POST", body: form });
-      // Vercel's own limit on fast tapping replies with a page of its own, not our JSON.
-      result =
-        response.status === 429 && !response.headers.get("content-type")?.includes("json")
-          ? { error: "That was a lot of tries. Wait a few minutes, then go again." }
-          : await response.json();
-    } catch {
-      result = { error: "No connection. Check your internet and try again." };
-    }
-    if (thisRide !== ride.current) return;
-    if ("error" in result) return setNotice(result.error);
-    if (!result.heard) return setNotice("He couldn't hear you. Get closer to the mic and try again.");
+  function onAnswer(result: TurnResult) {
+    if (!result.heard) return;
     const { heard, inKannada, feedback, driver, state, move } = result;
     setMessages((all) => [
       ...all,
@@ -188,11 +141,11 @@ export default function Page() {
           game={game}
           messages={messages}
           pose={pose}
-          mic={mic}
-          recording={recording}
-          notice={notice}
+          mic={mic.state}
+          recording={mic.recording}
+          notice={mic.notice}
           showEnglish={showEnglish}
-          onMic={onMic}
+          onMic={mic.press}
           onBack={() => reset("home")}
           onPhrases={() => phrases.current?.showModal()}
           onChat={() => chat.current?.showModal()}
@@ -201,12 +154,23 @@ export default function Page() {
       )}
       {screen === "ending" && (
         <Ending
-          key={ride.current}
           game={game}
           exit={exit}
           messages={messages}
           onAgain={start}
+          onCoffee={getCoffee}
           onChat={() => chat.current?.showModal()}
+        />
+      )}
+      {screen === "coffee" && (
+        <Coffee
+          money={START_MONEY - (game.fare ?? 0)}
+          knowsPhrase={game.used.includes("ask_reduce")}
+          showEnglish={showEnglish}
+          onBack={() => reset("home")}
+          onAgain={start}
+          stopVoice={voice.stop}
+          {...playback}
         />
       )}
 
@@ -350,11 +314,12 @@ function Talk({ game, messages, pose, mic, recording, notice, showEnglish, onMic
   );
 }
 
-function Ending({ game, exit, messages, onAgain, onChat }: {
+function Ending({ game, exit, messages, onAgain, onCoffee, onChat }: {
   game: GameState;
   exit: Exit | null;
   messages: Message[];
   onAgain: () => void;
+  onCoffee: () => void;
   onChat: () => void;
 }) {
   const [skip, setSkip] = useState(false);
@@ -410,9 +375,12 @@ function Ending({ game, exit, messages, onAgain, onChat }: {
             {rating < 3 && (
               <p className="fine">For three stars, pay ₹{LOCAL_FARE + 20} or less and get 3 in 4 correct.</p>
             )}
-            <button className="link" onClick={onChat}>See your chat</button>
+            <p className="links">
+              <button className="link" onClick={onChat}>See your chat</button>
+              <button className="link" onClick={onAgain}>Ride again</button>
+            </p>
           </section>
-          <BigButton eyebrow="You made it" title="Ride again" onClick={onAgain} />
+          <BigButton eyebrow="You made it" title="Get a coffee" onClick={onCoffee} />
         </div>
       ) : (
         <div className="bottom">

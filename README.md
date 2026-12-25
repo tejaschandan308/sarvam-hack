@@ -2,7 +2,8 @@
 
 Swalpa is a voice game for learning everyday Kannada in a clay Bengaluru. On your first ride you need an
 auto to Koramangala. Manju opens at ₹250, locals pay ₹120, and the fare only comes down when you bargain
-in Kannada. Agree on a price and he takes you to the coffee stall. Bluff twice and he leaves without you.
+in Kannada. Agree on a price and he takes you to the coffee stall,
+where you order in Kannada too. Bluff twice and he leaves without you.
 
 ![Get an auto in Koramangala](docs/clay/home.jpg)
 
@@ -31,6 +32,10 @@ your phone, use a deployed link.
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
 4. `sarvam-105b-conversations` writes the driver's reply, and `bulbul:v4-flash` speaks it.
 
+At the coffee stall you ask for less sugar, with words you may have used on Manju. `/api/coffee` hears you
+with `saaras:v4`, and `lib/judge.ts` decides what you asked for: two models read your reply side by side, one
+for what you meant and one for how you said it. The seller's lines are saved audio, so he answers right away.
+
 After each reply you see one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
@@ -39,6 +44,7 @@ The pictures are in `public/art/clay`, and `docs/clay` has the design they follo
 stands on the street.
 
 The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
+The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
 
 ## Limits
 
@@ -49,7 +55,7 @@ as close, not exact. On the production site, `/test` and the routes only it uses
 ## Saved audio
 
 `npm run voice-lines content/first-turn.json` reads a list of `{ "id", "text", "voice" }` lines and saves each one
-in `public/audio` as `<id>.mp3`, plus a slower `<id>-slow.mp3`. `voice` is `driver` unless you write `tutor`.
+in `public/audio` as `<id>.mp3`, plus a slower `<id>-slow.mp3`. `voice` is `driver` unless you write `tutor` or `seller`.
 
 It skips files that already exist, so if you change a line or a voice, delete its old files first. Write
 numbers as words: the voice misreads digits. Have a native speaker check the lines before you make the audio.

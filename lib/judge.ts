@@ -8,10 +8,26 @@ import { askForJson, type Emotion, type Model } from "./sarvam.ts";
 
 const EMOTIONS: Emotion[] = ["happy", "angry", "confused", "sigh", "laugh"];
 
-export type Turn = { beat: Beat; transcript: string; fare: number; patience: number };
+/** Who the character is, so the same judge works in every scene. */
+export type Setting = {
+  role: string;
+  /** Anything that changes from turn to turn, such as the fare. */
+  now: string;
+  /** Finishes "what a beginner in Kannada said to…". */
+  listener: string;
+};
+
+export type Turn = { beat: Beat; transcript: string; setting: Setting };
+
+export const bargaining = (fare: number, patience: number): Setting => ({
+  role: "You play an auto driver in Bengaluru. A passenger who is new to Kannada is bargaining with you.",
+  now: `The fare is ${fare} rupees. Your patience is ${patience} out of 3.`,
+  listener: "an auto driver",
+});
 
 export type Verdict = {
   understood: boolean;
+  inKannada: boolean;
   matchedReplyId: string | null;
   fareDelta: number;
   patienceDelta: number;
@@ -51,6 +67,7 @@ export function decide(beat: Beat, transcript: string, meaning: Meaning, speech:
   if (understood) {
     return {
       understood,
+      inKannada: true,
       matchedReplyId: null,
       fareDelta: 0,
       patienceDelta: 0,
@@ -62,6 +79,7 @@ export function decide(beat: Beat, transcript: string, meaning: Meaning, speech:
   }
   return {
     understood,
+    inKannada: speech.kannada !== "none",
     matchedReplyId: null,
     fareDelta: 0,
     patienceDelta: -1,
@@ -76,6 +94,7 @@ export function decide(beat: Beat, transcript: string, meaning: Meaning, speech:
 function accept(reply: Reply, mistake: boolean, emotionTag: Emotion | null): Verdict {
   return {
     understood: true,
+    inKannada: true,
     matchedReplyId: reply.id,
     fareDelta: reply.fareDelta ?? 0,
     patienceDelta: 0,
@@ -105,9 +124,9 @@ function isSameOffer(transcript: string, reply: Reply): boolean {
   return said !== null && said === amountIn(reply.latin) && isOffer(transcript) && isOffer(reply.latin);
 }
 
-/** beda, illa and alla turn a sentence around, and the models sometimes miss them. */
+/** beda, -bedi, illa and alla turn a sentence around, and the models sometimes miss them. */
 function isOpposite(transcript: string, reply: Reply): boolean {
-  const refuses = (text: string) => /(beda|illa|alla)\b/i.test(text);
+  const refuses = (text: string) => /(beda|bedi|illa|alla)\b/i.test(text);
   return refuses(transcript) !== refuses(reply.latin);
 }
 
@@ -123,9 +142,9 @@ const ids = (beat: Beat) => [...beat.replies.map(({ id }) => id), "none"];
 /** The second one is only used if the first gives broken JSON. */
 const MEANING_MODELS: Model[] = ["sarvam-105b-conversations", "sarvam-105b"];
 
-async function readMeaning({ beat, transcript, fare, patience }: Turn): Promise<Meaning> {
+async function readMeaning({ beat, transcript, setting }: Turn): Promise<Meaning> {
   const hints = beat.reactionHints.map((hint) => `- ${hint}`).join("\n");
-  const system = `You play an auto driver in Bengaluru. A passenger who is new to Kannada is bargaining with you. You just said: "${beat.character.kn}" (${beat.character.en}) The fare is ${fare} rupees. Your patience is ${patience} out of 3.
+  const system = `${setting.role} You just said: "${beat.character.kn}" (${beat.character.en}) ${setting.now}
 
 The message is speech recognition of their answer, in English letters. Be lenient: broken grammar, odd spelling and English words are fine if the meaning is clear.
 
@@ -158,8 +177,8 @@ ${hints && `\nHow you react:\n${hints}`}`;
   throw new Error("No model gave a usable answer");
 }
 
-async function readSpeech({ beat, transcript }: Turn): Promise<Speech> {
-  const system = `Speech recognition wrote down, in English letters, what a beginner in Kannada said to an auto driver. It often mishears: it splits words in the wrong place and swaps in English words or names that sound close.
+async function readSpeech({ beat, transcript, setting }: Turn): Promise<Speech> {
+  const system = `Speech recognition wrote down, in English letters, what a beginner in Kannada said to ${setting.listener}. It often mishears: it splits words in the wrong place and swaps in English words or names that sound close.
 
 Expected phrases:
 ${list(beat)}

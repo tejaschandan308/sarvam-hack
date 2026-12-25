@@ -1,5 +1,5 @@
 import type { Beat } from "../../../lib/beat.ts";
-import { judge, type Turn, type Verdict } from "../../../lib/judge.ts";
+import { bargaining, judge, type Turn, type Verdict } from "../../../lib/judge.ts";
 import { errorMessage } from "../../../lib/request.ts";
 
 export type JudgeResult = Verdict | { error: string };
@@ -28,7 +28,7 @@ const isLine = (value: any) => isText(value?.kn) && isText(value?.latin) && isTe
 function parseTurn(value: any): Turn | null {
   const { beat, transcript, fare, patience } = value ?? {};
   const valid = isBeat(beat) && isText(transcript) && isCount(fare, 10_000) && isCount(patience, 3);
-  return valid ? { beat, transcript, fare, patience } : null;
+  return valid ? { beat, transcript, setting: bargaining(fare, patience) } : null;
 }
 
 function isBeat(value: any): value is Beat {

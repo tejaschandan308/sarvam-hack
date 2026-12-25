@@ -5,6 +5,7 @@ import { SarvamAIError } from "sarvamai";
 const AUDIO_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"];
 const MAX_AUDIO_BYTES = 1_000_000;
 
+export const NO_MORE_TODAY = "No more rides today. Come back tomorrow.";
 export const BAD_RECORDING = "Something was wrong with that recording. Try again.";
 
 /** The recording from a form, or null if it isn't one we can send on. */

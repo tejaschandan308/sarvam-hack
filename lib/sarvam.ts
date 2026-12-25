@@ -8,7 +8,12 @@ const CHAT_MODEL = "sarvam-105b-conversations";
 // Checks the learner's grammar and spots misheard phrases. It did better on both than Sarvam's own chat models.
 const JUDGE_MODEL = "gemma4";
 /** Every speaker the game uses. Swap one here, then make its saved audio again. */
-const VOICES = { driver: "chetan_kn_conversation", tutor: "chaitra_kn_conversation" } as const;
+const VOICES = {
+  driver: "chetan_kn_conversation",
+  tutor: "chaitra_kn_conversation",
+  /** The older man at the coffee stall. */
+  seller: "prajwal_kn_narration",
+} as const;
 export type Voice = keyof typeof VOICES;
 
 export const isVoice = (value: unknown): value is Voice =>
@@ -71,7 +76,7 @@ export async function transcribe(audio: Blob, contentType: string): Promise<Tran
 }
 
 // Slower for phrases the learner is about to copy.
-const USUAL_PACE = { driver: 1, tutor: 0.85 } as const;
+const USUAL_PACE = { driver: 1, tutor: 0.85, seller: 1 } as const;
 
 /** Spoken Kannada as mp3. pace runs from 0.5 to 2. */
 export async function speak(text: string, voice: Voice, pace: number = USUAL_PACE[voice]): Promise<Buffer> {
@@ -79,7 +84,8 @@ export async function speak(text: string, voice: Voice, pace: number = USUAL_PAC
     text,
     language_code: "kn-IN",
     model: "bulbul:v4-flash",
-    speaker: VOICES[voice],
+    // The SDK doesn't list the voices Sarvam added in December 2026 yet.
+    speaker: VOICES[voice] as typeof VOICES.driver,
     output_audio_codec: "mp3",
     speech_sample_rate: 24000,
     pace,
