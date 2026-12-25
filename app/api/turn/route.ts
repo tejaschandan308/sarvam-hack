@@ -1,4 +1,4 @@
-import { negotiate, suggest, type GameState } from "../../../lib/negotiate.ts";
+import { negotiate, suggest, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
 import { BAD_RECORDING, errorMessage, readAudio } from "../../../lib/request.ts";
 import { check, driverReply, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
 import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
@@ -14,7 +14,16 @@ export type Feedback =
 
 export type TurnResult =
   | { heard: null }
-  | { heard: Line; inKannada: boolean; feedback: Feedback; driver: Line; state: GameState };
+  | {
+      heard: Line;
+      inKannada: boolean;
+      feedback: Feedback;
+      driver: Line;
+      state: GameState;
+      /** What he did, so the screen can show the right face. */
+      move: Move;
+      exit: Exit | null;
+    };
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
@@ -57,6 +66,8 @@ export async function POST(request: Request) {
       feedback,
       driver,
       state: next.state,
+      move: next.move,
+      exit: whyHeLeft(state, heard, next.state),
     } satisfies TurnResult);
   } catch (error) {
     console.error("Turn failed", error);

@@ -1,7 +1,10 @@
 # sarvam-hack
 
-A voice game for learning everyday Kannada. In the first scene you need an auto to Koramangala.
-The driver opens at ₹250, locals pay ₹120, and the fare only comes down when you bargain in Kannada.
+Swalpa is a voice game for learning everyday Kannada in a clay Bengaluru. On your first ride you need an
+auto to Koramangala. Manju opens at ₹250, locals pay ₹120, and the fare only comes down when you bargain
+in Kannada. Agree on a price and he takes you to the coffee stall. Bluff twice and he leaves without you.
+
+![Get an auto in Koramangala](docs/clay/home.jpg)
 
 ## Run it
 
@@ -31,6 +34,9 @@ your phone, use a deployed link.
 After each reply you see one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
+
+The pictures are in `public/art/clay`, and `docs/clay` has the design they follow, including where everything
+stands on the street.
 
 The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 

@@ -106,6 +106,15 @@ export function negotiate(state: GameState, heard: Heard): { state: GameState; m
   return comeDownTo(fare - drop);
 }
 
+/** Why he drove off, read from the state before the last reply, because the state after it can't tell. */
+export type Exit = "bluff" | "replies";
+export function whyHeLeft(before: GameState, heard: Heard, after: GameState): Exit | null {
+  if (after.status !== "left") return null;
+  const bluffedAgain =
+    before.fare !== null && heard.inKannada && heard.intent === "walk_away" && before.used.includes("walk_away");
+  return bluffedAgain ? "bluff" : "replies";
+}
+
 /** Three stars need a local's price and mostly correct Kannada. */
 export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3 {
   const share = checked === 0 ? 1 : correct / checked;
@@ -117,7 +126,7 @@ export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3
 /** The two or three phrases that make sense to say next. */
 export function suggest(state: GameState): Phrase[] {
   const phrase = (intent: Intent) => PHRASES.find((p) => p.intent === intent)!;
-  if (state.fare === null) return [phrase("ask_price"), phrase("destination")];
+  if (state.fare === null) return [phrase("destination"), phrase("ask_price")];
   if (state.fare === LOCAL_FARE) return [phrase("accept")];
 
   const tactics: Intent[] = ["too_costly", "ask_reduce", "meter", "local", "offer", "walk_away"];

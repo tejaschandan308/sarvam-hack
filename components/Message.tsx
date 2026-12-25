@@ -37,7 +37,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
   );
 }
 
-function FeedbackView({ feedback, inKannada, ...playback }: {
+export function FeedbackView({ feedback, inKannada, ...playback }: {
   feedback: Feedback;
   inKannada: boolean;
 } & Playback) {

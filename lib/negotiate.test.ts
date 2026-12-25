@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DRIVER_LINES, NEW_GAME, negotiate, stars, suggest, type GameState } from "./negotiate.ts";
+import { DRIVER_LINES, NEW_GAME, negotiate, stars, suggest, whyHeLeft, type GameState } from "./negotiate.ts";
 import { fillFare, isFare, type Intent } from "./scene.ts";
 
 const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
@@ -84,12 +84,25 @@ test("stars need a good price and mostly correct Kannada", () => {
 
 test("suggestions fit the moment and never repeat a used tactic", () => {
   const intents = (state: GameState) => suggest(state).map((phrase) => phrase.intent);
-  assert.deepEqual(intents(NEW_GAME), ["ask_price", "destination"]);
+  assert.deepEqual(intents(NEW_GAME), ["destination", "ask_price"]);
   assert.deepEqual(intents(quoted), ["too_costly", "ask_reduce"]);
   assert.deepEqual(intents(say(quoted, "too_costly").state), ["ask_reduce", "meter"]);
   assert.deepEqual(intents({ ...quoted, fare: 120 }), ["accept"]);
   assert.ok(intents({ ...quoted, repliesLeft: 2 }).includes("accept"));
   assert.ok(!intents({ ...quoted, fare: 160, used: ["too_costly", "ask_reduce", "meter", "local"] }).includes("offer"));
+});
+
+test("he only calls your bluff the second time you say you'll leave", () => {
+  const exit = (before: GameState, intent: Intent, inKannada = true) =>
+    whyHeLeft(before, { intent, offer: null, inKannada }, say(before, intent, null, inKannada).state);
+  const bluffed = say(quoted, "walk_away").state;
+  assert.equal(exit(quoted, "walk_away"), null);
+  assert.equal(exit(bluffed, "walk_away"), "bluff");
+  assert.equal(exit({ ...bluffed, repliesLeft: 1 }, "walk_away"), "bluff");
+  // A first bluff on the last reply just runs out of replies, and so does one in English.
+  assert.equal(exit({ ...quoted, repliesLeft: 1 }, "walk_away"), "replies");
+  assert.equal(exit({ ...bluffed, repliesLeft: 1 }, "walk_away", false), "replies");
+  assert.equal(exit({ ...quoted, repliesLeft: 1 }, "accept"), null);
 });
 
 test("he drives off when you run out of replies, unless you agree", () => {

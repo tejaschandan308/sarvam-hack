@@ -7,11 +7,11 @@ import "./globals.css";
 const anek = Anek_Kannada({ subsets: ["kannada", "latin"], axes: ["wdth"], variable: "--anek" });
 
 export const metadata: Metadata = {
-  title: "Bargain with an auto driver in Kannada",
-  description: "Speak Kannada, bring the fare down. A short voice game set on a Bengaluru street.",
+  title: "Swalpa: get around Bengaluru in Kannada",
+  description: "Speak Kannada, bring the fare down. A voice game set on a Bengaluru street.",
 };
 
-export const viewport: Viewport = { themeColor: "#e9edf0", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#fff1d9", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

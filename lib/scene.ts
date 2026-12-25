@@ -4,6 +4,8 @@
 export const OPENING_FARE = 250;
 export const LOCAL_FARE = 120;
 export const MAX_REPLIES = 8;
+/** What you have on you at the start of each ride. */
+export const START_MONEY = 500;
 
 export type Line = { kannada: string; roman: string; english: string };
 

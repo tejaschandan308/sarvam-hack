@@ -31,12 +31,14 @@ export function MicButton({ state, recording, onClick }: {
   }, [state, recording]);
 
   return (
-    <button className={`primary mic ${state}`} onClick={onClick} disabled={state === "starting" || state === "thinking"}>
+    <button className={`mic ${state}`} onClick={onClick} disabled={state === "starting" || state === "thinking"}>
+      <span className="mic-disc">
       {state === "recording" ? (
         <span className="bars" ref={bars} aria-hidden="true"><i /><i /><i /><i /><i /></span>
       ) : (
         <Icon path="M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
       )}
+      </span>
       {LABELS[state]}
     </button>
   );
