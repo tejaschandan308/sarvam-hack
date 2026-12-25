@@ -1,0 +1,5 @@
+[
+  { "id": "auto/where-to", "text": "ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?" },
+  { "id": "auto/reply-hogbeku", "text": "ವಿಜಯನಗರ ಹೋಗಬೇಕು.", "voice": "tutor" },
+  { "id": "auto/reply-barthira", "text": "ವಿಜಯನಗರ ಬರ್ತೀರಾ?", "voice": "tutor" }
+]

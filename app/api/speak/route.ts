@@ -1,20 +1,33 @@
-import { isVoice, speak } from "../../../lib/sarvam.ts";
+import { isVoice, speak, type Voice } from "../../../lib/sarvam.ts";
 
+const canSpeak = (text: string) => text.length <= 200 && /\p{Script=Kannada}/u.test(text);
+
+/** ?text=…&voice=driver, at the voice's usual pace. A GET, so the clip can be cached. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const text = params.get("text")?.trim() ?? "";
   const voice = params.get("voice");
-  if (!isVoice(voice) || text.length > 200 || !/\p{Script=Kannada}/u.test(text)) {
+  if (!isVoice(voice) || !canSpeak(text)) return new Response("Bad request", { status: 400 });
+  // The same line always sounds the same, so don't pay for it twice.
+  return audio(text, voice, undefined, "public, max-age=31536000, s-maxage=31536000, immutable");
+}
+
+/** { text, pace } in the driver's voice. */
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  const pace = body?.pace ?? 1;
+  if (!canSpeak(text) || typeof pace !== "number" || pace < 0.5 || pace > 2) {
     return new Response("Bad request", { status: 400 });
   }
+  return audio(text, "driver", pace, "no-store");
+}
+
+async function audio(text: string, voice: Voice, pace: number | undefined, cache: string) {
   try {
-    const audio = await speak(text, voice);
-    return new Response(new Uint8Array(audio), {
-      headers: {
-        "Content-Type": "audio/mpeg",
-        // The same line always sounds the same, so don't pay for it twice.
-        "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
-      },
+    const clip = await speak(text, voice, pace);
+    return new Response(new Uint8Array(clip), {
+      headers: { "Content-Type": "audio/mpeg", "Cache-Control": cache },
     });
   } catch (error) {
     console.error("Text to speech failed", error);

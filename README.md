@@ -33,3 +33,11 @@ try again. It checks grammar, not pronunciation, and speech recognition can fix 
 check sees it. Stars count both the fare and how many sentences were correct.
 
 The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
+
+## Saved audio
+
+`npm run voice-lines content/first-turn.json` reads a list of `{ "id", "text", "voice" }` lines and saves each one
+in `public/audio` as `<id>.mp3`, plus a slower `<id>-slow.mp3`. `voice` is `driver` unless you write `tutor`.
+
+It skips files that already exist, so if you change a line or a voice, delete its old files first. Write
+numbers as words: the voice misreads digits. Have a native speaker check the lines before you make the audio.

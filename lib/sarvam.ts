@@ -7,6 +7,7 @@ import { fillFare, INTENTS, PHRASES, type Intent, type Line, type Phrase } from 
 const CHAT_MODEL = "sarvam-105b-conversations";
 // Checks the learner's grammar and spots misheard phrases. It did better on both than Sarvam's own chat models.
 const JUDGE_MODEL = "gemma4";
+/** Every speaker the game uses. Swap one here, then make its saved audio again. */
 const VOICES = { driver: "chetan_kn_conversation", tutor: "chaitra_kn_conversation" } as const;
 export type Voice = keyof typeof VOICES;
 
@@ -69,7 +70,11 @@ export async function transcribe(audio: Blob, contentType: string): Promise<Tran
   return { heard, verbatim };
 }
 
-export async function speak(text: string, voice: Voice): Promise<Buffer> {
+// Slower for phrases the learner is about to copy.
+const USUAL_PACE = { driver: 1, tutor: 0.85 } as const;
+
+/** Spoken Kannada as mp3. pace runs from 0.5 to 2. */
+export async function speak(text: string, voice: Voice, pace: number = USUAL_PACE[voice]): Promise<Buffer> {
   const { audios } = await client().textToSpeech.convert({
     text,
     language_code: "kn-IN",
@@ -77,8 +82,7 @@ export async function speak(text: string, voice: Voice): Promise<Buffer> {
     speaker: VOICES[voice],
     output_audio_codec: "mp3",
     speech_sample_rate: 24000,
-    // Slower for phrases the learner is about to copy.
-    pace: voice === "tutor" ? 0.85 : 1,
+    pace,
   });
   return Buffer.from(audios[0], "base64");
 }

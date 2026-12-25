@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"lib/*.test.ts\""
+    "test": "node --test \"lib/*.test.ts\"",
+    "voice-lines": "node --env-file-if-exists=.env.local scripts/voice-lines.ts"
   },
   "dependencies": {
     "next": "^16.5.3",
