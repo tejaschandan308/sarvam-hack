@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ANSWERS, LESS_SUGAR, QUESTION } from "./coffee.ts";
+import coffee from "../content/coffee.json" with { type: "json" };
+import { HINT_WORDS, ORDER_IDS, orderOf } from "./coffee.ts";
 import { DRIVER_LINES, driverLine, LESSON, type Move } from "./negotiate.ts";
 import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
-import { wordsFor, wordsIn } from "./words.ts";
+import { word, wordsFor, wordsIn } from "./words.ts";
 
 const plain = (text: string) => text.replace(/[^\p{L}\p{M}]/gu, "");
 
 test("every word of every line can be tapped, and matches the Kannada", () => {
   const his = FARES.flatMap((fare) => (Object.keys(DRIVER_LINES) as Move[]).map((move) => driverLine(move, fare)));
-  for (const line of [OPENING_LINE, ...PHRASES, ...his, QUESTION, LESS_SUGAR, ...Object.values(ANSWERS)]) {
+  const atTheStall = coffee.map(({ text, roman }) => ({ kannada: text, roman }));
+  for (const line of [OPENING_LINE, ...PHRASES, ...his, ...atTheStall]) {
     const words = wordsIn(line.roman);
     for (const { text, word } of words) assert.ok(word, `"${text}" in "${line.roman}" has no meaning`);
     assert.equal(words.map((each) => each.text).join(" "), line.roman);
@@ -34,4 +36,13 @@ test("each round teaches words that you then use, and none twice", () => {
       taught.add(roman);
     }
   }
+});
+
+test("the coffee rounds only teach words they use", () => {
+  for (const id of ORDER_IDS) {
+    const { says, reply, words } = orderOf(id);
+    const used = wordsIn(`${says.roman} ${reply.roman}`).map((each) => each.word!.kannada);
+    for (const roman of words) assert.ok(used.includes(word(roman).kannada), `${id} ${roman}`);
+  }
+  for (const roman of HINT_WORDS) assert.ok(word(roman).english);
 });

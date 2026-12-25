@@ -33,9 +33,11 @@ your phone, use a deployed link.
 4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
    so that every word can be taught first and explained when you tap it.
 
-At the coffee stall you ask for less sugar, with words you may have used on Manju. `/api/coffee` hears you
-with `saaras:v4`, and `lib/judge.ts` decides what you asked for: two models read your reply side by side, one
-for what you meant and one for how you said it. The seller's lines are saved audio, so he answers right away.
+The coffee stall has three rounds: order a coffee, ask for less sugar and ask what it costs. The sugar round
+reuses words from bargaining, so it hides the line until you need it. `/api/coffee` hears you
+with `saaras:v4`, and `lib/judge.ts` decides what you said: two models read your reply side by side, one
+for what you meant and one for how you said it. The seller's lines are saved audio, so
+he answers right away.
 
 Each question is its own round: learn two or three words, hear and read the question, answer it, and see
 whether you got it right. Nothing moves on until you tap. Dotted words show what they mean when you tap them,

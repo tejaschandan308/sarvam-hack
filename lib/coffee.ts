@@ -11,26 +11,90 @@ function line(id: string): Line {
   return { kannada: text, roman, english };
 }
 
-export const QUESTION = line("ask");
-/** What the player is there to say. It reuses "swalpa kadime" from bargaining with Manju. */
-export const LESS_SUGAR = line("reply-less");
-/** The first hint: enough words to be understood, so it helps even if they remember nothing. */
-export const HINT_WORDS = [
-  { roman: "sakkare", english: "sugar" },
-  { roman: "swalpa", english: "a little" },
-  { roman: "kadime", english: "less" },
-];
+/** Only "right" ends the round. none and more are about sugar. */
+export type Outcome = "right" | "none" | "more" | "other" | "unclear" | "english";
+type Miss = Exclude<Outcome, "right">;
 
-/** How each reply turns out, and what the seller says to it. Only "less" gets you the coffee. */
-export const ANSWERS = {
-  less: line("less"),
-  none: line("none"),
-  more: line("more"),
-  other: line("other"),
-  unclear: line("unclear"),
-  english: line("english"),
+export type Order = {
+  /** What he says to you. */
+  says: Line;
+  /** Taught first. */
+  words: string[];
+  /** What to do, in English, while the line itself is still hidden. */
+  task: string;
+  /** The line to say. */
+  reply: Line;
+  /** What you got done. */
+  done: string;
+  /** Why it isn't over yet, and what he says to that. */
+  missed: Partial<Record<Miss, { title: string; answer: Line }>>;
+  // "en" is a note for the judge here, wider than a translation, so other ways of saying it count too.
+  replies: (Reply & { intent: Outcome })[];
 };
-export type Outcome = keyof typeof ANSWERS;
+
+const UNCLEAR = { title: "He didn't catch that", answer: line("unclear") };
+const ENGLISH = { title: "That wasn't Kannada", answer: line("english") };
+
+/** The first hint for sugar: enough words to be understood, so it helps even if they remember nothing. */
+export const HINT_WORDS = ["sakkare", "swalpa", "kadime"];
+
+/** The rounds, in the order they're played. */
+export const ORDERS = {
+  coffee: {
+    says: line("welcome"),
+    words: ["beku", "ondu", "kodi"],
+    task: "Ask for a coffee",
+    reply: line("reply-order"),
+    done: "He's making your coffee.",
+    missed: { other: { title: "Ask him for a coffee", answer: line("famous") }, unclear: UNCLEAR, english: ENGLISH },
+    replies: [
+      { id: "order", intent: "right", kn: "ಒಂದು ಕಾಫಿ ಕೊಡಿ.", latin: "Ondu coffee kodi.", en: "orders coffee, however many. Just saying coffee, or one coffee, counts too. Not tea or food, and not asking the price" },
+      { id: "want", intent: "right", kn: "ನನಗೆ ಕಾಫಿ ಬೇಕು.", latin: "Nanage coffee beku.", en: "wants a coffee" },
+    ],
+  },
+  // It reuses "swalpa kadime" from bargaining with Manju.
+  sugar: {
+    says: line("ask"),
+    words: ["sakkare", "eshtu"],
+    task: "Ask for less sugar",
+    reply: line("reply-less"),
+    done: "Less sugar in your coffee.",
+    missed: {
+      none: { title: "That means no sugar at all", answer: line("none") },
+      more: { title: "That means more sugar", answer: line("more") },
+      other: { title: "He's asking about the sugar", answer: line("other") },
+      unclear: UNCLEAR,
+      english: ENGLISH,
+    },
+    replies: [
+      { id: "less", intent: "right", kn: "ಸಕ್ಕರೆ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಹಾಕಿ.", latin: "Sakkare swalpa kadime haaki.", en: "wants less sugar, only a little, or half a spoon. Just asking to make it a little less counts too" },
+      { id: "kammi", intent: "right", kn: "ಸಕ್ಕರೆ ಕಮ್ಮಿ ಮಾಡಿ.", latin: "Sakkare kammi maadi.", en: "wants less sugar" },
+      { id: "not-much", intent: "right", kn: "ಜಾಸ್ತಿ ಸಕ್ಕರೆ ಬೇಡ.", latin: "Jaasti sakkare beda.", en: "doesn't want much sugar" },
+      { id: "none", intent: "none", kn: "ಸಕ್ಕರೆ ಬೇಡ.", latin: "Sakkare beda.", en: "wants no sugar at all" },
+      { id: "more", intent: "more", kn: "ಸಕ್ಕರೆ ಜಾಸ್ತಿ ಹಾಕಿ.", latin: "Sakkare jaasti haaki.", en: "wants more sugar than usual. Not when they only say to add sugar" },
+    ],
+  },
+  pay: {
+    says: line("less"),
+    words: ["togolli", "eshtaaytu"],
+    task: "Ask how much it is",
+    reply: line("reply-pay"),
+    done: "He knows you want to pay. Now listen for the price.",
+    missed: { other: { title: "Ask him how much it is", answer: line("unpaid") }, unclear: UNCLEAR, english: ENGLISH },
+    replies: [
+      { id: "how-much", intent: "right", kn: "ಎಷ್ಟಾಯ್ತು?", latin: "Eshtaaytu?", en: "asks how much it is, what they owe, or for the bill. Not ordering something else" },
+      { id: "short", intent: "right", kn: "ಎಷ್ಟು?", latin: "Eshtu?", en: "asks how much" },
+      { id: "to-give", intent: "right", kn: "ಎಷ್ಟು ಕೊಡ್ಬೇಕು?", latin: "Eshtu kodbeku?", en: "asks how much to give" },
+    ],
+  },
+} satisfies Record<string, Order>;
+
+export type OrderId = keyof typeof ORDERS;
+export const ORDER_IDS = Object.keys(ORDERS) as OrderId[];
+export const isOrderId = (value: unknown): value is OrderId => typeof value === "string" && Object.hasOwn(ORDERS, value);
+export const orderOf = (id: OrderId): Order => ORDERS[id];
+
+export const GOODBYE = line("bye");
 
 export const SETTING: Setting = {
   role: "You run a small coffee stall in Bengaluru. A customer who is new to Kannada is ordering a filter coffee.",
@@ -38,22 +102,14 @@ export const SETTING: Setting = {
   listener: "a coffee seller",
 };
 
-// "en" is a note for the judge here, wider than a translation, so other ways of asking count too.
-export const BEAT: Beat = {
-  character: { kn: QUESTION.kannada, latin: QUESTION.roman, en: QUESTION.english },
-  replies: [
-    { id: "less", intent: "less", kn: LESS_SUGAR.kannada, latin: LESS_SUGAR.roman, en: "wants less sugar, only a little, or half a spoon. Just asking to make it a little less counts too" },
-    { id: "kammi", intent: "less", kn: "ಸಕ್ಕರೆ ಕಮ್ಮಿ ಮಾಡಿ.", latin: "Sakkare kammi maadi.", en: "wants less sugar" },
-    { id: "not-much", intent: "less", kn: "ಜಾಸ್ತಿ ಸಕ್ಕರೆ ಬೇಡ.", latin: "Jaasti sakkare beda.", en: "doesn't want much sugar" },
-    { id: "none", intent: "none", kn: "ಸಕ್ಕರೆ ಬೇಡ.", latin: "Sakkare beda.", en: "wants no sugar at all" },
-    { id: "more", intent: "more", kn: "ಸಕ್ಕರೆ ಜಾಸ್ತಿ ಹಾಕಿ.", latin: "Sakkare jaasti haaki.", en: "wants more sugar than usual. Not when they only say to add sugar" },
-  ] satisfies (Reply & { intent: Outcome })[],
-  reactionHints: [],
-};
+export function beatOf(id: OrderId): Beat {
+  const { says, replies } = orderOf(id);
+  return { character: { kn: says.kannada, latin: says.roman, en: says.english }, replies, reactionHints: [] };
+}
 
-export function outcomeOf(verdict: Verdict): Outcome {
-  const reply = BEAT.replies.find(({ id }) => id === verdict.matchedReplyId);
-  if (reply) return reply.intent as Outcome;
+export function outcomeOf(id: OrderId, verdict: Verdict): Outcome {
+  const reply = orderOf(id).replies.find((each) => each.id === verdict.matchedReplyId);
+  if (reply) return reply.intent;
   if (verdict.understood) return "other";
   return verdict.inKannada ? "unclear" : "english";
 }

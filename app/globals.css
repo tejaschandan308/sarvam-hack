@@ -270,7 +270,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .panel.correct { background: var(--mint); }
 .panel.better { background: var(--amber-tint); }
 .panel.wrong { background: var(--red-tint); }
-.verdict { display: flex; align-items: center; gap: 0.5rem; font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.verdict { text-wrap: balance; display: flex; align-items: center; gap: 0.5rem; font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
 .correct .verdict { color: var(--green); }
 .better .verdict { color: var(--amber); }
 .wrong .verdict { color: var(--red); }

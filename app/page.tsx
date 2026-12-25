@@ -12,7 +12,7 @@ import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
 import layout from "../docs/clay/layout.json";
-import { LESS_SUGAR, QUESTION } from "../lib/coffee.ts";
+import { ORDERS } from "../lib/coffee.ts";
 import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
@@ -54,7 +54,7 @@ export default function Page() {
   const [pose, setPose] = useState<Pose>("listen");
   /** Picked from the menu. It only changes the line to say. */
   const [chosen, setChosen] = useState<Line | null>(null);
-  const [sawCoffeeLine, setSawCoffeeLine] = useState(false);
+  const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
   const [view, setView] = useState<View>("menu");
   const sheet = useRef<HTMLDialogElement>(null);
@@ -113,7 +113,7 @@ export default function Page() {
     setExit(null);
     setMessages(OPENING);
     setChosen(null);
-    setSawCoffeeLine(false);
+    setCoffeeLine(null);
     setPose("listen");
     setScreen(to);
   }
@@ -125,7 +125,7 @@ export default function Page() {
 
   function getCoffee() {
     voice.stop();
-    setMessages((all) => [...all, { from: "them", scene: "coffee", line: QUESTION, fare: null }]);
+    setMessages((all) => [...all, { from: "them", scene: "coffee", line: ORDERS.coffee.says, fare: null }]);
     setScreen("coffee");
   }
 
@@ -192,7 +192,7 @@ export default function Page() {
     "help",
   ];
   const menuViews = names.map((name): [MenuView, string] => [name, TITLES[name]]);
-  const copyLine = isRide ? next : sawCoffeeLine ? LESS_SUGAR : null;
+  const copyLine = isRide ? next : coffeeLine;
 
   return (
     <main className={`stage ${screen}`}>
@@ -208,6 +208,7 @@ export default function Page() {
           voice={voice}
           done={roundsDone(game)}
           total={LESSON.length}
+          isFirst={game.fare === null}
           busy={mic.state !== "idle"}
           onBack={() => reset("home")}
           onMenu={() => open("menu")}
@@ -231,7 +232,7 @@ export default function Page() {
           showEnglish={showEnglish}
           voice={voice}
           onMessages={(more) => setMessages((all) => [...all, ...more])}
-          onLine={() => setSawCoffeeLine(true)}
+          onLine={setCoffeeLine}
           onBack={() => reset("home")}
           onMenu={() => open("menu")}
           onReview={() => open("review")}
@@ -320,7 +321,7 @@ function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
           <li>You get {MAX_REPLIES} replies in a ride, and you have {repliesLeft} left. Listening and looking around don't use any.</li>
         </>
       ) : (
-        <li>Any natural way of asking for less sugar works. Try as often as you like.</li>
+        <li>Any natural way of saying it works. Try as often as you like.</li>
       )}
       <li>Sarvam AI processes your voice to understand it.</li>
     </ul>

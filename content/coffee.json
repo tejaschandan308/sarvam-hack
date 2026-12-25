@@ -1,10 +1,16 @@
 [
+  { "id": "coffee/welcome", "voice": "seller", "text": "ಬನ್ನಿ, ಏನು ಬೇಕು?", "roman": "Banni, enu beku?", "english": "Come, what would you like?" },
+  { "id": "coffee/famous", "voice": "seller", "text": "ನಮ್ ಕಾಫಿ ಫೇಮಸ್! ಕಾಫಿ ಬೇಕಾ?", "roman": "Nam coffee famous! Coffee bekaa?", "english": "Our coffee is famous! Want a coffee?" },
   { "id": "coffee/ask", "voice": "seller", "text": "ಸಕ್ಕರೆ ಎಷ್ಟು ಹಾಕ್ಲಿ?", "roman": "Sakkare eshtu haakli?", "english": "How much sugar shall I add?" },
-  { "id": "coffee/less", "voice": "seller", "text": "ಸರಿ, ಸಕ್ಕರೆ ಕಡಿಮೆ. ತಗೊಳ್ಳಿ, ಬಿಸಿ ಬಿಸಿ ಕಾಫಿ!", "roman": "Sari, sakkare kadime. Togolli, bisi bisi kaafi!", "english": "Less sugar. Here's your hot coffee!" },
+  { "id": "coffee/less", "voice": "seller", "text": "ಸರಿ, ಸಕ್ಕರೆ ಕಡಿಮೆ. ತಗೊಳ್ಳಿ, ಬಿಸಿ ಬಿಸಿ ಕಾಫಿ!", "roman": "Sari, sakkare kadime. Togolli, bisi bisi coffee!", "english": "Less sugar. Here's your hot coffee!" },
   { "id": "coffee/none", "voice": "seller", "text": "ಸಕ್ಕರೆನೇ ಬೇಡ್ವಾ? ಕಹಿ ಆಗುತ್ತೆ!", "roman": "Sakkarene bedvaa? Kahi aagutte!", "english": "No sugar at all? It'll be bitter!" },
   { "id": "coffee/more", "voice": "seller", "text": "ಇನ್ನೂ ಜಾಸ್ತಿನಾ? ತುಂಬಾ ಸಿಹಿ ಆಗುತ್ತೆ!", "roman": "Innu jaastina? Tumba sihi aagutte!", "english": "Even more? It'll be too sweet!" },
   { "id": "coffee/other", "voice": "seller", "text": "ಅದಿರ್ಲಿ, ಸಕ್ಕರೆ ಎಷ್ಟು?", "roman": "Adirli, sakkare eshtu?", "english": "Never mind that, how much sugar?" },
   { "id": "coffee/unclear", "voice": "seller", "text": "ಏನಂದ್ರಿ? ಇನ್ನೊಂದ್ ಸಲ ಹೇಳಿ.", "roman": "Enandri? Innond sala heli.", "english": "What was that? Say it once more." },
   { "id": "coffee/english", "voice": "seller", "text": "ಸ್ವಲ್ಪ ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ.", "roman": "Swalpa Kannadadalli heli.", "english": "Try saying it in Kannada." },
+  { "id": "coffee/unpaid", "voice": "seller", "text": "ಇನ್ನೂ ದುಡ್ಡು ಕೊಟ್ಟಿಲ್ಲ!", "roman": "Innu duddu kottilla!", "english": "You haven't paid yet!" },
+  { "id": "coffee/bye", "voice": "seller", "text": "ಇಪ್ಪತ್ತು ರೂಪಾಯಿ. ಧನ್ಯವಾದ, ಮತ್ತೆ ಬನ್ನಿ!", "roman": "Ippattu rupaayi. Dhanyavaada, matte banni!", "english": "₹20. Thank you, come again!" },
+  { "id": "coffee/reply-order", "voice": "tutor", "text": "ಒಂದು ಕಾಫಿ ಕೊಡಿ.", "roman": "Ondu coffee kodi.", "english": "One coffee, please." },
+  { "id": "coffee/reply-pay", "voice": "tutor", "text": "ಎಷ್ಟಾಯ್ತು?", "roman": "Eshtaaytu?", "english": "How much is it?" },
   { "id": "coffee/reply-less", "voice": "tutor", "text": "ಸಕ್ಕರೆ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಹಾಕಿ.", "roman": "Sakkare swalpa kadime haaki.", "english": "A little less sugar, please." }
 ]

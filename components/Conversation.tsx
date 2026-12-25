@@ -13,7 +13,7 @@ import { Sentence } from "./Sentence.tsx";
 type VoicePlayer = ReturnType<typeof useVoice>;
 
 /** One person above, one step of the round below. */
-export function Conversation({ place, speaker, portrait, lesson, voice, done, total, busy, onBack, onMenu, children }: {
+export function Conversation({ place, speaker, portrait, lesson, voice, done, total, isFirst = false, busy, onBack, onMenu, children }: {
   place: string;
   speaker: string;
   portrait: ReactNode;
@@ -22,6 +22,8 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
   /** Rounds behind you, out of how many. */
   done: number;
   total: number;
+  /** The very first round, so say how the dotted words work. */
+  isFirst?: boolean;
   /** You're recording or waiting, so the menu would only get in the way. */
   busy: boolean;
   onBack: () => void;
@@ -75,7 +77,7 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
             <p className="eyebrow">{isSpeaking && <Bars />} {speaker} says</p>
             <div className="line">{line}</div>
             <Meaning key={round.line.kannada} text={round.line.english} />
-            {done === 0 && !failed && <p className="fine">Tap a dotted word to see what it means.</p>}
+            {isFirst && !failed && <p className="fine">Tap a dotted word to see what it means.</p>}
             {failed && <p className="fine" role="status">The sound didn't play. You can still read it.</p>}
             <Action icon={ARROW} onClick={next}>{round.isLast ? "Continue" : "Answer"}</Action>
           </>
@@ -94,7 +96,7 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
   }, [words]);
   return (
     <>
-      <p className="eyebrow">New words</p>
+      <p className="eyebrow">Words you'll need</p>
       <ul className="new-words">
         {words.map(({ roman, kannada, english }) => (
           <li key={roman}>
