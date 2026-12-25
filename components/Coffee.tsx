@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
-import { ANSWERS, LESS_SUGAR, QUESTION, type Outcome } from "../lib/coffee.ts";
+import { ANSWERS, HINT_WORDS, LESS_SUGAR, QUESTION, type Outcome } from "../lib/coffee.ts";
 import { useMic } from "../lib/useMic.ts";
 import { loadClip } from "../lib/useVoice.ts";
 import { BigButton, Hud } from "./Hud.tsx";
@@ -24,7 +24,7 @@ const MISSED: Record<Exclude<Outcome, "less">, string> = {
 /** One turn at the coffee stall: ask for less sugar, with a phrase you may know from bargaining. */
 export function Coffee({ money, knowsPhrase, showEnglish, onBack, onAgain, stopVoice, ...playback }: {
   money: number;
-  /** They asked Manju to come down, so give them a chance to remember how. */
+  /** They used most of this phrase with Manju, so let them try before showing it. */
   knowsPhrase: boolean;
   showEnglish: boolean;
   onBack: () => void;
@@ -32,7 +32,7 @@ export function Coffee({ money, knowsPhrase, showEnglish, onBack, onAgain, stopV
   stopVoice: () => void;
 } & Playback) {
   const [answer, setAnswer] = useState<Answer | null>(null);
-  // 0 is only the task, 1 a reminder, 2 the whole line.
+  // 0 is only the task, 1 the words to use, 2 the whole line.
   const [hint, setHint] = useState(knowsPhrase ? 0 : 2);
   const mic = useMic<CoffeeResult>({
     url: "/api/coffee",
@@ -118,7 +118,11 @@ export function Coffee({ money, knowsPhrase, showEnglish, onBack, onAgain, stopV
                 <div>
                   <p className="roman">Ask for less sugar</p>
                   {hint === 1 && (
-                    <p>“Swalpa kadime” got Manju to come down a little. Sugar is “sakkare”.</p>
+                    <dl className="words-hint">
+                      {HINT_WORDS.map(({ roman, english }) => (
+                        <div key={roman}><dt>{roman}</dt><dd>{english}</dd></div>
+                      ))}
+                    </dl>
                   )}
                   <button className="link" onClick={() => setHint(hint + 1)}>
                     {hint === 0 ? "Tap for a hint" : "Show me the line"}

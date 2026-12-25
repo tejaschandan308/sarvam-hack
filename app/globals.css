@@ -215,6 +215,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .try { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0 0.7rem; border-top: 2px solid var(--line); }
 .try small { color: var(--rust); font-size: 0.95rem; font-weight: 750; }
 .try .roman { font-size: 1.4rem; font-weight: 800; }
+.words-hint { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.4rem; }
+.words-hint div { padding: 0.3rem 0.8rem; border-radius: 0.9rem; background: var(--amber-tint); }
+.words-hint dt { font-size: 1.1rem; font-weight: 750; line-height: 1.2; }
+.words-hint dd { color: var(--muted); font-size: 0.95rem; line-height: 1.2; }
 .controls { position: sticky; bottom: 0; padding-bottom: max(0.8rem, env(safe-area-inset-bottom)); background: var(--cream); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .side { min-height: 3.5rem; display: grid; justify-items: center; align-content: center; gap: 0.1rem; font-size: 0.95rem; font-weight: 700; }
 .served { padding-bottom: max(1.4rem, env(safe-area-inset-bottom)); }

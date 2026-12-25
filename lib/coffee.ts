@@ -14,6 +14,12 @@ function line(id: string): Line {
 export const QUESTION = line("ask");
 /** What the player is there to say. It reuses "swalpa kadime" from bargaining with Manju. */
 export const LESS_SUGAR = line("reply-less");
+/** The first hint: enough words to be understood, so it helps even if they remember nothing. */
+export const HINT_WORDS = [
+  { roman: "sakkare", english: "sugar" },
+  { roman: "swalpa", english: "a little" },
+  { roman: "kadime", english: "less" },
+];
 
 /** How each reply turns out, and what the seller says to it. Only "less" gets you the coffee. */
 export const ANSWERS = {
