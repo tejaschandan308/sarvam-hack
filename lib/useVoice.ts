@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import coffee from "../content/coffee.json";
+import { createPlayer, type Now } from "./player.ts";
 import type { Voice } from "./sarvam.ts";
 
 /** Lines with saved audio. Learners copy the tutor, so theirs is the slow version. */
@@ -26,38 +27,11 @@ export function loadClip(text: string, voice: Voice): Promise<string> {
 
 /** One shared player, so voices never overlap and phones keep it unlocked after the first tap. */
 export function useVoice() {
-  const player = useRef<HTMLAudioElement | null>(null);
-  const latest = useRef(0);
-  const [speaking, setSpeaking] = useState<string | null>(null);
-
-  const stop = useCallback(() => {
-    latest.current++;
-    player.current?.pause();
-    setSpeaking(null);
-  }, []);
-
-  /** Resolves to false if the line could not be played. */
-  const say = useCallback(
-    async (text: string, voice: Voice): Promise<boolean> => {
-      stop();
-      const id = latest.current;
-      const audio = (player.current ??= new Audio());
-      try {
-        const src = await loadClip(text, voice);
-        if (id !== latest.current) return true;
-        audio.src = src;
-        audio.onended = () => setSpeaking(null);
-        await audio.play();
-        if (id === latest.current) setSpeaking(text);
-        return true;
-      } catch {
-        // Being interrupted by a newer line is not a failure.
-        return id !== latest.current;
-      }
-    },
-    [stop],
-  );
-
+  const [now, setNow] = useState<Now<Voice> | null>(null);
+  const [{ say, stop }] = useState(() => {
+    let audio: HTMLAudioElement | null = null;
+    return createPlayer<Voice>({ speaker: () => (audio ??= new Audio()), load: loadClip, onChange: setNow });
+  });
   useEffect(() => stop, [stop]);
-  return { say, stop, speaking };
+  return { say, stop, now };
 }

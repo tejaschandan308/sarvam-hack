@@ -17,12 +17,15 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
   const [notice, setNotice] = useState("");
   // Goes up with every reset, so a slow answer from before it is ignored.
   const session = useRef(0);
+  // Set at once, unlike state, so a double tap can't open the mic twice.
+  const isBusy = useRef(false);
 
   useEffect(() => () => recording?.stop(), [recording]);
   useEffect(() => () => void session.current++, []);
 
   function reset() {
     session.current++;
+    isBusy.current = false;
     recording?.stop();
     setState("idle");
     setNotice("");
@@ -30,7 +33,8 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
 
   async function press() {
     if (state === "recording") return recording?.stop();
-    if (state !== "idle") return;
+    if (isBusy.current) return;
+    isBusy.current = true;
     const mine = session.current;
     onStart();
     setNotice("");
@@ -40,6 +44,7 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
       current = await record();
     } catch (error) {
       if (mine !== session.current) return;
+      isBusy.current = false;
       setState("idle");
       const blocked = error instanceof DOMException && error.name === "NotAllowedError";
       setNotice(
@@ -60,11 +65,12 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
       const answer = await send(audio);
       if (mine !== session.current) return;
       if ("error" in answer) setNotice(answer.error);
-      else if (!answer.heard) setNotice("He couldn't hear you. Get closer to the mic and try again.");
+      else if (!answer.heard) setNotice("I missed that. Get closer to the mic and try again.");
       else onAnswer(answer);
     } else {
       setNotice("That was too quick. Tap, say your line, then tap again.");
     }
+    isBusy.current = false;
     setState("idle");
   }
 

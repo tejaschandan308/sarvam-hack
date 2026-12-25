@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DRIVER_LINES, NEW_GAME, negotiate, stars, suggest, whyHeLeft, type GameState } from "./negotiate.ts";
-import { fillFare, isFare, type Intent } from "./scene.ts";
+import { choices, DRIVER_LINES, guide, NEW_GAME, negotiate, stars, suggest, whyHeLeft, type GameState } from "./negotiate.ts";
+import { fillFare, isFare, PHRASES, type Intent } from "./scene.ts";
 
 const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
   negotiate(state, { intent, offer, inKannada });
@@ -90,6 +90,29 @@ test("suggestions fit the moment and never repeat a used tactic", () => {
   assert.deepEqual(intents({ ...quoted, fare: 120 }), ["accept"]);
   assert.ok(intents({ ...quoted, repliesLeft: 2 }).includes("accept"));
   assert.ok(!intents({ ...quoted, fare: 160, used: ["too_costly", "ask_reduce", "meter", "local"] }).includes("offer"));
+});
+
+test("the last reply always suggests agreeing, even after a miss", () => {
+  const last = { ...quoted, repliesLeft: 1 };
+  const missed = PHRASES.find((p) => p.intent === "ask_reduce")!;
+  assert.equal(guide(last, null).roman, "Sari, hogona.");
+  assert.equal(guide(last, missed).roman, "Sari, hogona.");
+  assert.equal(guide(quoted, missed), missed);
+  assert.equal(guide(quoted, null).roman, "Tumba jaasti aaytu!");
+  // There's no price to agree to yet.
+  assert.equal(guide({ ...NEW_GAME, repliesLeft: 1 }, null).roman, "Koramangala-kke hogbeku.");
+});
+
+test("other replies only offer what can still work", () => {
+  const labels = (state: GameState) => choices(state).map((choice) => choice.label);
+  assert.deepEqual(labels(NEW_GAME), []);
+  assert.ok(labels(quoted).includes("Accept ₹250"));
+  assert.ok(labels(quoted).includes("Offer ₹150"));
+  const bluffed = say(quoted, "walk_away").state;
+  assert.ok(labels(bluffed).includes("Walk away for real"));
+  assert.ok(!labels(say(quoted, "meter").state).includes("Ask for the meter"));
+  assert.ok(!labels({ ...quoted, fare: 150 }).includes("Offer ₹150"));
+  assert.deepEqual(labels({ ...quoted, fare: 120 }), ["Walk away", "Accept ₹120"]);
 });
 
 test("he only calls your bluff the second time you say you'll leave", () => {

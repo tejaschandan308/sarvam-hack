@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import layout from "../docs/clay/layout.json";
-import { prefersStill } from "../lib/useCountTo.ts";
+import { prefersStill } from "../lib/prefersStill.ts";
 
 type Spot = { x: number; y: number; width: number };
 type Shadow = { x: number; y: number; width: number };

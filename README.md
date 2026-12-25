@@ -36,7 +36,11 @@ At the coffee stall you ask for less sugar, with words you may have used on Manj
 with `saaras:v4`, and `lib/judge.ts` decides what you asked for: two models read your reply side by side, one
 for what you meant and one for how you said it. The seller's lines are saved audio, so he answers right away.
 
-After each reply you see one of three marks: correct, understood but there's a better way to say it, or
+You see one sentence at a time. While they talk you hear Kannada and read what it means, and when the clip
+ends it's your turn, with one line to copy. The ••• menu has the Kannada script, phrases, your conversation
+and help. The design is in `docs/learning` and `docs/clay`.
+
+In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
 
