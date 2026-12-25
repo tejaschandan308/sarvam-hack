@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "publicRoot": "/art/clay/",
+  "stage": { "width": 941, "height": 1672, "fit": "cover", "position": "center" },
+  "anchor": "bottom-center",
+  "assets": {
+    "street": "street.webp", "meet": "meet.webp",
+    "ride": "ride.webp", "depart": "depart.webp", "waiting": "waiting.webp",
+    "listen": "listen.webp", "quote": "quote.webp", "laugh": "laugh.webp", "coffee": "coffee.webp"
+  },
+  "meet": { "x": 424, "y": 1392, "width": 676 },
+  "pin": { "x": 338, "y": 775, "width": 94 },
+  "waiting": { "x": 679, "y": 1380, "width": 233 },
+  "drive": {
+    "durationMs": 2200,
+    "keys": [
+      { "at": 0, "x": 366, "y": 1300, "width": 321 },
+      { "at": 0.26, "x": 406, "y": 1070, "width": 251 },
+      { "at": 0.51, "x": 528, "y": 899, "width": 197 },
+      { "at": 0.73, "x": 598, "y": 767, "width": 158 },
+      { "at": 1, "x": 523, "y": 646, "width": 117 }
+    ]
+  },
+  "colours": { "ink": "#452310", "cream": "#FFF1D9", "orange": "#E95910", "rust": "#A83808", "gold": "#FFBE14", "leaf": "#236144" }
+}
