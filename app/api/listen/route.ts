@@ -1,8 +1,9 @@
+import type { TextId } from "../../../lib/explain.ts";
 import { BAD_RECORDING, errorMessage, readAudio } from "../../../lib/request.ts";
 import { listen } from "../../../lib/sarvam.ts";
 
 /** ms is how long the Sarvam call took. An empty transcript means nobody spoke. */
-export type ListenResult = { transcript: string; ms: number } | { error: string };
+export type ListenResult = { transcript: string; ms: number } | { error: TextId };
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);

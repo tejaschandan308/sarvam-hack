@@ -1,12 +1,14 @@
 // Shared by the routes that take a recording from the browser.
 
 import { SarvamAIError } from "sarvamai";
+import type { TextId } from "./explain.ts";
 
 const AUDIO_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"];
 const MAX_AUDIO_BYTES = 1_000_000;
 
-export const NO_MORE_TODAY = "No more rides today. Come back tomorrow.";
-export const BAD_RECORDING = "Something was wrong with that recording. Try again.";
+// Errors are sent as ids, so the browser can show them in the learner's language.
+export const NO_MORE_TODAY: TextId = "no-more-today";
+export const BAD_RECORDING: TextId = "bad-recording";
 
 /** The recording from a form, or null if it isn't one we can send on. */
 export function readAudio(form: FormData | null): { audio: Blob; type: string } | null {
@@ -17,9 +19,9 @@ export function readAudio(form: FormData | null): { audio: Blob; type: string } 
   return AUDIO_TYPES.includes(type) ? { audio, type } : null;
 }
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown): TextId {
   const status = error instanceof SarvamAIError ? error.statusCode : undefined;
-  if (status === 402) return "The Sarvam account is out of credits.";
-  if (status === 429) return "Too many people are bargaining right now. Wait a few seconds and try again.";
-  return "That didn't go through. Try saying it again.";
+  if (status === 402) return "no-credits";
+  if (status === 429) return "too-busy";
+  return "failed";
 }

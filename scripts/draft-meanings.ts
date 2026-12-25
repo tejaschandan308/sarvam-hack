@@ -9,8 +9,24 @@ import en from "../content/meanings/en.json" with { type: "json" };
 import { translate } from "../lib/sarvam.ts";
 
 const GROUP = 12;
-/** Stands in for {fare}, so the sentence reads naturally to the translator. */
-const SAMPLE = "₹150";
+/** Stand in for {fare} and the rest, so a sentence reads naturally to the translator. */
+const SAMPLES: Record<string, string> = {
+  fare: "₹150", before: "₹250", left: "₹380", count: "7", total: "8",
+  line: "Meter haaki", meaning: "less", reason: "That was English", language: "English",
+  speaker: "Manju", place: "Darshini", hear: "Hear it", speak: "Tap to speak", finish: "Tap to finish",
+};
+const NAMES = /\{(\w+)\}/g;
+const withSamples = (text: string) => text.replace(NAMES, (_, name) => SAMPLES[name]);
+
+/** Puts {fare} and the rest back where their stand-ins ended up. */
+function restore(original: string, translated: string): string {
+  return [...original.matchAll(NAMES)].reduce((text, [blank, name]) => {
+    const number = SAMPLES[name].replace("₹", "");
+    return SAMPLES[name].startsWith("₹")
+      ? text.replace(new RegExp(`₹\\s?${number}|${number} (रुपये|रुपए)`), blank)
+      : text.replace(SAMPLES[name], blank);
+  }, translated);
+}
 /** Sarvam allows 60 requests a minute. */
 const WAIT_MS = 1100;
 
@@ -42,11 +58,12 @@ for (const [kind, meanings] of Object.entries(en as Meanings)) {
   const drafted: Record<string, string> = {};
   for (let i = 0; i < missing.length; i += GROUP) {
     const ids = missing.slice(i, i + GROUP);
-    const lines = await translateAll(ids.map((id) => meanings[id].replace("{fare}", SAMPLE)));
+    const lines = await translateAll(ids.map((id) => withSamples(meanings[id])));
     ids.forEach((id, n) => {
-      const hasFare = meanings[id].includes("{fare}");
-      const text = hasFare ? lines[n].replace(/₹\s?150|150 (रुपये|रुपए)/, "{fare}") : lines[n];
-      if (hasFare && !text.includes("{fare}")) console.warn(`${id} lost its price: ${text}`);
+      const text = restore(meanings[id], lines[n]);
+      for (const [blank] of meanings[id].matchAll(NAMES)) {
+        if (!text.includes(blank)) console.warn(`${id} lost its ${blank}: ${text}`);
+      }
       // It likes to end single words with a full stop.
       drafted[id] = /[.?!]$/.test(meanings[id]) ? text : text.replace(/[।.]$/, "");
       made++;

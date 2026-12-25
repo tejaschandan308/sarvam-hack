@@ -5,7 +5,7 @@ import { LANGUAGES, type Language } from "../lib/explain.ts";
 import { useSeen } from "../lib/learning.ts";
 import { idsIn } from "../lib/words.ts";
 import { CHECK, Icon, Play, type Playback } from "./Play.tsx";
-import { LanguageContext, useExplain } from "./useExplain.ts";
+import { LanguageContext, useExplain, useText } from "./useExplain.ts";
 
 export type MenuView = "choices" | "original" | "phrases" | "chat" | "help" | "language";
 
@@ -25,13 +25,14 @@ export function Menu({ views, onOpen }: { views: [MenuView, string][]; onOpen: (
   );
 }
 
-/** Which language explains the Kannada, and whether to show it under your line. */
+/** Which language to read everything in, and whether to show it under your line. */
 export function Languages({ onPick, showEnglish, onToggleEnglish }: {
   onPick: (language: Language) => void;
   showEnglish: boolean;
   onToggleEnglish: () => void;
 }) {
   const current = useContext(LanguageContext);
+  const t = useText();
   return (
     <ul className="menu">
       {(Object.keys(LANGUAGES) as Language[]).map((language) => (
@@ -43,7 +44,7 @@ export function Languages({ onPick, showEnglish, onToggleEnglish }: {
       ))}
       <li>
         <button onClick={onToggleEnglish} aria-pressed={showEnglish}>
-          Meaning under your line <span>{showEnglish ? "On" : "Off"}</span>
+          {t("meaning-under-line")} <span>{t(showEnglish ? "on" : "off")}</span>
         </button>
       </li>
     </ul>
@@ -53,15 +54,16 @@ export function Languages({ onPick, showEnglish, onToggleEnglish }: {
 /** A line written all three ways. */
 export function Original({ title, line, voice, ...playback }: { title: string; line: Line; voice: Voice } & Playback) {
   const explain = useExplain();
+  const t = useText();
   useSeen(idsIn(line.roman));
   return (
     <section className="original">
       <div>
         <h3>{title}</h3>
         <dl>
-          <dt>Kannada</dt><dd className="kannada" lang="kn">{line.kannada}</dd>
-          <dt>In English letters</dt><dd className="roman">{line.roman}</dd>
-          <dt>Meaning</dt><dd>{explain(line.meaning)}</dd>
+          <dt>{t("kannada")}</dt><dd className="kannada" lang="kn">{line.kannada}</dd>
+          <dt>{t("english-letters")}</dt><dd className="roman">{line.roman}</dd>
+          <dt>{t("meaning")}</dt><dd>{explain(line.meaning)}</dd>
         </dl>
       </div>
       <Play line={line} voice={voice} {...playback} />

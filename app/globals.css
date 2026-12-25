@@ -230,16 +230,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .level.heard { background: #eeeadf; color: #655040; }
 .level.practised { background: #ffebbc; color: #834308; }
 .level.recalled { background: #d9eedc; color: var(--leaf); }
-.detail-word { display: flex; align-items: center; gap: 0.8rem; }
+/* Room for the marks above Hindi letters, which the sheet's title would cover. */
+.detail-word { padding-top: 0.35rem; display: flex; align-items: center; gap: 0.8rem; }
 .detail-word div { flex: 1; }
-.detail-word p { font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
-.detail-word .link { display: block; }
+.detail-word p { font-size: 1.3rem; font-weight: 700; line-height: 1.35; }
+.detail-word .link { display: block; text-align: left; }
 .detail-word [lang] { font-size: 1.25rem; }
 .detail > .fine { margin-bottom: 0.6rem; }
 .examples { display: grid; gap: 0.5rem; }
-.examples li { padding: 0.6rem 0.6rem 0.6rem 0.7rem; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.7rem; border-radius: 1.2rem; background: #fff; }
+.examples li { padding: 0.6rem 0.6rem 0.6rem 0.7rem; display: grid; grid-template-columns: min(2.4rem, 9vw) minmax(0, 1fr) auto; align-items: center; gap: min(0.7rem, 2vw); border-radius: 1.2rem; background: #fff; }
 .examples img { width: 100%; }
-.examples .sentence { font-size: 1.2rem; font-weight: 700; line-height: 1.5; }
+/* Sized to the screen as well, because a long word never breaks. */
+.examples .sentence { font-size: min(1.2rem, 5.2vw); font-weight: 700; line-height: 1.5; }
 .word-note { margin-top: 0.8rem; color: var(--leaf); font-weight: 700; text-align: center; text-wrap: balance; }
 /* Always in reach, even when large text makes the sheet scroll. */
 .detail .action { position: sticky; bottom: 0.4rem; margin-top: 0.8rem; }

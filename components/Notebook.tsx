@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { meaningOf } from "../lib/explain.ts";
+import { meaningOf, type TextId } from "../lib/explain.ts";
 import { examplesOf, placeFor } from "../lib/examples.ts";
 import { useProgress } from "../lib/learning.ts";
 import { dayOf, learned, type Learned, type Level } from "../lib/progress.ts";
@@ -14,18 +14,18 @@ import { Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { Tabs, type Tab } from "./Tabs.tsx";
-import { useExplain } from "./useExplain.ts";
+import { useExplain, useText } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
-const LEVEL: Record<Level, { label: string; about: string }> = {
-  heard: { label: "Heard", about: "You've heard it. Next, say it yourself." },
-  practised: { label: "Practised", about: "You said it with help. Next, try it from memory." },
-  recalled: { label: "Recalled", about: "You said it from memory, without help." },
+const LEVEL: Record<Level, { label: TextId; about: TextId }> = {
+  heard: { label: "heard", about: "about-heard" },
+  practised: { label: "practised", about: "about-practised" },
+  recalled: { label: "recalled", about: "about-recalled" },
 };
-const PLACE: Record<Scene, { name: string; picture: string; go: string }> = {
-  auto: { name: "Auto ride", picture: "auto", go: "Try it with Manju" },
-  coffee: { name: "Coffee stall", picture: "coffee", go: "Try it at the coffee stall" },
+const PLACE: Record<Scene, { name: TextId; picture: string; go: TextId }> = {
+  auto: { name: "auto-ride", picture: "auto", go: "try-with-manju" },
+  coffee: { name: "coffee-stall", picture: "coffee", go: "try-at-stall" },
 };
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -41,25 +41,26 @@ export function Notebook({ voice, onTab, onGo }: {
   const [open, setOpen] = useState<Learned | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const explain = useExplain();
+  const t = useText();
   // A word that's since been taken out of the lines is still saved, but there's nothing to show for it.
   const all = learned(useProgress()).filter(({ word }) => isWord(word));
   const today = all.filter(({ date }) => date === dayOf(Date.now()));
   const shown = showAll ? all : today;
-  const count = `${shown.length} ${shown.length === 1 ? "word" : "words"} ${showAll ? "so far" : "today"}`;
+  const count = t(`${shown.length === 1 ? "word" : "words"}-${showAll ? "so-far" : "today"}`, { count: shown.length });
 
   return (
     <>
       <header className="book-head">
         <div>
-          <h2>My Kannada</h2>
+          <h2>{t("my-kannada")}</h2>
           <p role="status">{count}</p>
         </div>
         <img src="/art/learning/pack.webp" alt="" />
       </header>
       <div className="book">
         <div className="switch">
-          <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>Today</button>
-          <button aria-pressed={showAll} onClick={() => setShowAll(true)}>All words</button>
+          <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>{t("today")}</button>
+          <button aria-pressed={showAll} onClick={() => setShowAll(true)}>{t("all-words")}</button>
         </div>
         {shown.length > 0 ? (
           <ul className="book-list">
@@ -74,7 +75,7 @@ export function Notebook({ voice, onTab, onGo }: {
                     }}
                   >
                     <span><b>{capital(roman)}</b> <span className="english">{explain(meaning)}</span></span>
-                    <span className={`level ${each.level}`}>{LEVEL[each.level].label}</span>
+                    <span className={`level ${each.level}`}>{t(LEVEL[each.level].label)}</span>
                     <Icon path="M9.5 5.5 16 12l-6.5 6.5" />
                   </button>
                 </li>
@@ -84,8 +85,8 @@ export function Notebook({ voice, onTab, onGo }: {
         ) : (
           <div className="book-empty">
             <img src="/art/learning/recall.webp" alt="" />
-            <p>{all.length > 0 ? "No words yet today." : "Words you hear and say are kept here."}</p>
-            <Action icon={ARROW} onClick={() => onGo("auto")}>Meet Manju</Action>
+            <p>{t(all.length > 0 ? "none-today" : "none-ever")}</p>
+            <Action icon={ARROW} onClick={() => onGo("auto")}>{t("meet-manju")}</Action>
           </div>
         )}
       </div>
@@ -100,6 +101,7 @@ export function Notebook({ voice, onTab, onGo }: {
 function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePlayer; onGo: (scene: Scene, justRead: string[]) => void }) {
   const [showScript, setShowScript] = useState(false);
   const explain = useExplain();
+  const t = useText();
   const { roman, kannada, meaning } = wordOf(learned.word);
   const { label, about } = LEVEL[learned.level];
   const note = explain(meaningOf("notes", learned.word));
@@ -113,18 +115,18 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
         <div>
           <p>{explain(meaning)}</p>
           <button className="link" onClick={() => setShowScript(!showScript)} aria-expanded={showScript}>
-            {showScript ? <><span lang="kn">{kannada}</span> · Hide</> : "Show Kannada script"}
+            {showScript ? <><span lang="kn">{kannada}</span> · {t("hide")}</> : t("show-script")}
           </button>
         </div>
-        <span className={`level ${learned.level}`}>{label}</span>
+        <span className={`level ${learned.level}`}>{t(label)}</span>
       </div>
-      <p className="fine">{about}</p>
+      <p className="fine">{t(about)}</p>
       <ul className="examples">
         {examples.map(({ scene, line, voice: who }) => (
           <li key={scene}>
             <img src={`/art/learning/${PLACE[scene].picture}.webp`} alt="" />
             <div>
-              <p className="fine">{PLACE[scene].name}</p>
+              <p className="fine">{t(PLACE[scene].name)}</p>
               <Sentence roman={line.roman} voice={voice} />
               <p className="english">{explain(line.meaning)}</p>
             </div>
@@ -133,13 +135,14 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
         ))}
       </ul>
       {note && <p className="word-note">{note}</p>}
-      <Action tone="done" icon={ARROW} onClick={() => onGo(place, [learned.word, ...examples.flatMap(({ line }) => idsIn(line.roman))])}>{PLACE[place].go}</Action>
+      <Action tone="done" icon={ARROW} onClick={() => onGo(place, [learned.word, ...examples.flatMap(({ line }) => idsIn(line.roman))])}>{t(PLACE[place].go)}</Action>
     </div>
   );
 }
 
 function Speaker({ text, voiceOf, label, voice }: { text: string; voiceOf: Voice; label: string; voice: VoicePlayer }) {
   const [failed, setFailed] = useState(false);
+  const t = useText();
   const isOn = voice.now?.text === text;
   return (
     <button
@@ -148,7 +151,7 @@ function Speaker({ text, voiceOf, label, voice }: { text: string; voiceOf: Voice
         if (isOn) return voice.stop();
         setFailed((await voice.say(text, voiceOf)) === "failed");
       }}
-      aria-label={failed ? `The sound didn't play. Try "${label}" again` : `${isOn ? "Stop" : "Hear"} "${label}"`}
+      aria-label={t(failed ? "sound-failed-retry" : isOn ? "stop-line" : "hear-line", { line: label })}
     >
       {failed ? "!" : <Icon path={SPEAKER} />}
     </button>

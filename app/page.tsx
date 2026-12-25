@@ -13,10 +13,10 @@ import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Tabs, type Tab } from "../components/Tabs.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
-import { LanguageContext } from "../components/useExplain.ts";
+import { LanguageContext, useText } from "../components/useExplain.ts";
 import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
-import { isLanguage, LANGUAGES, type Language } from "../lib/explain.ts";
+import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
 import { say, useProgress, visit } from "../lib/learning.ts";
 import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { learned } from "../lib/progress.ts";
@@ -47,15 +47,15 @@ const POSES = ["listen", "quote", "laugh"] as const;
 type Pose = (typeof POSES)[number];
 const FIRST_ROUND: Round = { words: wordsFor("destination"), line: OPENING_LINE };
 
-const TITLES: Record<View, string> = {
-  menu: "Menu",
-  original: "See the original",
-  phrases: "Phrases",
-  chat: "Conversation",
-  help: "Help",
-  language: "Explain Kannada in",
-  choices: "Say something else",
-  review: "Review",
+const TITLES: Record<View, TextId> = {
+  menu: "menu",
+  original: "original",
+  phrases: "phrases",
+  chat: "conversation",
+  help: "help",
+  language: "language",
+  choices: "say-something-else",
+  review: "review",
 };
 
 export default function Page() {
@@ -70,6 +70,7 @@ export default function Page() {
   const [showEnglish, setShowEnglish] = useState(true);
   const [language, setLanguage] = useState<Language>("en");
   const [view, setView] = useState<View>("menu");
+  const t = (...what: Parameters<typeof text>) => explain(text(...what), language);
   const progress = useProgress();
   const sheet = useRef<HTMLDialogElement>(null);
   const voice = useVoice();
@@ -93,6 +94,10 @@ export default function Page() {
     const picked = localStorage.getItem(LANGUAGE);
     if (isLanguage(picked)) setLanguage(picked);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useEffect(() => {
     if (screen !== "pushing-in") return;
@@ -177,7 +182,7 @@ export default function Page() {
     const isRight = state.status === "deal" || state.fare !== game.fare;
     const isOver = state.status !== "playing";
     if (isRight) say(`${heard.kannada} ${heard.roman}`, result.isGuess);
-    const title = isRight ? (feedback.kind === "better" ? "He understood you" : "Correct!") : missed(result);
+    const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
     // Asked again after English, the question is still the same one.
     const asksAgain = move === "not_kannada";
     const teaches = guide(state).intent;
@@ -189,7 +194,7 @@ export default function Page() {
         // English said back in English isn't worth showing twice.
         line: inKannada ? heard : { ...heard, meaning: {} },
         feedback,
-        reason: `${title}.`,
+        reason: title,
       },
       ...(asksAgain ? [] : [{ from: "them", scene: "auto", line: driver, fare: state.fare } as const]),
     ]);
@@ -221,9 +226,9 @@ export default function Page() {
   const face = lesson.step === "listen" ? pose : "listen";
   const isLastChance = game.fare !== null && game.repliesLeft === 1;
   const status = isLastChance
-    ? `Last chance to accept ₹${game.fare}`
+    ? t("last-chance", { fare: `₹${game.fare}` })
     : game.repliesLeft <= 2
-      ? `Your turn · ${game.repliesLeft} ${game.repliesLeft === 1 ? "reply" : "replies"} left`
+      ? t(game.repliesLeft === 1 ? "reply-left" : "replies-left", { count: game.repliesLeft })
       : undefined;
   // At the coffee stall your own phrases would give the answer away.
   const isRide = scene === "auto";
@@ -235,14 +240,14 @@ export default function Page() {
     "language",
     "help",
   ];
-  const menuViews = names.map((name): [MenuView, string] => [name, TITLES[name]]);
+  const menuViews = names.map((name): [MenuView, string] => [name, t(TITLES[name])]);
   const isTalking = screen === "talk" || screen === "coffee";
   const copyLine = isRide ? next : coffeeLine;
 
   return (
     <LanguageContext value={language}>
     <main className={`stage ${screen}`}>
-      <h1 className="sr-only">Swalpa: get around Bengaluru in Kannada</h1>
+      <h1 className="sr-only">{t("app")}</h1>
       {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} language={LANGUAGES[language].name} onLanguage={() => open("language")} />}
       {screen === "words" && <Notebook voice={voice} onTab={openTab} onGo={go} />}
       {screen === "talk" && (
@@ -288,7 +293,7 @@ export default function Page() {
       )}
 
       <Sheet
-        title={TITLES[view]}
+        title={t(TITLES[view])}
         sheet={sheet}
         onBack={isTalking && menuViews.some(([name]) => name === view) ? () => setView("menu") : undefined}
         onClose={() => {
@@ -308,8 +313,8 @@ export default function Page() {
         )}
         {view === "original" && (
           <>
-            <Original title={`${speaker} said`} line={last} voice={who} {...playback} />
-            {copyLine && <Original title="You could say" line={copyLine} voice="tutor" {...playback} />}
+            <Original title={t("speaker-said", { speaker: t(speaker) })} line={last} voice={who} {...playback} />
+            {copyLine && <Original title={t("you-could-say")} line={copyLine} voice="tutor" {...playback} />}
           </>
         )}
         {view === "phrases" && (
@@ -329,11 +334,11 @@ export default function Page() {
                     sheet.current?.close();
                   }}
                 >
-                  {label}
+                  {explain(label, language)}
                 </button>
               </li>
             ))}
-            <li className="fine">Looking here doesn't use up a reply.</li>
+            <li className="fine">{t("looking-is-free")}</li>
           </ul>
         )}
         {view === "review" && (
@@ -346,36 +351,38 @@ export default function Page() {
 }
 
 /** Why the round isn't over yet. */
-function missed({ move, inKannada }: Extract<TurnResult, { move: Move }>): string {
-  if (!inKannada) return "That wasn't Kannada";
-  if (move === "ask_destination") return "He needs to know where you're going";
-  if (move === "repeat") return "You've already tried that one";
-  if (move === "lowball") return "That's too low for him";
-  if (move === "last_price") return "This is his last price";
-  if (move === "leave") return "He's leaving";
-  return "That didn't change the price";
+function missed({ move, inKannada }: Extract<TurnResult, { move: Move }>): TextId {
+  if (!inKannada) return "not-kannada";
+  if (move === "ask_destination") return "needs-destination";
+  if (move === "repeat") return "already-tried";
+  if (move === "lowball") return "too-low";
+  if (move === "last_price") return "last-price";
+  if (move === "leave") return "leaving";
+  return "price-same";
 }
 
-function gained(before: GameState, after: GameState): string {
-  if (after.status === "deal") return `You agreed on ₹${after.fare}.`;
-  if (before.fare === null) return "He knows where to go. Now listen for his price.";
-  return `The price came down from ₹${before.fare} to ₹${after.fare}.`;
+function gained(before: GameState, after: GameState): Meaning {
+  const fare = `₹${after.fare}`;
+  if (after.status === "deal") return text("agreed", { fare });
+  if (before.fare === null) return text("knows-destination");
+  return text("price-down", { before: `₹${before.fare}`, fare });
 }
 
 function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
+  const t = useText();
   return (
     <ul className="help">
-      <li>Tap any dotted word to see what it means.</li>
-      <li>Tap <b>Hear it</b> to learn your line. Then tap <b>Tap to speak</b>, say it, and tap <b>Tap to finish</b>.</li>
+      <li>{t("help-words")}</li>
+      <li>{t("help-speak", { hear: t("hear-it"), speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
       {scene === "auto" ? (
         <>
-          <li>Aim to pay ₹{LOCAL_FARE}. Each reason to come down works once, so keep trying new ones.</li>
-          <li>You get {MAX_REPLIES} replies in a ride, and you have {repliesLeft} left. Listening and looking around don't use any.</li>
+          <li>{t("help-aim", { fare: `₹${LOCAL_FARE}` })}</li>
+          <li>{t("help-replies", { total: MAX_REPLIES, count: repliesLeft })}</li>
         </>
       ) : (
-        <li>Any natural way of saying it works. Try as often as you like.</li>
+        <li>{t("help-stall")}</li>
       )}
-      <li>Sarvam AI processes your voice to understand it.</li>
+      <li>{t("help-privacy")}</li>
     </ul>
   );
 }
@@ -384,33 +391,34 @@ function Home({ onStart, onCoffee, onTab, language, onLanguage }: {
   onStart: () => void;
   onCoffee: () => void;
   onTab: (tab: Tab) => void;
-  /** What meanings are shown in. */
+  /** The name of the one they read. */
   language: string;
   onLanguage: () => void;
 }) {
+  const t = useText();
   return (
     <>
       <World>
         <i className="ring" />
         <Sprite name="meet" spot={MEET} />
-        <button className="pin" style={at(PIN)} onClick={onStart} aria-label="Meet Manju, the auto driver">
+        <button className="pin" style={at(PIN)} onClick={onStart} aria-label={t("meet-manju-driver")}>
           <svg viewBox="0 0 94 122" aria-hidden="true">
             <path d="M47 120C40 103 4 82 4 46a43 43 0 0 1 86 0c0 36-36 57-43 74z" />
             <path className="mark" d="M47 25v26M47 68v1" />
           </svg>
         </button>
-        <button className="clay pill stall-sign" style={at(STALL)} onClick={onCoffee} aria-label="Go to Darshini, the coffee stall">
-          <img src="/art/learning/coffee.webp" alt="" /> Darshini
+        <button className="clay pill stall-sign" style={at(STALL)} onClick={onCoffee} aria-label={t("go-to-stall")}>
+          <img src="/art/learning/coffee.webp" alt="" /> {t("darshini")}
         </button>
       </World>
       <header className="hud street">
-        <p className="clay pill"><i className="sun" aria-hidden="true" /> Day 1 · Koramangala</p>
-        <button className="clay pill language" onClick={onLanguage} aria-label={`Explain Kannada in ${language}. Change`}>
+        <p className="clay pill"><i className="sun" aria-hidden="true" /> {t("day")}</p>
+        <button className="clay pill language" onClick={onLanguage} aria-label={t("change-language", { language })}>
           {language} <Icon path="M7 10l5 5 5-5" />
         </button>
       </header>
-      <Card title="Get an auto to Koramangala">
-        <Action icon={ARROW} onClick={onStart}>Meet Manju</Action>
+      <Card title={t("ride-goal")}>
+        <Action icon={ARROW} onClick={onStart}>{t("meet-manju")}</Action>
       </Card>
       <Tabs on="explore" onOpen={onTab} />
     </>
@@ -436,14 +444,15 @@ function Ending({ game, exit, onAgain, onCoffee, onReview, onWords }: {
   onReview: () => void;
   onWords: () => void;
 }) {
+  const t = useText();
   const [skip, setSkip] = useState(false);
   const [arrived, setArrived] = useState(false);
   const fare = game.status === "deal" ? game.fare : null;
   const saved = OPENING_FARE - (fare ?? OPENING_FARE);
   const review = (
     <p className="links">
-      <button className="link" onClick={onWords}>My words</button>
-      <button className="link" onClick={onReview}>Review</button>
+      <button className="link" onClick={onWords}>{t("my-words")}</button>
+      <button className="link" onClick={onReview}>{t("review")}</button>
     </p>
   );
 
@@ -460,32 +469,28 @@ function Ending({ game, exit, onAgain, onCoffee, onReview, onWords }: {
       </World>
       <header className="hud middle">
         <p className="clay pill" role="status">
-          {fare === null ? "He drove off" : <><Icon path={CHECK} /> Deal at ₹{fare}</>}
+          {fare === null ? t("drove-off") : <><Icon path={CHECK} /> {t("deal-at", { fare: `₹${fare}` })}</>}
         </p>
       </header>
 
       {fare === null ? (
         <Card
-          title={exit === "bluff" ? "He called your bluff" : "Out of replies"}
-          note={
-            exit === "bluff"
-              ? "Saying you'll find another auto only works once."
-              : "Agree on a price before your replies run out."
-          }
+          title={t(exit === "bluff" ? "bluff" : "out-of-replies")}
+          note={t(exit === "bluff" ? "bluff-why" : "out-of-replies-why")}
         >
-          <Action icon={ARROW} onClick={onAgain}>Try again</Action>
+          <Action icon={ARROW} onClick={onAgain}>{t("try-again")}</Action>
           {review}
         </Card>
       ) : arrived ? (
         <Card
-          title={saved > 0 ? `You saved ₹${saved}` : `You paid ₹${fare}`}
-          note={saved > 0 ? undefined : "Next time, ask him to come down a little."}
+          title={saved > 0 ? t("you-saved", { fare: `₹${saved}` }) : t("you-paid", { fare: `₹${fare}` })}
+          note={saved > 0 ? undefined : t("next-time")}
         >
-          <Action icon={ARROW} onClick={onCoffee}>Get a coffee</Action>
+          <Action icon={ARROW} onClick={onCoffee}>{t("get-a-coffee")}</Action>
           {review}
         </Card>
       ) : (
-        <button className="clay pill skip" onClick={() => setSkip(true)}>Skip</button>
+        <button className="clay pill skip" onClick={() => setSkip(true)}>{t("skip")}</button>
       )}
     </>
   );

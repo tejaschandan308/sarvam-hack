@@ -54,23 +54,23 @@ stands on the street.
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
 
-## Meanings, in any language
+## English, Hindi, or another language
 
-Learners can have the Kannada explained in English or Hindi. The button at the top of the street switches it, and
-so does the menu. The choice is saved in the browser.
+Learners can use the app in English or Hindi. The button at the top of the street switches it, and so does the
+menu. The choice is saved in the browser. The Kannada itself stays the same, in English letters.
 
-Nothing on screen has a meaning written into it. Each language is one file in `content/meanings`, such as
-`hi.json`, with the meaning of every word, line, task and note under a fixed id. Components get meanings from
-`useExplain()`. English fills any gaps. What the learner says is explained live, in the same language.
+Each language is one file in `content/meanings`, such as `hi.json`. It has the meaning of every word, line, task and
+note, and everything the app itself says, under fixed ids. Components get meanings from `useExplain()` and the
+app's own words from `useText()`. English fills any gaps, and a test fails if a screen has English written into it.
+What the learner says is explained live, in the same language.
 
 To add a language:
 
 1. Run `npm run draft-meanings ta` with its code. Sarvam Translate drafts everything from `en.json`.
 2. Have someone who reads the language check every line. The drafts are often wrong for single words: "sala",
-   meaning "times", came back in Hindi as "sugar". Running it again only fills in what's missing, so corrections stay.
+   meaning "times", came back in Hindi as "sugar". The script also names any line that lost a blank such as
+   `{speaker}`. Running it again only fills in what's missing, so corrections stay.
 3. Add a line to `LANGUAGES` in `lib/explain.ts`.
-
-Buttons and feedback such as "Correct!" are still in English.
 
 ## My Kannada
 

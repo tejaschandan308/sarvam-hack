@@ -5,7 +5,7 @@ import type { useVoice } from "../lib/useVoice.ts";
 import { useSeen } from "../lib/learning.ts";
 import { idsIn, wordsIn } from "../lib/words.ts";
 import { SPEAKER, Icon } from "./Play.tsx";
-import { useExplain } from "./useExplain.ts";
+import { useExplain, useText } from "./useExplain.ts";
 
 /** Kannada in English letters. Tap a dotted word to see what it means. */
 export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<typeof useVoice> }) {
@@ -13,6 +13,7 @@ export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<ty
   const box = useRef<HTMLParagraphElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const explain = useExplain();
+  const t = useText();
   const words = wordsIn(roman);
   const word = open === null ? null : words[open].word;
 
@@ -64,7 +65,7 @@ export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<ty
       ))}
       {word && (
         <span className="tip" ref={tip} role="status">
-          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={`Hear "${word.roman}"`}>
+          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={t("hear-line", { line: word.roman })}>
             <Icon path={SPEAKER} />
           </button>
           <span><b>{explain(word.meaning)}</b><span lang="kn">{word.kannada}</span></span>

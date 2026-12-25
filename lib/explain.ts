@@ -1,10 +1,10 @@
-// What Kannada means, in whichever language the learner reads. Each language is one file in
-// content/meanings with the same ids, so adding one is a new file and a line in LANGUAGES.
+// What Kannada means, and the words on the screen, in whichever language the learner reads. Each language
+// is one file in content/meanings with the same ids, so adding one is a new file and a line in LANGUAGES.
 
 import en from "../content/meanings/en.json" with { type: "json" };
 import hi from "../content/meanings/hi.json" with { type: "json" };
 
-type Kind = "words" | "lines" | "tasks" | "notes";
+type Kind = "words" | "lines" | "tasks" | "notes" | "screen";
 type Meanings = Record<Kind, Record<string, string>>;
 
 /** name is what its readers call it. english is for telling the AI which language to answer in. */
@@ -22,6 +22,15 @@ export type Meaning = Partial<Record<Language, string>>;
 export function meaningOf(kind: Kind, id: string): Meaning {
   const found = Object.entries(LANGUAGES).filter(([, { meanings }]) => Object.hasOwn(meanings[kind], id));
   return Object.fromEntries(found.map(([language, { meanings }]) => [language, meanings[kind][id]]));
+}
+
+/** A button, a heading, or anything else the app itself says. */
+export type TextId = keyof typeof en.screen;
+
+/** Fills in blanks such as {fare}. It stays in every language, so it can be kept and shown later. */
+export function text(id: TextId, blanks: Record<string, string | number> = {}): Meaning {
+  const fill = (words: string) => words.replace(/\{(\w+)\}/g, (blank, name) => String(blanks[name] ?? blank));
+  return Object.fromEntries(Object.entries(meaningOf("screen", id)).map(([language, words]) => [language, fill(words)]));
 }
 
 /** English fills in for anything a language doesn't have yet. */

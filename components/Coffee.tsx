@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
 import { GOODBYE, HINT_WORDS, ORDER_IDS, orderOf } from "../lib/coffee.ts";
+import { text } from "../lib/explain.ts";
 import { say, useSeen } from "../lib/learning.ts";
 import type { Line } from "../lib/scene.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
@@ -12,7 +13,7 @@ import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
 import { WHO, type Message } from "./Message.tsx";
-import { useExplain } from "./useExplain.ts";
+import { useExplain, useText } from "./useExplain.ts";
 import { art } from "./World.tsx";
 
 const roundOf = (at: number): Round => {
@@ -44,6 +45,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   const [sugarHint, setSugarHint] = useState(knowsPhrase ? 0 : 2);
   const hint = id === "sugar" ? sugarHint : 2;
   const explain = useExplain();
+  const t = useText();
   useSeen(hint === 1 ? HINT_WORDS : []);
   const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id }, onStart: voice.stop, onAnswer });
 
@@ -71,13 +73,13 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       : isOver ? { words: [], line: GOODBYE, isLast: true } : roundOf(at + 1);
     // Don't give the line away while they're still working it out.
     const line = (miss ? nextHint === 2 : result.mistake) ? reply : undefined;
-    const title = miss ? miss.title : line ? "He understood you" : "Correct!";
+    const title = miss ? miss.title : text(line ? "understood" : "correct");
     onMessages([
       {
         from: "you",
         scene: "coffee",
         line: { roman: heard, kannada: "", meaning: {} },
-        reason: miss ? `${title}.` : undefined,
+        reason: miss ? title : undefined,
         feedback: line ? { kind: miss ? "retry" : "better", line } : { kind: miss ? "unchecked" : "correct" },
       },
       { from: "them", scene: "coffee", line: next.line, fare: null },
@@ -86,7 +88,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     lesson.finish({
       kind: miss ? "wrong" : line ? "better" : "correct",
       title,
-      note: miss ? (miss.title.startsWith("Ask") || line ? undefined : explain(task)) : gained,
+      note: miss ? (miss.saysTask || line ? undefined : task) : gained,
       said: heard,
       line,
       next,
@@ -107,11 +109,11 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     >
       {lesson.step === "done" ? (
         <>
-          <p className="says">You ordered and paid in Kannada.</p>
-          <Action tone="done" icon={ARROW} onClick={onBack}>Back to the street</Action>
+          <p className="says">{t("stall-done")}</p>
+          <Action tone="done" icon={ARROW} onClick={onBack}>{t("back-to-street")}</Action>
           <p className="links">
-            <button className="link" onClick={onWords}>My words</button>
-            <button className="link" onClick={onReview}>Review</button>
+            <button className="link" onClick={onWords}>{t("my-words")}</button>
+            <button className="link" onClick={onReview}>{t("review")}</button>
           </p>
         </>
       ) : (
@@ -131,7 +133,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
             </dl>
           )}
           <button className={mic.state === "idle" ? "link" : "link away"} onClick={() => setSugarHint(hint + 1)}>
-            {hint === 0 ? "Give me a hint" : "Show me the line"}
+            {t(hint === 0 ? "give-hint" : "show-line")}
           </button>
         </YourTurn>
       )}

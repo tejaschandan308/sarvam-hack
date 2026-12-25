@@ -1,28 +1,31 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Meaning } from "../lib/explain.ts";
 import type { Recording } from "../lib/recorder.ts";
 import { Action } from "./Action.tsx";
+import { useText } from "./useExplain.ts";
 
 export type MicState = "idle" | "starting" | "recording" | "thinking";
 export type Mic = {
   state: MicState;
   recording: Recording | null;
   press: () => void;
-  notice: string;
-  setNotice: (notice: string) => void;
+  notice: Meaning | null;
+  setNotice: (notice: Meaning | null) => void;
 };
 
 const MIC = "M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3";
 
 export function MicButton({ mic }: { mic: Mic }) {
+  const t = useText();
   if (mic.state === "recording") {
-    return <Action tone="stop" onClick={mic.press}><i className="square" /> Tap to finish</Action>;
+    return <Action tone="stop" onClick={mic.press}><i className="square" /> {t("tap-to-finish")}</Action>;
   }
-  if (mic.state === "idle") return <Action icon={MIC} onClick={mic.press}>Tap to speak</Action>;
+  if (mic.state === "idle") return <Action icon={MIC} onClick={mic.press}>{t("tap-to-speak")}</Action>;
   return (
     <Action tone="quiet" onClick={mic.press} disabled>
-      {mic.state === "starting" ? "One second" : <><Bars /> One moment</>}
+      {mic.state === "starting" ? t("one-second") : <><Bars /> {t("one-moment")}</>}
     </Action>
   );
 }

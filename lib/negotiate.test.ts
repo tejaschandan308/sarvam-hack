@@ -110,7 +110,7 @@ test("the last reply always suggests agreeing, if there's a price", () => {
 });
 
 test("other replies only offer what can still work", () => {
-  const labels = (state: GameState) => choices(state).map((choice) => choice.label);
+  const labels = (state: GameState) => choices(state).map((choice) => choice.label.en);
   assert.deepEqual(labels(NEW_GAME), []);
   assert.ok(labels(quoted).includes("Accept ₹250"));
   assert.ok(labels(quoted).includes("Offer ₹150"));

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HoldToTalk } from "../../components/HoldToTalk.tsx";
 import { matchPhrase } from "../../lib/match.ts";
 import { PHRASES } from "../../lib/scene.ts";
+import { explain, text } from "../../lib/explain.ts";
 import type { Emotion } from "../../lib/sarvam.ts";
 import type { ListenResult } from "../api/listen/route.ts";
 import styles from "./test.module.css";
@@ -29,7 +30,7 @@ export default function TestPage() {
     try {
       const response = await fetch("/api/listen", { method: "POST", body: form });
       const result: ListenResult = await response.json();
-      if ("error" in result) setError(result.error);
+      if ("error" in result) setError(explain(text(result.error), "en"));
       else setReplies((all) => [{ ...result, readyMs }, ...all]);
     } catch {
       setError("No connection. Check your internet and try again.");
@@ -51,7 +52,7 @@ export default function TestPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reaction: SAMPLE, emotionTag: feeling }),
       });
-      if (!response.ok) return setError((await response.json()).error);
+      if (!response.ok) return setError(explain(text((await response.json()).error), "en"));
       const url = URL.createObjectURL(await response.blob());
       setVoiceMs({ total: Math.round(performance.now() - startedAt), voice: Number(response.headers.get("X-Ms")) });
       player.onended = () => URL.revokeObjectURL(url);

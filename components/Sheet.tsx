@@ -2,6 +2,7 @@
 
 import type { ReactNode, RefObject } from "react";
 import { Icon } from "./Play.tsx";
+import { useText } from "./useExplain.ts";
 
 export function Sheet({ title, sheet, onBack, onClose, children }: {
   title: string;
@@ -11,6 +12,7 @@ export function Sheet({ title, sheet, onBack, onClose, children }: {
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useText();
   return (
     <dialog
       className="sheet"
@@ -22,10 +24,10 @@ export function Sheet({ title, sheet, onBack, onClose, children }: {
       <div className="sheet-body">
         <div className="sheet-head">
           {onBack && (
-            <button className="link" onClick={onBack} aria-label="Back to the menu"><Icon path="M14.5 5.5 8 12l6.5 6.5" /></button>
+            <button className="link" onClick={onBack} aria-label={t("back-to-menu")}><Icon path="M14.5 5.5 8 12l6.5 6.5" /></button>
           )}
           <h2>{title}</h2>
-          <button className="link" onClick={() => sheet.current?.close()}>Close</button>
+          <button className="link" onClick={() => sheet.current?.close()}>{t("close")}</button>
         </div>
         {children}
       </div>

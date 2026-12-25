@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
-import { explain, LANGUAGES } from "./explain.ts";
+import { explain, LANGUAGES, text } from "./explain.ts";
 import { DRIVER_LINES, driverLine } from "./negotiate.ts";
 import { OPENING_LINE, PHRASES } from "./scene.ts";
 import { word } from "./words.ts";
@@ -17,12 +17,14 @@ test("every line and word has an English meaning, and none is left over", () => 
   for (const id of Object.keys(en.meanings.notes)) assert.ok(word(id).kannada, id);
 });
 
-test("other languages use the same ids and keep the price", () => {
+const blanks = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
+
+test("other languages use the same ids and keep the same blanks", () => {
   for (const { name, meanings } of Object.values(LANGUAGES)) {
-    for (const kind of ["words", "lines", "tasks", "notes"] as const) {
+    for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
       for (const [id, text] of Object.entries(meanings[kind])) {
         assert.ok(Object.hasOwn(en.meanings[kind], id), `${name} ${id}`);
-        assert.equal(text.includes("{fare}"), en.meanings[kind][id].includes("{fare}"), `${name} ${id}`);
+        assert.deepEqual(blanks(text), blanks(en.meanings[kind][id]), `${name} ${id}`);
       }
     }
   }
@@ -30,7 +32,7 @@ test("other languages use the same ids and keep the price", () => {
 
 test("Hindi explains everything, in Devanagari", () => {
   const { meanings } = LANGUAGES.hi;
-  for (const kind of ["words", "lines", "tasks", "notes"] as const) {
+  for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
     for (const id of Object.keys(en.meanings[kind])) assert.match(meanings[kind][id] ?? "", /\p{Script=Devanagari}/u, `${kind} ${id}`);
   }
 });
@@ -41,6 +43,27 @@ test("a price is filled in, and English covers a language's gaps", () => {
   assert.equal(explain({ en: "less" }, "hi"), "less");
   assert.equal(explain({ hi: "कम", en: "less" }, "hi"), "कम");
   assert.equal(explain({}, "en"), "");
+});
+
+test("the app's own words are filled in, in every language", () => {
+  assert.deepEqual(text("price-down", { before: "₹250", fare: "₹220" }), {
+    en: "The price came down from ₹250 to ₹220.",
+    hi: "दाम ₹250 से घटकर ₹220 हो गया।",
+  });
+});
+
+test("no screen has English written into it", () => {
+  for (const file of [...readdirSync("components").map((name) => `components/${name}`), "app/page.tsx"]) {
+    // Only the test page uses this one.
+    if (!file.endsWith(".tsx") || file.endsWith("HoldToTalk.tsx")) continue;
+    const code = readFileSync(file, "utf8").replace(/\/\*[^]*?\*\/|\/\/ .*/g, "");
+    const written = [
+      ...code.matchAll(/>\s*([A-Z][\w',.!?₹ ]*)\s*</g),
+      ...code.matchAll(/(?:aria-label|title|alt|note)=["`]([^"`]+)/g),
+      ...code.matchAll(/["`]([A-Z][a-z']+ [a-z][^"`]*)["`]/g),
+    ];
+    assert.deepEqual(written.map(([, words]) => words), [], file);
+  }
 });
 
 test("no screen has a word's meaning written into it", () => {

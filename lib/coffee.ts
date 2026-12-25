@@ -3,13 +3,13 @@
 
 import lines from "../content/coffee.json" with { type: "json" };
 import type { Beat, Reply } from "./beat.ts";
-import { meaningOf, type Meaning } from "./explain.ts";
+import { meaningOf, text, type Meaning } from "./explain.ts";
 import type { Setting, Verdict } from "./judge.ts";
 import type { Line } from "./scene.ts";
 
 function line(id: string): Line {
-  const { text, roman } = lines.find((each) => each.id === `coffee/${id}`)!;
-  return { kannada: text, roman, meaning: meaningOf("lines", `coffee/${id}`) };
+  const { text: kannada, roman } = lines.find((each) => each.id === `coffee/${id}`)!;
+  return { kannada, roman, meaning: meaningOf("lines", `coffee/${id}`) };
 }
 
 /** Only "right" ends the round. none and more are about sugar. */
@@ -26,15 +26,15 @@ export type Order = {
   /** The line to say. */
   reply: Line;
   /** What you got done. */
-  done: string;
+  done: Meaning;
   /** Why it isn't over yet, and what he says to that. */
-  missed: Partial<Record<Miss, { title: string; answer: Line }>>;
+  missed: Partial<Record<Miss, { title: Meaning; answer: Line; /** The title already says what to do. */ saysTask?: boolean }>>;
   // "en" is a note for the judge here, wider than a translation, so other ways of saying it count too.
   replies: (Reply & { intent: Outcome })[];
 };
 
-const UNCLEAR = { title: "He didn't catch that", answer: line("unclear") };
-const ENGLISH = { title: "That wasn't Kannada", answer: line("english") };
+const UNCLEAR = { title: text("no-catch"), answer: line("unclear") };
+const ENGLISH = { title: text("not-kannada"), answer: line("english") };
 
 /** The first hint for sugar: enough words to be understood, so it helps even if they remember nothing. */
 export const HINT_WORDS = ["sakkare", "swalpa", "kadime"];
@@ -46,8 +46,8 @@ export const ORDERS = {
     words: ["beku", "ondu", "kodi"],
     task: meaningOf("tasks", "coffee"),
     reply: line("reply-order"),
-    done: "He's making your coffee.",
-    missed: { other: { title: "Ask him for a coffee", answer: line("famous") }, unclear: UNCLEAR, english: ENGLISH },
+    done: text("coffee-coming"),
+    missed: { other: { title: text("ask-for-coffee"), answer: line("famous"), saysTask: true }, unclear: UNCLEAR, english: ENGLISH },
     replies: [
       { id: "order", intent: "right", kn: "ಒಂದು ಕಾಫಿ ಕೊಡಿ.", latin: "Ondu coffee kodi.", en: "orders coffee, however many. Just saying coffee, or one coffee, counts too. Not tea or food, and not asking the price" },
       { id: "want", intent: "right", kn: "ನನಗೆ ಕಾಫಿ ಬೇಕು.", latin: "Nanage coffee beku.", en: "wants a coffee" },
@@ -59,11 +59,11 @@ export const ORDERS = {
     words: ["sakkare", "eshtu"],
     task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
-    done: "Less sugar in your coffee.",
+    done: text("less-sugar"),
     missed: {
-      none: { title: "That means no sugar at all", answer: line("none") },
-      more: { title: "That means more sugar", answer: line("more") },
-      other: { title: "He's asking about the sugar", answer: line("other") },
+      none: { title: text("no-sugar"), answer: line("none") },
+      more: { title: text("more-sugar"), answer: line("more") },
+      other: { title: text("about-sugar"), answer: line("other") },
       unclear: UNCLEAR,
       english: ENGLISH,
     },
@@ -80,8 +80,8 @@ export const ORDERS = {
     words: ["togolli", "eshtaaytu"],
     task: meaningOf("tasks", "pay"),
     reply: line("reply-pay"),
-    done: "He knows you want to pay. Now listen for the price.",
-    missed: { other: { title: "Ask him how much it is", answer: line("unpaid") }, unclear: UNCLEAR, english: ENGLISH },
+    done: text("wants-to-pay"),
+    missed: { other: { title: text("ask-how-much"), answer: line("unpaid"), saysTask: true }, unclear: UNCLEAR, english: ENGLISH },
     replies: [
       { id: "how-much", intent: "right", kn: "ಎಷ್ಟಾಯ್ತು?", latin: "Eshtaaytu?", en: "asks how much it is, what they owe, or for the bill. Not ordering something else" },
       { id: "short", intent: "right", kn: "ಎಷ್ಟು?", latin: "Eshtu?", en: "asks how much" },

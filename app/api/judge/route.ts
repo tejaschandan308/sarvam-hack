@@ -6,7 +6,7 @@ export type JudgeResult = Verdict | { error: string };
 
 export async function POST(request: Request) {
   const turn = parseTurn(await request.json().catch(() => null));
-  if (!turn) return Response.json({ error: "Something was wrong with that reply. Try again." }, { status: 400 });
+  if (!turn) return Response.json({ error: "failed" }, { status: 400 });
 
   const startedAt = performance.now();
   try {

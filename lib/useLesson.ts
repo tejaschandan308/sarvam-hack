@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Meaning } from "./explain.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line } from "./scene.ts";
 import { loadClip, type useVoice } from "./useVoice.ts";
@@ -17,8 +18,8 @@ export type Round = {
 
 export type Result = {
   kind: "correct" | "better" | "wrong";
-  title: string;
-  note?: string;
+  title: Meaning;
+  note?: Meaning;
   /** What you were heard to say. */
   said: string;
   /** A better way to say it, or what to say next time. */

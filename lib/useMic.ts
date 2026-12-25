@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MicState } from "../components/MicButton.tsx";
+import { text, type Meaning, type TextId } from "./explain.ts";
 import { record, type Recording } from "./recorder.ts";
 
 /** Records a reply, sends it to a route, and hands back the answer. Problems end up in notice. */
@@ -14,7 +15,7 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
 }) {
   const [state, setState] = useState<MicState>("idle");
   const [recording, setRecording] = useState<Recording | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Meaning | null>(null);
   // Goes up with every reset, so a slow answer from before it is ignored.
   const session = useRef(0);
   // Set at once, unlike state, so a double tap can't open the mic twice.
@@ -28,7 +29,7 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
     isBusy.current = false;
     recording?.stop();
     setState("idle");
-    setNotice("");
+    setNotice(null);
   }
 
   async function press() {
@@ -37,7 +38,7 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
     isBusy.current = true;
     const mine = session.current;
     onStart();
-    setNotice("");
+    setNotice(null);
     setState("starting");
     let current: Recording;
     try {
@@ -47,11 +48,7 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
       isBusy.current = false;
       setState("idle");
       const blocked = error instanceof DOMException && error.name === "NotAllowedError";
-      setNotice(
-        blocked
-          ? "The microphone is blocked. Allow it in your browser settings, then tap again."
-          : "No microphone found. Try this on your phone, or plug one in.",
-      );
+      setNotice(text(blocked ? "mic-blocked" : "mic-missing"));
       return;
     }
     if (mine !== session.current) return current.stop();
@@ -64,17 +61,17 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
       setState("thinking");
       const answer = await send(audio);
       if (mine !== session.current) return;
-      if ("error" in answer) setNotice(answer.error);
-      else if (!answer.heard) setNotice("I missed that. Get closer to the mic and try again.");
+      if ("error" in answer) setNotice(text(answer.error));
+      else if (!answer.heard) setNotice(text("missed-that"));
       else onAnswer(answer);
     } else {
-      setNotice("That was too quick. Tap, say your line, then tap again.");
+      setNotice(text("too-quick"));
     }
     isBusy.current = false;
     setState("idle");
   }
 
-  async function send(audio: Blob): Promise<T | { error: string }> {
+  async function send(audio: Blob): Promise<T | { error: TextId }> {
     const form = new FormData();
     form.set("audio", audio);
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
@@ -82,11 +79,11 @@ export function useMic<T extends { heard: unknown }>({ url, fields = {}, onStart
       const response = await fetch(url, { method: "POST", body: form });
       // Vercel's own limit on fast tapping replies with a page of its own, not our JSON.
       if (response.status === 429 && !response.headers.get("content-type")?.includes("json")) {
-        return { error: "That was a lot of tries. Wait a few minutes, then go again." };
+        return { error: "too-many-tries" };
       }
       return await response.json();
     } catch {
-      return { error: "No connection. Check your internet and try again." };
+      return { error: "offline" };
     }
   }
 

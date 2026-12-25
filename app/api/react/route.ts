@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   // Sarvam's limit is 500 characters with the emotion tag, and tags in the line itself would be acted out.
   const canSay = reaction.length <= 480 && /\p{Script=Kannada}/u.test(reaction) && !/[<>[\]]/.test(reaction);
   if (!canSay || (emotion !== null && !isEmotion(emotion))) {
-    return Response.json({ error: "He can't say that line." }, { status: 400 });
+    return Response.json({ error: "failed" }, { status: 400 });
   }
 
   const startedAt = performance.now();

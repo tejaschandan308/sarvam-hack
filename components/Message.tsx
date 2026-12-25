@@ -1,15 +1,16 @@
 import type { Feedback } from "../app/api/turn/route.ts";
+import type { Meaning, TextId } from "../lib/explain.ts";
 import { useSeen } from "../lib/learning.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { fareText, type Line, type Scene } from "../lib/scene.ts";
 import { idsIn } from "../lib/words.ts";
 import { CHECK, CROSS, Icon, Play, type Playback } from "./Play.tsx";
-import { useExplain } from "./useExplain.ts";
+import { useExplain, useText } from "./useExplain.ts";
 
 export const WHO = {
-  auto: { place: "Manju", speaker: "Manju", voice: "driver" },
-  coffee: { place: "Darshini", speaker: "Coffee seller", voice: "seller" },
-} satisfies Record<Scene, { place: string; speaker: string; voice: Voice }>;
+  auto: { place: "manju", speaker: "manju", voice: "driver" },
+  coffee: { place: "darshini", speaker: "coffee-seller", voice: "seller" },
+} satisfies Record<Scene, { place: TextId; speaker: TextId; voice: Voice }>;
 
 export type Message =
   | { from: "them"; scene: Scene; line: Line; fare: number | null }
@@ -19,7 +20,7 @@ export type Message =
       line: Line;
       feedback: Feedback;
       /** Why it didn't work, if it didn't. */
-      reason?: string;
+      reason?: Meaning;
     };
 
 export function MessageView({ message, showEnglish, ...playback }: {
@@ -28,6 +29,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
 } & Playback) {
   const { line } = message;
   const meaning = useExplain()(line.meaning);
+  const t = useText();
   const corrected = message.from === "you" && "line" in message.feedback ? message.feedback.line.roman : "";
   useSeen(idsIn(`${line.roman} ${corrected}`));
   if (message.from === "them") {
@@ -35,7 +37,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
     const { speaker, voice } = WHO[message.scene];
     return (
       <li className="message them">
-        <span className="sr-only">{speaker}:</span>
+        <span className="sr-only">{t(speaker)}:</span>
         <div>
           <p className="roman"><WithFare text={line.roman} fare={fare?.roman} /></p>
           <p className="kannada" lang="kn"><WithFare text={line.kannada} fare={fare?.kannada} /></p>
@@ -47,7 +49,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
   }
   return (
     <li className="message you">
-      <span className="sr-only">You:</span>
+      <span className="sr-only">{t("you")}:</span>
       <div className="words">
         <p className="roman">{line.roman}</p>
         {showEnglish && meaning && <p className="english">{meaning}</p>}
@@ -57,12 +59,14 @@ export function MessageView({ message, showEnglish, ...playback }: {
   );
 }
 
-function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; reason?: string } & Playback) {
-  if (feedback.kind === "unchecked") return reason ? <p className="reason">{reason}</p> : null;
+function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; reason?: Meaning } & Playback) {
+  const explain = useExplain();
+  const t = useText();
+  if (feedback.kind === "unchecked") return reason ? <p className="reason">{explain(reason)}</p> : null;
   if (feedback.kind === "correct") {
     return (
       <p className="feedback correct">
-        <Icon path={CHECK} /> Correct
+        <Icon path={CHECK} /> {t("correct")}
       </p>
     );
   }
@@ -72,7 +76,7 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
       <div>
         <p className="feedback-title">
           <Icon path={better ? "M4 14c3-6 5-6 8-2s5 4 8-2" : CROSS} />
-          {better ? "You were understood. Better:" : `${reason} Try:`}
+          {better ? t("better-was") : t("try-this", { reason: explain(reason ?? {}) })}
         </p>
         <p className="roman">{feedback.line.roman}</p>
         <p className="kannada" lang="kn">{feedback.line.kannada}</p>

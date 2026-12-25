@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSeen } from "../lib/learning.ts";
+import { text, type TextId } from "../lib/explain.ts";
 import type { Line } from "../lib/scene.ts";
 import type { Result, useLesson } from "../lib/useLesson.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
@@ -10,14 +11,14 @@ import { Action, ARROW } from "./Action.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
 import { CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
-import { useExplain } from "./useExplain.ts";
+import { useExplain, useText } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
 /** One person above, one step of the round below. */
 export function Conversation({ place, speaker, portrait, lesson, voice, done, total, isFirst = false, busy, onBack, onMenu, children }: {
-  place: string;
-  speaker: string;
+  place: TextId;
+  speaker: TextId;
   portrait: ReactNode;
   lesson: ReturnType<typeof useLesson>;
   voice: VoicePlayer;
@@ -35,6 +36,7 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
 }) {
   const { step, round, result, failed, next, hear } = lesson;
   const explain = useExplain();
+  const t = useText();
   const panel = useRef<HTMLElement>(null);
   const isSpeaking = voice.now?.text === round?.line.kannada;
 
@@ -51,7 +53,7 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
       <button
         className={isSpeaking ? "play on" : "play"}
         onClick={isSpeaking ? voice.stop : hear}
-        aria-label={isSpeaking ? "Stop" : `Hear ${speaker} again`}
+        aria-label={isSpeaking ? t("stop") : t("hear-again", { speaker: t(speaker) })}
       >
         <Icon path={SPEAKER} />
       </button>
@@ -62,13 +64,13 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
   return (
     <>
       <header className="hud">
-        <button className="clay pill back" onClick={onBack} aria-label={`Leave ${place} and go back to the street`}>
-          <Icon path="M14.5 5.5 8 12l6.5 6.5" /> {place}
+        <button className="clay pill back" onClick={onBack} aria-label={t("leave", { place: t(place) })}>
+          <Icon path="M14.5 5.5 8 12l6.5 6.5" /> {t(place)}
         </button>
-        <div className="clay progress" role="progressbar" aria-label="Rounds done" aria-valuenow={done} aria-valuemax={total}>
+        <div className="clay progress" role="progressbar" aria-label={t("rounds-done")} aria-valuenow={done} aria-valuemax={total}>
           <i style={{ width: `${(100 * done) / total}%` }} />
         </div>
-        <button className="clay pill dots" onClick={onMenu} disabled={busy} aria-label="Menu">
+        <button className="clay pill dots" onClick={onMenu} disabled={busy} aria-label={t("menu")}>
           <Icon path="M5.5 12h.01M12 12h.01M18.5 12h.01" />
         </button>
       </header>
@@ -77,12 +79,12 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
         {step === "words" && <NewWords words={round.words} voice={voice} onNext={next} />}
         {step === "listen" && (
           <>
-            <p className="eyebrow">{isSpeaking && <Bars />} {speaker} says</p>
+            <p className="eyebrow">{isSpeaking && <Bars />} {t("speaker-says", { speaker: t(speaker) })}</p>
             <div className="line">{line}</div>
             <Meaning key={round.line.kannada} text={explain(round.line.meaning)} />
-            {isFirst && !failed && <p className="fine">Tap a dotted word to see what it means.</p>}
-            {failed && <p className="fine" role="status">The sound didn't play. You can still read it.</p>}
-            <Action icon={ARROW} onClick={next}>{round.isLast ? "Continue" : "Answer"}</Action>
+            {isFirst && !failed && <p className="fine">{t("tap-dotted")}</p>}
+            {failed && <p className="fine" role="status">{t("sound-failed-read")}</p>}
+            <Action icon={ARROW} onClick={next}>{t(round.isLast ? "continue" : "answer")}</Action>
           </>
         )}
         {step === "speak" && <div className="line asked">{line}</div>}
@@ -95,17 +97,18 @@ export function Conversation({ place, speaker, portrait, lesson, voice, done, to
 
 function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer; onNext: () => void }) {
   const explain = useExplain();
+  const t = useText();
   useSeen(words.map((each) => each.id!));
   useEffect(() => {
     for (const { kannada } of words) loadClip(kannada, "tutor").catch(() => {});
   }, [words]);
   return (
     <>
-      <p className="eyebrow">Words you'll need</p>
+      <p className="eyebrow">{t("words-needed")}</p>
       <ul className="new-words">
         {words.map(({ roman, kannada, meaning }) => (
           <li key={roman}>
-            <button onClick={() => void voice.say(kannada, "tutor")} aria-label={`Hear "${roman}": ${explain(meaning)}`}>
+            <button onClick={() => void voice.say(kannada, "tutor")} aria-label={t("hear-word", { line: roman, meaning: explain(meaning) })}>
               <span className={voice.now?.text === kannada ? "play on" : "play"}><Icon path={SPEAKER} /></span>
               <span><b>{roman}</b> <span lang="kn">{kannada}</span></span>
               <span className="english">{explain(meaning)}</span>
@@ -113,7 +116,7 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
           </li>
         ))}
       </ul>
-      <Action icon={ARROW} onClick={onNext}>Use them</Action>
+      <Action icon={ARROW} onClick={onNext}>{t("use-them")}</Action>
     </>
   );
 }
@@ -121,42 +124,44 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
 /** What the whole sentence means, only when you ask, so you try the words first. */
 function Meaning({ text }: { text: string }) {
   const [shown, setShown] = useState(false);
+  const t = useText();
   return shown ? (
     <p className="meaning whole">{text}</p>
   ) : (
-    <button className="link whole" onClick={() => setShown(true)}>Show the whole meaning</button>
+    <button className="link whole" onClick={() => setShown(true)}>{t("show-meaning")}</button>
   );
 }
 
 function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlayer; onNext: () => void }) {
   const { kind, title, note, said, line, next } = result;
   const explain = useExplain();
+  const t = useText();
   useSeen(line ? idsIn(line.roman) : []);
   return (
     <>
       <h2 className="verdict" role="status">
-        <Icon path={kind === "wrong" ? CROSS : CHECK} /> {title}
+        <Icon path={kind === "wrong" ? CROSS : CHECK} /> {explain(title)}
       </h2>
-      {note && <p className="note">{note}</p>}
-      <p className="fine">You said: {said}</p>
+      {note && <p className="note">{explain(note)}</p>}
+      <p className="fine">{t("you-said", { line: said })}</p>
       {line && (
         <div className="fix">
           <div>
-            <p className="fine">{kind === "better" ? "Even better" : "Say this"}</p>
+            <p className="fine">{t(kind === "better" ? "even-better" : "say-this")}</p>
             <p className="roman">{line.roman}</p>
             <p>{explain(line.meaning)}</p>
           </div>
           <button
             className={voice.now?.text === line.kannada ? "play on" : "play"}
             onClick={() => void voice.say(line.kannada, "tutor")}
-            aria-label={`Hear "${line.roman}"`}
+            aria-label={t("hear-line", { line: line.roman })}
           >
             <Icon path={SPEAKER} />
           </button>
         </div>
       )}
       <Action tone={kind === "wrong" ? "go" : "done"} icon={ARROW} onClick={onNext}>
-        {kind === "wrong" && !next?.isLast ? "Try again" : "Continue"}
+        {t(kind === "wrong" && !next?.isLast ? "try-again" : "continue")}
       </Action>
     </>
   );
@@ -176,6 +181,7 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
   children?: ReactNode;
 }) {
   const explain = useExplain();
+  const t = useText();
   const isListening = example !== null && voice.now?.text === example.kannada;
   const isIdle = mic.state === "idle";
 
@@ -184,23 +190,23 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
   }, [example]);
 
   async function hear(line: Line) {
-    mic.setNotice("");
+    mic.setNotice(null);
     const ending = await voice.say(line.kannada, "tutor");
-    if (ending === "failed") mic.setNotice("The sound didn't play. You can still read the line and say it.");
+    if (ending === "failed") mic.setNotice(text("sound-failed-say"));
   }
 
   return (
     <>
       <p className={mic.state === "recording" ? "eyebrow recording" : "eyebrow"} role="status">
         {mic.state === "recording" ? (
-          <><Bars recording={mic.recording} /> Recording</>
+          <><Bars recording={mic.recording} /> {t("recording")}</>
         ) : isListening ? (
-          <><Bars /> Listen first</>
+          <><Bars /> {t("listen-first")}</>
         ) : (
-          status ?? "Your turn"
+          status ?? t("your-turn")
         )}
       </p>
-      {mic.notice && <p className="reason" role="status">{mic.notice}</p>}
+      {mic.notice && <p className="reason" role="status">{explain(mic.notice)}</p>}
       {example ? (
         <>
           <div className="says"><Sentence roman={example.roman} voice={voice} /></div>
@@ -208,18 +214,18 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
           <button
             className={isIdle && !isListening ? "link hear" : "link hear away"}
             onClick={() => hear(example)}
-            aria-label={`Hear "${example.roman}"`}
+            aria-label={t("hear-line", { line: example.roman })}
           >
-            <Icon path={SPEAKER} /> Hear it
+            <Icon path={SPEAKER} /> {t("hear-it")}
           </button>
         </>
       ) : (
         children
       )}
-      {isListening ? <Action tone="quiet" onClick={voice.stop}><Bars /> Stop</Action> : <MicButton mic={mic} />}
+      {isListening ? <Action tone="quiet" onClick={voice.stop}><Bars /> {t("stop")}</Action> : <MicButton mic={mic} />}
       {isFirst && (
         <p className="fine">
-          {mic.state === "starting" ? "Allow the microphone if your browser asks." : "Sarvam AI processes your voice."}
+          {t(mic.state === "starting" ? "allow-mic" : "privacy")}
         </p>
       )}
     </>

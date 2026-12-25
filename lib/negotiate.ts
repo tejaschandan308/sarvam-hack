@@ -1,6 +1,6 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
-import { meaningOf } from "./explain.ts";
+import { meaningOf, text, type Meaning } from "./explain.ts";
 import {
   fillFare,
   LOCAL_FARE,
@@ -145,26 +145,26 @@ export function roundsDone({ fare, used, status }: GameState): number {
   return fare === null ? 0 : 1 + LESSON.filter((intent) => used.includes(intent) && intent !== "destination").length;
 }
 
-export type Choice = { label: string; phrase: Phrase };
+export type Choice = { label: Meaning; phrase: Phrase };
 
 /** Everything else worth trying once he has named a price, by what it does. */
 export function choices({ fare, used }: GameState): Choice[] {
   if (fare === null) return [];
-  const labels: Partial<Record<Intent, string | false>> = {
-    too_costly: "Say it's too much",
-    ask_reduce: "Ask for a little less",
-    meter: "Ask for the meter",
-    local: "Say you're a regular",
-    offer: fare > 150 && "Offer ₹150",
-    walk_away: "Walk away",
+  const labels: Partial<Record<Intent, Meaning | false>> = {
+    too_costly: text("choice-too_costly"),
+    ask_reduce: text("choice-ask_reduce"),
+    meter: text("choice-meter"),
+    local: text("choice-local"),
+    offer: fare > 150 && text("choice-offer", { fare: "₹150" }),
+    walk_away: text("choice-walk_away"),
   };
   return PHRASES.flatMap((phrase) => {
-    if (phrase.intent === "accept") return { label: `Accept ₹${fare}`, phrase };
+    if (phrase.intent === "accept") return { label: text("choice-accept", { fare: `₹${fare}` }), phrase };
     const label = labels[phrase.intent];
     // He only listens to each of these once, and at his last price only yes or no is left.
     if (!label || (fare === LOCAL_FARE && phrase.intent !== "walk_away")) return [];
     if (!used.includes(phrase.intent)) return { label, phrase };
-    return phrase.intent === "walk_away" ? { label: "Walk away for real", phrase } : [];
+    return phrase.intent === "walk_away" ? { label: text("choice-walk_away-again"), phrase } : [];
   });
 }
 
