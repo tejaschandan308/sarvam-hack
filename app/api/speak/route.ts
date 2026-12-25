@@ -1,3 +1,4 @@
+import { spend } from "../../../lib/limits.ts";
 import { isVoice, speak, type Voice } from "../../../lib/sarvam.ts";
 
 const canSpeak = (text: string) => text.length <= 200 && /\p{Script=Kannada}/u.test(text);
@@ -8,12 +9,14 @@ export async function GET(request: Request) {
   const text = params.get("text")?.trim() ?? "";
   const voice = params.get("voice");
   if (!isVoice(voice) || !canSpeak(text)) return new Response("Bad request", { status: 400 });
+  if (!(await spend(request, "letters", text.length))) return new Response("Limit reached", { status: 429 });
   // The same line always sounds the same, so don't pay for it twice.
   return audio(text, voice, undefined, "public, max-age=31536000, s-maxage=31536000, immutable");
 }
 
-/** { text, pace } in the driver's voice. */
+/** { text, pace } in the driver's voice. The game doesn't use this yet, so the public site doesn't have it. */
 export async function POST(request: Request) {
+  if (process.env.VERCEL_ENV === "production") return new Response("Not found", { status: 404 });
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const pace = body?.pace ?? 1;

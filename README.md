@@ -40,6 +40,12 @@ stands on the street.
 
 The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 
+## Limits
+
+Every reply spends Sarvam credits, so `lib/limits.ts` caps how much one visitor and everyone together can
+play in a day. The counts live in Vercel's runtime cache, which can lose one now and then, so treat the caps
+as close, not exact. On the production site, `/test` and the routes only it uses return 404.
+
 ## Saved audio
 
 `npm run voice-lines content/first-turn.json` reads a list of `{ "id", "text", "voice" }` lines and saves each one

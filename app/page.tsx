@@ -150,7 +150,11 @@ export default function Page() {
     let result: TurnResult | { error: string };
     try {
       const response = await fetch("/api/turn", { method: "POST", body: form });
-      result = await response.json();
+      // Vercel's own limit on fast tapping replies with a page of its own, not our JSON.
+      result =
+        response.status === 429 && !response.headers.get("content-type")?.includes("json")
+          ? { error: "That was a lot of tries. Wait a few minutes, then go again." }
+          : await response.json();
     } catch {
       result = { error: "No connection. Check your internet and try again." };
     }

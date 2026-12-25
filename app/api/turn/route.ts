@@ -1,4 +1,5 @@
 import { negotiate, suggest, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
+import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, readAudio } from "../../../lib/request.ts";
 import { check, driverReply, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
 import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
   const recording = readAudio(form);
   const state = parseState(form?.get("state"));
   if (!recording || !state) return Response.json({ error: BAD_RECORDING }, { status: 400 });
+  if (!(await spend(request, "turns"))) {
+    return Response.json({ error: "No more rides today. Come back tomorrow." }, { status: 429 });
+  }
 
   try {
     const { heard: transcript, verbatim } = await transcribe(recording.audio, recording.type);
