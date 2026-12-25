@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DRIVER_LINES, NEW_GAME, negotiate, stars, type GameState } from "./negotiate.ts";
+import { DRIVER_LINES, NEW_GAME, negotiate, stars, suggest, type GameState } from "./negotiate.ts";
 import { fillFare, isFare, type Intent } from "./scene.ts";
 
 const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
@@ -70,7 +70,26 @@ test("the best game reaches the local fare in seven replies", () => {
   assert.equal(state.status, "deal");
   assert.equal(state.fare, 120);
   assert.equal(state.repliesLeft, 1);
-  assert.equal(stars(120), 3);
+});
+
+test("stars need a good price and mostly correct Kannada", () => {
+  assert.equal(stars(120, 7, 7), 3);
+  assert.equal(stars(140, 3, 4), 3);
+  assert.equal(stars(120, 4, 7), 2);
+  assert.equal(stars(120, 1, 7), 1);
+  assert.equal(stars(180, 5, 5), 2);
+  assert.equal(stars(250, 2, 2), 1);
+  assert.equal(stars(120, 0, 0), 3);
+});
+
+test("suggestions fit the moment and never repeat a used tactic", () => {
+  const intents = (state: GameState) => suggest(state).map((phrase) => phrase.intent);
+  assert.deepEqual(intents(NEW_GAME), ["ask_price", "destination"]);
+  assert.deepEqual(intents(quoted), ["too_costly", "ask_reduce"]);
+  assert.deepEqual(intents(say(quoted, "too_costly").state), ["ask_reduce", "meter"]);
+  assert.deepEqual(intents({ ...quoted, fare: 120 }), ["accept"]);
+  assert.ok(intents({ ...quoted, repliesLeft: 2 }).includes("accept"));
+  assert.ok(!intents({ ...quoted, fare: 160, used: ["too_costly", "ask_reduce", "meter", "local"] }).includes("offer"));
 });
 
 test("he drives off when you run out of replies, unless you agree", () => {

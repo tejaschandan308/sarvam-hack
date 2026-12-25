@@ -24,7 +24,7 @@ export function loadClip(text: string, voice: Voice): Promise<string> {
 export function useVoice() {
   const player = useRef<HTMLAudioElement | null>(null);
   const latest = useRef(0);
-  const [speaking, setSpeaking] = useState<Voice | null>(null);
+  const [speaking, setSpeaking] = useState<string | null>(null);
 
   const stop = useCallback(() => {
     latest.current++;
@@ -44,7 +44,7 @@ export function useVoice() {
         audio.src = src;
         audio.onended = () => setSpeaking(null);
         await audio.play();
-        if (id === latest.current) setSpeaking(voice);
+        if (id === latest.current) setSpeaking(text);
         return true;
       } catch {
         // Being interrupted by a newer line is not a failure.

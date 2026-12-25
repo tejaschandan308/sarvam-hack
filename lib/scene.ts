@@ -26,6 +26,12 @@ export type Phrase = Line & { intent: Intent };
 
 export const PHRASES: Phrase[] = [
   {
+    intent: "destination",
+    kannada: "ಕೋರಮಂಗಲಕ್ಕೆ ಹೋಗ್ಬೇಕು.",
+    roman: "Koramangala-kke hogbeku.",
+    english: "I need to go to Koramangala.",
+  },
+  {
     intent: "ask_price",
     kannada: "ಕೋರಮಂಗಲಕ್ಕೆ ಎಷ್ಟು ಆಗುತ್ತೆ?",
     roman: "Koramangala-kke eshtu aagutte?",

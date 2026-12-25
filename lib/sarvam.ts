@@ -5,6 +5,8 @@ import { DRIVER_LINES, type Heard, type Move } from "./negotiate.ts";
 import { fillFare, INTENTS, type Intent, type Line } from "./scene.ts";
 
 const CHAT_MODEL = "sarvam-105b-conversations";
+// Checks the learner's grammar. It judged spoken test lines better than Sarvam's own chat models.
+const JUDGE_MODEL = "gemma4";
 const VOICES = { driver: "chetan_kn_conversation", tutor: "chaitra_kn_conversation" } as const;
 export type Voice = keyof typeof VOICES;
 
@@ -18,18 +20,36 @@ function client() {
   return (cached ??= new SarvamAIClient({ apiSubscriptionKey, timeoutInSeconds: 20, maxRetries: 1 }));
 }
 
-export async function transcribe(audio: Blob, contentType: string): Promise<string> {
-  const { transcript } = await client().speechToText.transcribe({
-    // Sarvam rejects types with codec details, and the SDK sends the blob's own type.
-    file: new File([audio], `reply.${contentType.split("/")[1]}`, { type: contentType }),
-    model: "saaras:v4",
-    // Kannada words come back in Kannada script, English and Hindi in Latin letters.
-    mode: "codemix",
-    language_code: "kn-IN",
-    // No keyterms: with them, a silent recording comes back as "Koramangala".
-  });
-  // A muted mic comes back as this "hmm", which must not count as agreeing.
-  return transcript.replace(/^ಹ್ಞೂ[.]?$/, "").trim();
+export type Transcripts = { heard: string; verbatim: string };
+
+/**
+ * Two versions of the same reply. "heard" puts Kannada in Kannada script and English in
+ * Latin letters, but tidies up mistakes. "verbatim" keeps the mistakes, but writes English
+ * in Kannada script too.
+ */
+export async function transcribe(audio: Blob, contentType: string): Promise<Transcripts> {
+  // Sarvam rejects types with codec details, and the SDK sends the blob's own type.
+  const file = new File([audio], `reply.${contentType.split("/")[1]}`, { type: contentType });
+  const run = async (mode: "codemix" | "verbatim") => {
+    const { transcript } = await client().speechToText.transcribe({
+      file,
+      model: "saaras:v4",
+      mode,
+      language_code: "kn-IN",
+      // No keyterms: with them, a silent recording comes back as "Koramangala".
+    });
+    // A muted mic comes back as this "hmm", which must not count as agreeing.
+    return transcript.replace(/^ಹ್ಞೂ[.]?$/, "").trim();
+  };
+  const [heard, verbatim] = await Promise.all([
+    run("codemix"),
+    // Only the grammar check needs this one, so losing it shouldn't cost them the turn.
+    run("verbatim").catch((error) => {
+      console.error("Verbatim transcript failed", error);
+      return "";
+    }),
+  ]);
+  return { heard, verbatim };
 }
 
 export async function speak(text: string, voice: Voice): Promise<Buffer> {
@@ -47,13 +67,16 @@ export async function speak(text: string, voice: Voice): Promise<Buffer> {
 }
 
 async function askForJson(
+  model: typeof CHAT_MODEL | typeof JUDGE_MODEL,
   system: string,
   user: string,
   properties: Record<string, unknown>,
   temperature: number,
 ): Promise<Record<string, unknown>> {
   const response = await client().chat.completionsV2({
-    model: CHAT_MODEL,
+    model,
+    // Null stops Gemma thinking first, which is too slow here. The SDK's types don't list it.
+    ...(model === JUDGE_MODEL && { reasoning_effort: null as unknown as undefined }),
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -99,14 +122,10 @@ export async function understand(
   transcript: string,
   fare: number | null,
 ): Promise<{ heard: Heard; line: Line }> {
-  if (!/\p{Script=Kannada}/u.test(transcript)) {
-    return {
-      heard: { intent: "other", offer: null, inKannada: false },
-      line: { kannada: transcript, roman: transcript, english: transcript },
-    };
-  }
+  const inKannada = isKannada(transcript);
   const price = fare === null ? "He has not named a price yet." : `His current price: ${fare} rupees.`;
   const reply = await askForJson(
+    CHAT_MODEL,
     UNDERSTAND,
     `${price}\nTranscript: ${transcript}`,
     {
@@ -121,10 +140,62 @@ export async function understand(
     heard: {
       intent: INTENTS.includes(reply.intent as Intent) ? (reply.intent as Intent) : "other",
       offer: typeof reply.offer === "number" ? reply.offer : null,
-      inKannada: true,
+      inKannada,
     },
-    line: { kannada: transcript, roman: String(reply.roman), english: String(reply.english) },
+    line: {
+      kannada: transcript,
+      // The model turns English into Kannada here, which isn't what they said.
+      roman: inKannada ? String(reply.roman) : transcript,
+      english: String(reply.english),
+    },
   };
+}
+
+const JUDGE = `A beginner is learning everyday spoken Bengaluru Kannada and is bargaining with an auto driver. You get a transcript of what they said to him. Decide if it is correct.
+
+Informal, short and English-mixed sentences are fine, and so is any spelling of a spoken form. The transcript has no commas or full stops, so it may be two short sentences in a row. When a more common or more polite version exists, the sentence is still correct. A sentence is wrong only if the verb does not match the person, a case ending is wrong or missing, or the word order or words make no sense.
+Example: "ನಾನು ಮನೆಗೆ ಹೋಗ್ತೀನಿ" is correct. "ನಾನು ಮನೆಗೆ ಹೋಗ್ತಾಳೆ" is wrong, fixed: "ನಾನು ಮನೆಗೆ ಹೋಗ್ತೀನಿ".
+
+"verdict" is correct or wrong. "fixed" is what a native speaker would say to mean the same thing, in Kannada script, changing as little as possible, with numbers as words. "roman" is "fixed" in simple English letters, the way people type Kannada on WhatsApp. "english" is what "fixed" means in plain English.`;
+
+export type Check = { correct: true } | { correct: false; better: Line };
+
+/** Was that good Kannada? Null when the check itself failed, so nobody is marked wrong by accident. */
+export async function check(verbatim: string): Promise<Check | null> {
+  if (!isKannada(verbatim)) return null;
+  try {
+    const reply = await askForJson(
+      JUDGE_MODEL,
+      JUDGE,
+      verbatim,
+      {
+        verdict: { type: "string", enum: ["correct", "wrong"] },
+        fixed: { type: "string" },
+        roman: { type: "string" },
+        english: { type: "string" },
+      },
+      0,
+    );
+    const better = {
+      kannada: String(reply.fixed),
+      roman: String(reply.roman),
+      english: String(reply.english),
+    };
+    // It sometimes says "wrong" and then repeats the same sentence.
+    if (reply.verdict === "correct" || sameWords(better.kannada, verbatim)) return { correct: true };
+    if (!isKannada(better.kannada) || better.kannada.length > 160) return null;
+    return { correct: false, better };
+  } catch (error) {
+    console.error("Checking the sentence failed", error);
+    return null;
+  }
+}
+
+const isKannada = (text: string) => /\p{Script=Kannada}/u.test(text);
+
+export function sameWords(a: string, b: string): boolean {
+  const letters = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+  return letters(a) === letters(b);
 }
 
 const DRIVER = `You are Manjunath, an auto driver in Bengaluru, bargaining with a passenger at the roadside. You are witty and a bit dramatic, never rude or crude. You speak everyday Bengaluru Kannada, not bookish Kannada.
@@ -141,6 +212,7 @@ export async function driverReply(move: Move, fare: number | null, heard: Line):
   const fill = (line: Line) => (fare === null ? line : fillFare(line, fare));
   try {
     const reply = await askForJson(
+      CHAT_MODEL,
       DRIVER,
       `Passenger said: ${heard.kannada} (${heard.english})
 Direction: ${direction}
@@ -161,12 +233,13 @@ Write your own reply, in the same style.`,
   }
 }
 
-/** The fare must appear where it should, and nowhere may he invent a number. */
+/** The fare must appear where it should, he may not invent a number, and Kannada stays in its own script. */
 export function isUsable(line: Line, fallback: Line): boolean {
   const needsFare = fallback.kannada.includes("{fare}");
   return (
-    /\p{Script=Kannada}/u.test(line.kannada) &&
+    isKannada(line.kannada) &&
     line.kannada.length <= 160 &&
+    !/\p{Script=Latin}/u.test(line.kannada.replace("{fare}", "")) &&
     [line.kannada, line.roman, line.english].every(
       (text) => text.split("{fare}").length - 1 === (needsFare ? 1 : 0) && !/\p{Nd}/u.test(text),
     )

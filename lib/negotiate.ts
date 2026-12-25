@@ -1,6 +1,14 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
-import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, type Intent, type Line } from "./scene.ts";
+import {
+  LOCAL_FARE,
+  MAX_REPLIES,
+  OPENING_FARE,
+  PHRASES,
+  type Intent,
+  type Line,
+  type Phrase,
+} from "./scene.ts";
 
 export type GameState = {
   /** null until the driver has named a price */
@@ -98,10 +106,28 @@ export function negotiate(state: GameState, heard: Heard): { state: GameState; m
   return comeDownTo(fare - drop);
 }
 
-export function stars(fare: number): 1 | 2 | 3 {
-  if (fare <= LOCAL_FARE + 20) return 3;
-  if (fare <= 180) return 2;
+/** Three stars need a local's price and mostly correct Kannada. */
+export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3 {
+  const share = checked === 0 ? 1 : correct / checked;
+  if (fare <= LOCAL_FARE + 20 && share >= 0.75) return 3;
+  if (fare <= 180 && share >= 0.5) return 2;
   return 1;
+}
+
+/** The two or three phrases that make sense to say next. */
+export function suggest(state: GameState): Phrase[] {
+  const phrase = (intent: Intent) => PHRASES.find((p) => p.intent === intent)!;
+  if (state.fare === null) return [phrase("ask_price"), phrase("destination")];
+  if (state.fare === LOCAL_FARE) return [phrase("accept")];
+
+  const tactics: Intent[] = ["too_costly", "ask_reduce", "meter", "local", "offer", "walk_away"];
+  const next = tactics
+    .filter((intent) => !state.used.includes(intent))
+    // The written offer is ₹150, which is no use once he is nearly there.
+    .filter((intent) => intent !== "offer" || state.fare! > 170)
+    .slice(0, 2)
+    .map(phrase);
+  return state.fare <= 180 || state.repliesLeft <= 2 ? [...next, phrase("accept")] : next;
 }
 
 /** Hand-written driver lines: examples for the AI, and what he says if the AI slips. */

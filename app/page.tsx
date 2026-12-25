@@ -1,51 +1,49 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Meter } from "../components/Meter.tsx";
-import { Street } from "../components/Street.tsx";
-import { NEW_GAME, stars, type GameState } from "../lib/negotiate.ts";
+import { FareBoard } from "../components/FareBoard.tsx";
+import { MessageView, type Message } from "../components/Message.tsx";
+import { MicButton, type MicState } from "../components/MicButton.tsx";
+import { PhraseList } from "../components/PhraseList.tsx";
+import type { Playback } from "../components/Play.tsx";
+import { DRIVER_LINES, NEW_GAME, stars, suggest, type GameState } from "../lib/negotiate.ts";
 import { record, type Recording } from "../lib/recorder.ts";
-import {
-  LOCAL_FARE,
-  MAX_REPLIES,
-  OPENING_FARE,
-  OPENING_LINE,
-  PHRASES,
-  fareText,
-  type Intent,
-  type Line,
-} from "../lib/scene.ts";
+import type { Voice } from "../lib/sarvam.ts";
+import { fillFare, LOCAL_FARE, OPENING_FARE, OPENING_LINE, PHRASES, type Line } from "../lib/scene.ts";
 import { loadClip, useVoice } from "../lib/useVoice.ts";
 import type { TurnResult } from "./api/turn/route.ts";
 
-type Said = Line & { intent: Intent; inKannada: boolean };
-type MicState = "idle" | "starting" | "recording" | "thinking";
-
 const HIDE_ENGLISH = "hide-english";
-
-const VERDICTS = {
-  3: "You bargain like a local.",
-  2: "Decent. A local would push a bit more.",
-  1: "He's telling his friends about you.",
-};
+const OPENING: Message[] = [{ from: "driver", line: OPENING_LINE, fare: null }];
 
 export default function Page() {
   const [started, setStarted] = useState(false);
   const [game, setGame] = useState<GameState>(NEW_GAME);
-  const [driver, setDriver] = useState<Line>(OPENING_LINE);
-  const [said, setSaid] = useState<Said[]>([]);
+  const [messages, setMessages] = useState<Message[]>(OPENING);
   const [mic, setMic] = useState<MicState>("idle");
+  const [recording, setRecording] = useState<Recording | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
   const [notice, setNotice] = useState("");
-  const recording = useRef<Recording | null>(null);
+  const conversation = useRef<HTMLOListElement>(null);
+  const allPhrases = useRef<HTMLDialogElement>(null);
   const voice = useVoice();
 
   useEffect(() => {
     // Have his first line ready, so it plays the moment you flag him down.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
-    return () => recording.current?.stop();
   }, []);
+
+  useEffect(() => () => recording?.stop(), [recording]);
+
+  useEffect(() => {
+    const list = conversation.current;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = still ? "auto" : "smooth";
+    list?.scrollTo({ top: list.scrollHeight, behavior });
+    // On short phones the page scrolls instead of the list.
+    if (list) window.scrollTo({ top: document.body.scrollHeight, behavior });
+  }, [messages, mic, game.status]);
 
   function toggleEnglish() {
     if (showEnglish) localStorage.setItem(HIDE_ENGLISH, "yes");
@@ -53,7 +51,8 @@ export default function Page() {
     setShowEnglish(!showEnglish);
   }
 
-  async function play(line: Line, who: "driver" | "tutor") {
+  async function play(line: Line, who: Voice) {
+    if (mic === "recording" || mic === "starting") return;
     const played = await voice.say(line.kannada, who);
     if (!played) setNotice("The sound didn't play. You can still read the line and reply.");
   }
@@ -61,20 +60,20 @@ export default function Page() {
   function start() {
     setStarted(true);
     setGame(NEW_GAME);
-    setDriver(OPENING_LINE);
-    setSaid([]);
+    setMessages(OPENING);
     setNotice("");
     play(OPENING_LINE, "driver");
   }
 
   async function onMic() {
-    if (mic === "recording") return recording.current?.stop();
+    if (mic === "recording") return recording?.stop();
     if (mic !== "idle") return;
     voice.stop();
     setNotice("");
     setMic("starting");
+    let current: Recording;
     try {
-      recording.current = await record();
+      current = await record();
     } catch (error) {
       setMic("idle");
       const blocked = error instanceof DOMException && error.name === "NotAllowedError";
@@ -85,16 +84,16 @@ export default function Page() {
       );
       return;
     }
+    setRecording(current);
     setMic("recording");
-    const audio = await recording.current.done;
-    recording.current = null;
-    if (!audio) {
-      setMic("idle");
+    const audio = await current.done;
+    setRecording(null);
+    if (audio) {
+      setMic("thinking");
+      await sendReply(audio);
+    } else {
       setNotice("That was too quick. Tap, say your line, then tap again.");
-      return;
     }
-    setMic("thinking");
-    await sendReply(audio);
     setMic("idle");
   }
 
@@ -112,164 +111,136 @@ export default function Page() {
     }
     if ("error" in result) return setNotice(result.error);
     if (!result.heard) return setNotice("He couldn't hear you. Get closer to the mic and try again.");
-    const { heard } = result;
-    setSaid((all) => [...all, heard]);
-    setGame(result.state);
-    setDriver(result.driver);
-    play(result.driver, "driver");
+    const { heard, inKannada, feedback, driver, state } = result;
+    setMessages((all) => [
+      ...all,
+      { from: "you", line: heard, inKannada, feedback },
+      { from: "driver", line: driver, fare: state.fare },
+    ]);
+    setGame(state);
+    // His voice loads on its own; the reply is ready to read now.
+    voice.say(driver.kannada, "driver");
   }
 
-  const fare = game.fare === null ? null : fareText(game.fare);
-  const last = said.at(-1);
-  const over = game.status !== "playing";
-  const micLabel = {
-    idle: "Tap and speak",
-    starting: "One second",
-    recording: "Listening. Tap when you're done",
-    thinking: "He's thinking",
-  }[mic];
+  const playback = { speaking: voice.speaking, play };
+  if (!started) return <Intro onStart={start} playback={playback} />;
 
   return (
     <main className="game">
-      <section className="scene">
-        <Street status={game.status} talking={voice.speaking === "driver"} />
-        {started && (
-          <>
-            <Meter fare={game.fare} />
-            <div className="bubble" aria-live="polite">
-              <p className="bubble-roman"><WithFare text={driver.roman} fare={fare?.roman} /></p>
-              <p className="bubble-kannada" lang="kn"><WithFare text={driver.kannada} fare={fare?.kannada} /></p>
-              {showEnglish && (
-                <p className="bubble-english"><WithFare text={driver.english} fare={fare?.english} /></p>
-              )}
-              <div className="bubble-actions">
-                <button onClick={() => play(driver, "driver")}>Hear again</button>
-                <button onClick={toggleEnglish} aria-expanded={showEnglish}>
-                  {showEnglish ? "Hide English" : "Show English"}
-                </button>
-              </div>
-            </div>
-          </>
+      <header className="top">
+        <h1>Auto to Koramangala</h1>
+        <button className="link" onClick={toggleEnglish}>{showEnglish ? "Hide English" : "Show English"}</button>
+      </header>
+      <FareBoard fare={game.fare} repliesLeft={game.repliesLeft} />
+
+      <aside className="side" aria-label="Phrases">
+        <h2>Things to say</h2>
+        <PhraseList phrases={PHRASES} used={game.used} {...playback} />
+      </aside>
+
+      <ol className="conversation" ref={conversation} aria-live="polite">
+        {messages.map((message, i) => (
+          <MessageView key={i} message={message} showEnglish={showEnglish} {...playback} />
+        ))}
+        {mic === "thinking" && (
+          <li className="message driver waiting" aria-label="He's thinking"><i /><i /><i /></li>
         )}
-      </section>
+      </ol>
 
-      {!started && (
-        <section className="panel intro">
-          <h1>He'll say ₹{OPENING_FARE}. Locals pay ₹{LOCAL_FARE}.</h1>
-          <p>
-            You need an auto to Koramangala. Talk to the driver in Kannada and bring the fare down. Every
-            new thing you say in Kannada helps. English gets you nowhere.
-          </p>
-          <button className="primary" onClick={start}>Flag him down</button>
-          <p className="fine">Uses your microphone. Your voice goes to Sarvam AI to be understood.</p>
+      {game.status === "playing" ? (
+        <section className="dock">
+          <div className="next">
+            <div className="next-head">
+              <h2>You could say</h2>
+              <button className="link" onClick={() => allPhrases.current?.showModal()}>All phrases</button>
+            </div>
+            <PhraseList phrases={suggest(game)} {...playback} />
+          </div>
+          {notice && <p className="notice" role="status">{notice}</p>}
+          <MicButton state={mic} recording={recording} onClick={onMic} />
         </section>
+      ) : (
+        <Result game={game} messages={messages} onAgain={start} />
       )}
 
-      {started && !over && (
-        <section className="panel">
-          <div className="status">
-            <p className="you">
-              {last ? <>You said <b>{last.roman}</b></> : "Tap a line to hear it, then say it to him."}
-            </p>
-            <p className="replies">{game.repliesLeft} of {MAX_REPLIES} replies left</p>
+      <dialog
+        className="sheet"
+        ref={allPhrases}
+        aria-label="All phrases"
+        onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
+      >
+        <div className="sheet-body">
+          <div className="next-head">
+            <h2>All phrases</h2>
+            <button className="link" onClick={() => allPhrases.current?.close()}>Close</button>
           </div>
-          <ul className="phrases">
-            {PHRASES.map((phrase) => (
-              <li key={phrase.intent}>
-                <button
-                  className={game.used.includes(phrase.intent) ? "phrase used" : "phrase"}
-                  onClick={() => play(phrase, "tutor")}
-                  disabled={mic === "recording" || mic === "starting"}
-                >
-                  <span className="phrase-english">
-                    {phrase.english}
-                    {game.used.includes(phrase.intent) && <em>worked already</em>}
-                  </span>
-                  <span className="phrase-roman">{phrase.roman}</span>
-                  <span className="phrase-kannada" lang="kn">{phrase.kannada}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="talk">
-            {notice && <p className="notice" role="status">{notice}</p>}
-            <button className={`mic ${mic}`} onClick={onMic} disabled={mic === "thinking" || mic === "starting"}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                {mic === "recording" ? (
-                  <rect x="6" y="6" width="12" height="12" rx="2" />
-                ) : (
-                  <path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9z" />
-                )}
-              </svg>
-              {micLabel}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {over && <Result game={game} said={said} onAgain={start} onHear={(phrase) => play(phrase, "tutor")} />}
+          <PhraseList phrases={PHRASES} used={game.used} {...playback} />
+        </div>
+      </dialog>
     </main>
   );
 }
 
-/** Marks the price inside his line, so the words and the number can be matched up. */
-function WithFare({ text, fare }: { text: string; fare?: string }) {
-  const at = fare ? text.indexOf(fare) : -1;
-  if (!fare || at < 0) return text;
-  return <>{text.slice(0, at)}<mark>{fare}</mark>{text.slice(at + fare.length)}</>;
+const EXAMPLE: Message[] = [
+  { from: "driver", line: fillFare(DRIVER_LINES.quote, OPENING_FARE), fare: OPENING_FARE },
+  {
+    from: "you",
+    line: PHRASES.find((phrase) => phrase.intent === "too_costly")!,
+    inKannada: true,
+    feedback: { kind: "correct" },
+  },
+  { from: "driver", line: fillFare(DRIVER_LINES.drop, 220), fare: 220 },
+];
+
+function Intro({ onStart, playback }: { onStart: () => void; playback: Playback }) {
+  return (
+    <main className="intro">
+      <section>
+        <h1>He says ₹{OPENING_FARE}. Locals pay ₹{LOCAL_FARE}.</h1>
+        <p>
+          You need an auto to Koramangala. Bargain with the driver out loud, in Kannada. After each
+          reply you'll see if you said it right, and the fare drops as you make your case.
+        </p>
+        <button className="primary" onClick={onStart}>Start bargaining</button>
+        <p className="fine">
+          No Kannada needed to start. Uses your microphone, and your voice goes to Sarvam AI to be understood.
+        </p>
+      </section>
+      <section className="example" aria-label="Example">
+        <ol>
+          {EXAMPLE.map((message, i) => <MessageView key={i} message={message} showEnglish {...playback} />)}
+        </ol>
+      </section>
+    </main>
+  );
 }
 
-function Result({ game, said, onAgain, onHear }: {
-  game: GameState;
-  said: Said[];
-  onAgain: () => void;
-  onHear: (phrase: Line) => void;
-}) {
+function Result({ game, messages, onAgain }: { game: GameState; messages: Message[]; onAgain: () => void }) {
+  const checked = messages.filter((m) => m.from === "you" && m.feedback.kind !== "unchecked");
+  const correct = checked.filter((m) => m.from === "you" && m.feedback.kind === "correct").length;
   const fare = game.status === "deal" ? game.fare : null;
-  const rating = fare === null ? 0 : stars(fare);
-  const saidIntents = new Set(said.filter((s) => s.inKannada).map((s) => s.intent));
-  const missed = PHRASES.filter((phrase) => !saidIntents.has(phrase.intent) && phrase.intent !== "accept");
+  const rating = fare === null ? 0 : stars(fare, correct, checked.length);
 
   return (
-    <section className="panel result">
-      <p className="stars" role="img" aria-label={`${rating} out of 3 stars`}>
-        {[1, 2, 3].map((n) => <span key={n} className={n <= rating ? "lit" : ""}>★</span>)}
-      </p>
-      <h1>{fare === null ? "He drove off." : `Koramangala for ₹${fare}.`}</h1>
+    <section className="dock result">
+      <div className="result-head">
+        <h2>{fare === null ? "He drove off." : `Deal at ₹${fare}.`}</h2>
+        <p className="stars" role="img" aria-label={`${rating} out of 3 stars`}>
+          {[1, 2, 3].map((n) => <span key={n} className={n <= rating ? "lit" : ""}>★</span>)}
+        </p>
+      </div>
+      <dl>
+        <div><dt>Correct sentences</dt><dd>{correct} of {checked.length}</dd></div>
+        <div><dt>Saved</dt><dd>₹{fare === null ? 0 : OPENING_FARE - fare}</dd></div>
+      </dl>
       <p>
-        {rating === 0
-          ? "No deal this time. Say yes before your replies run out, and don't walk away twice."
-          : VERDICTS[rating]}
-        {fare !== null && fare < OPENING_FARE && ` You saved ₹${OPENING_FARE - fare}.`}
+        {fare === null
+          ? "Say yes before your replies run out, and don't walk away twice."
+          : rating === 3
+            ? "You bargain like a local."
+            : `For three stars, get to ₹${LOCAL_FARE + 20} or less with 3 in 4 sentences correct.`}
       </p>
       <button className="primary" onClick={onAgain}>Try another auto</button>
-
-      <h2>What you said</h2>
-      <ul className="recap">
-        {said.map((line, i) => (
-          <li key={i}>
-            <b>{line.roman}</b>
-            <span>{line.inKannada ? line.english : "Not in Kannada, so it didn't count."}</span>
-          </li>
-        ))}
-      </ul>
-
-      {missed.length > 0 && (
-        <>
-          <h2>Try these next time</h2>
-          <ul className="phrases">
-            {missed.map((phrase) => (
-              <li key={phrase.intent}>
-                <button className="phrase" onClick={() => onHear(phrase)}>
-                  <span className="phrase-english">{phrase.english}</span>
-                  <span className="phrase-roman">{phrase.roman}</span>
-                  <span className="phrase-kannada" lang="kn">{phrase.kannada}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

@@ -20,9 +20,15 @@ your phone, use a deployed link.
 
 ## How a turn works
 
-1. Your recording goes to `/api/turn`, and Sarvam `saaras:v4` turns it into text.
+1. Your recording goes to `/api/turn`, and Sarvam `saaras:v4` turns it into text twice: once cleaned up,
+   and once word for word, so your mistakes are kept.
 2. `sarvam-105b-conversations` works out what you were trying to say (too costly, use the meter, and so on).
+   At the same time `gemma4`, on the same Sarvam key, checks the word-for-word version for mistakes.
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
 4. `sarvam-105b-conversations` writes the driver's reply, and `bulbul:v4-flash` speaks it.
+
+After each reply you see one of three marks: correct, understood but there's a better way to say it, or
+try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
+check sees it. Stars count both the fare and how many sentences were correct.
 
 The phrases, fares and driver's backup lines are in `lib/scene.ts` and `lib/negotiate.ts`.
