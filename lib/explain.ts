@@ -3,19 +3,25 @@
 
 import en from "../content/meanings/en.json" with { type: "json" };
 import hi from "../content/meanings/hi.json" with { type: "json" };
-import { inDevanagari } from "./devanagari.ts";
+import ml from "../content/meanings/ml.json" with { type: "json" };
+import ta from "../content/meanings/ta.json" with { type: "json" };
+import te from "../content/meanings/te.json" with { type: "json" };
+import type { Script } from "./scripts.ts";
 
 type Kind = "words" | "lines" | "tasks" | "notes" | "screen";
 type Meanings = Record<Kind, Record<string, string>>;
 
 /**
  * name is what its readers call it. english is for telling the AI which language to answer in.
- * spell writes Kannada in letters they can read. Without it, they get English letters.
+ * script is the letters they read it in, which Kannada starts in too until they pick others.
  */
 export const LANGUAGES = {
-  en: { name: "English", english: "English", spell: null, meanings: en as Meanings },
-  hi: { name: "हिन्दी", english: "Hindi, in Devanagari", spell: inDevanagari, meanings: hi as Meanings },
-};
+  en: { name: "English", english: "English", script: "latin", meanings: en as Meanings },
+  hi: { name: "हिन्दी", english: "Hindi, in Devanagari", script: "devanagari", meanings: hi as Meanings },
+  ta: { name: "தமிழ்", english: "Tamil, in Tamil script", script: "tamil", meanings: ta as Meanings },
+  te: { name: "తెలుగు", english: "Telugu, in Telugu script", script: "telugu", meanings: te as Meanings },
+  ml: { name: "മലയാളം", english: "Malayalam, in Malayalam script", script: "malayalam", meanings: ml as Meanings },
+} satisfies Record<string, { name: string; english: string; script: Script; meanings: Meanings }>;
 export type Language = keyof typeof LANGUAGES;
 export const isLanguage = (value: unknown): value is Language =>
   typeof value === "string" && Object.hasOwn(LANGUAGES, value);
@@ -26,12 +32,6 @@ export type Meaning = Partial<Record<Language, string>>;
 export function meaningOf(kind: Kind, id: string): Meaning {
   const found = Object.entries(LANGUAGES).filter(([, { meanings }]) => Object.hasOwn(meanings[kind], id));
   return Object.fromEntries(found.map(([language, { meanings }]) => [language, meanings[kind][id]]));
-}
-
-/** Kannada in letters the learner can read. */
-export function spelled({ roman, kannada }: { roman: string; kannada: string }, language: Language): string {
-  const { spell } = LANGUAGES[language];
-  return spell && /\p{Script=Kannada}/u.test(kannada) ? spell(kannada) : roman;
 }
 
 /** A button, a heading, or anything else the app itself says. */

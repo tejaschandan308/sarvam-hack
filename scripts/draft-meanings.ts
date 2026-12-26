@@ -16,6 +16,8 @@ const SAMPLES: Record<string, string> = {
   speaker: "Manju", place: "Darshini", hear: "Hear it", speak: "Tap to speak", finish: "Tap to finish",
 };
 const NAMES = /\{(\w+)\}/g;
+/** Kannada quoted in a note, such as [Meter haaki]. It has to come back as it was. */
+const QUOTES = /\[[^\]]+\]/g;
 const withSamples = (text: string) => text.replace(NAMES, (_, name) => SAMPLES[name]);
 
 /** Puts {fare} and the rest back where their stand-ins ended up. */
@@ -61,7 +63,7 @@ for (const [kind, meanings] of Object.entries(en as Meanings)) {
     const lines = await translateAll(ids.map((id) => withSamples(meanings[id])));
     ids.forEach((id, n) => {
       const text = restore(meanings[id], lines[n]);
-      for (const [blank] of meanings[id].matchAll(NAMES)) {
+      for (const blank of [...(meanings[id].match(NAMES) ?? []), ...(meanings[id].match(QUOTES) ?? [])]) {
         if (!text.includes(blank)) console.warn(`${id} lost its ${blank}: ${text}`);
       }
       // It likes to end single words with a full stop.

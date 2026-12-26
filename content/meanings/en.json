@@ -114,11 +114,11 @@
   },
   "notes": {
     "swalpa": "It softens a request. You only want a small change.",
-    "kadime": "A lower fare. Less sugar. Kadime means less in both.",
-    "maadi": "A polite way to say “do”. Kadime maadi asks for a reduction.",
-    "haaki": "It means put or add. Meter haaki means turn on the meter.",
+    "kadime": "A lower fare. Less sugar. [Kadime] means less in both.",
+    "maadi": "A polite way to say “do”. [Kadime maadi] asks for a reduction.",
+    "haaki": "It means put or add. [Meter haaki] means turn on the meter.",
     "eshtu": "Ask it about a fare. The coffee seller asks it about sugar.",
-    "haakli": "The ending asks “shall I?”. Haaki asks someone else to add it."
+    "haakli": "The ending asks “shall I?”. [Haaki] asks someone else to add it."
   },
   "screen": {
     "app": "Swalpa: get around Bengaluru in Kannada",
@@ -134,6 +134,14 @@
     "my-kannada": "My Kannada",
     "language": "Language",
     "change-language": "Language: {language}. Change",
+    "read-kannada-in": "Read Kannada in",
+    "letters-latin": "English letters",
+    "letters-devanagari": "Hindi letters",
+    "letters-tamil": "Tamil letters",
+    "letters-telugu": "Telugu letters",
+    "letters-malayalam": "Malayalam letters",
+    "letters-kannada": "Kannada script",
+    "soft-letters": "A small ³ means say it softly: ப³ is b, த³ is d, க³ is g.",
     "meaning-under-line": "Meaning under your line",
     "on": "On",
     "off": "Off",
@@ -149,7 +157,6 @@
     "speaker-said": "{speaker} said",
     "you-could-say": "You could say",
     "kannada": "Kannada",
-    "your-letters": "In English letters",
     "meaning": "Meaning",
     "already-used": "Already used",
     "you": "You",

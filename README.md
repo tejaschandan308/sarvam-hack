@@ -54,26 +54,36 @@ stands on the street.
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
 
-## English, Hindi, or another language
+## Languages and letters
 
-Learners can use the app in English or Hindi. The button at the top of the street switches it, and so does the
-menu. The choice is saved in the browser. In Hindi, the Kannada
-is written in Hindi letters too, so nobody needs to read English. `lib/devanagari.ts` makes those from the Kannada
-script by rule, so it also works for whatever the learner says.
+There are two separate settings, both under the language button and both saved in the browser:
+
+- **Language** is what the app explains things in: English, Hindi, Tamil, Telugu or Malayalam.
+- **Read Kannada in** is the letters the Kannada is written in: English letters, the language's own script, or
+  Kannada script. Until the learner picks one, it follows the language. Once picked, it stays when they change
+  language.
+
+Neither one touches saved progress, or the Kannada that is spoken and understood.
 
 Each language is one file in `content/meanings`, such as `hi.json`. It has the meaning of every word, line, task and
 note, and everything the app itself says, under fixed ids. Components get meanings from `useExplain()` and the
 app's own words from `useText()`. English fills any gaps, and a test fails if a screen has English written into it.
 What the learner says is explained live, in the same language.
 
+Kannada on screen goes through `<Kannada>` or `useSpell()`, never a script picked by the component. The spellings are
+made from the Kannada by rule, in `lib/devanagari.ts` and `lib/indic.ts`, so they also work for whatever the learner
+says. Sarvam's transliteration doesn't go from one Indian script to another. Tamil has one letter for p and b, so
+a small ³ marks the soft sound where a reader would get it wrong: without it, "banni" (come) reads as "pig".
+
 To add a language:
 
 1. Run `npm run draft-meanings ta` with its code. Sarvam Translate drafts everything from `en.json`.
-2. Have someone who reads the language check every line. The drafts are often wrong for single words: "sala",
-   meaning "times", came back in Hindi as "sugar". The script also names any line that lost a blank such as
-   `{speaker}`. Running it again only fills in what's missing, so corrections stay.
-3. Add a line to `LANGUAGES` in `lib/explain.ts`. If its readers need the Kannada in their own letters, give it a
-   `spell`. Without one, they get English letters.
+2. Correct the draft. Single words are often wrong: "sala", meaning "times", came back as "sugar" in Hindi, Tamil and
+   Telugu. The script names any line that lost a blank such as `{speaker}` or a Kannada quote such as
+   `[Meter haaki]`. Running it again only fills in what's missing, so corrections stay.
+3. Run `npm run check-meanings ta`. It puts every line back into English next to the original, one word at a time.
+4. Add the language to `LANGUAGES` in `lib/explain.ts`, and its letters to `SCRIPTS` in `lib/scripts.ts`.
+5. Have someone who reads the language check it. So far no native reader has checked any of the four.
 
 ## My Kannada
 

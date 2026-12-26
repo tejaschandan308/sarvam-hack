@@ -1,7 +1,6 @@
-// Kannada in Hindi letters, for learners who read Hindi. Both scripts were given the same layout in Unicode,
-// so a letter only has to move over. The rest is about how a Hindi reader would say the result.
+// Kannada in Hindi letters, for learners who read Hindi.
 
-const APART = 0x0c80 - 0x0900;
+import { BLOCK, moved, writer } from "./indic.ts";
 
 /** Words Hindi already has its own spelling for. */
 const KNOWN: Record<string, string> = { ಆಟೋ: "ऑटो", ಕಾಫಿ: "कॉफ़ी", ಫೇಮಸ್: "फ़ेमस" };
@@ -9,20 +8,14 @@ const KNOWN: Record<string, string> = { ಆಟೋ: "ऑटो", ಕಾಫಿ: "�
 /** Hindi has no letters for these, so use the nearest. */
 const NEAREST: Record<string, string> = { "ऎ": "ए", "ॆ": "े", "ऒ": "ओ", "ॊ": "ो", "ळ": "ल" };
 
-export const inDevanagari = (text: string): string =>
-  text
-    .normalize("NFC")
-    .replace(/[\u200c\u200d]/g, "")
-    .replace(/(\p{Script=Kannada})\.(?=\s|$)/gu, "$1।")
-    .replace(/\p{Script=Kannada}+/gu, (word) => KNOWN[word] ?? respell(word));
-
-function respell(word: string): string {
-  const moved = [...word].map((letter) => {
-    const same = String.fromCodePoint(letter.codePointAt(0)! - APART);
-    return NEAREST[same] ?? same;
-  }).join("");
+const respelled = writer(KNOWN, (word) => {
+  const near = moved(word, BLOCK.devanagari).replace(/./gu, (letter) => NEAREST[letter] ?? letter);
   // Hindi drops the "a" at the end of a word, so "beda" would be read as "bed". Write it out.
-  if (/[क-ह]़?$/.test(moved)) return `${moved}ा`;
+  if (/[क-ह]़?$/.test(near)) return `${near}ा`;
   // For the same reason, a word that really ends in a consonant doesn't need the mark that says so.
-  return moved.replace(/्$/, "");
-}
+  return near.replace(/्$/, "");
+});
+
+/** Hindi ends a sentence with a bar, not a dot. */
+export const inDevanagari = (text: string): string =>
+  respelled(text.replace(/(\p{Script=Kannada})\.(?=\s|$)/gu, "$1।"));

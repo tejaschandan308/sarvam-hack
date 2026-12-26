@@ -141,12 +141,12 @@ export async function react(reaction: string, emotion: Emotion | null): Promise<
  * Lines sent together give each other context, which short ones need. Null if they came back joined up,
  * because then nobody can tell which is which.
  */
-export async function translate(lines: string[], to: string): Promise<string[] | null> {
+export async function translate(lines: string[], to: string, from = "en-IN"): Promise<string[] | null> {
   const { translated_text } = await client().text.translate({
     input: lines.join("\n"),
     // The other model, mayura:v1, sounds more casual, but it made things up in our lines.
     model: "sarvam-translate:v1",
-    source_language_code: "en-IN",
+    source_language_code: from as "en-IN",
     // Manju and the coffee seller are men. Without this, they sometimes talk as women.
     speaker_gender: "Male",
     target_language_code: to as "hi-IN",

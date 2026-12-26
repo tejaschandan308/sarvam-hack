@@ -30,10 +30,21 @@ test("other languages use the same ids and keep the same blanks", () => {
   }
 });
 
-test("Hindi explains everything, in Devanagari", () => {
-  const { meanings } = LANGUAGES.hi;
-  for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
-    for (const id of Object.keys(en.meanings[kind])) assert.match(meanings[kind][id] ?? "", /\p{Script=Devanagari}/u, `${kind} ${id}`);
+const LETTERS = { en: /[a-z0-9]/i, hi: /\p{Script=Devanagari}/u, ta: /\p{Script=Tamil}/u, te: /\p{Script=Telugu}/u, ml: /\p{Script=Malayalam}/u };
+
+test("every language explains everything, in its own letters", () => {
+  for (const [language, letters] of Object.entries(LETTERS)) {
+    const { meanings } = LANGUAGES[language as keyof typeof LETTERS];
+    for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
+      for (const id of Object.keys(en.meanings[kind])) {
+        const text = meanings[kind][id] ?? "";
+        assert.match(text, letters, `${language} ${kind} ${id}`);
+        // Drafts sometimes leave a word in the wrong script. The marks for soft Tamil sounds are Tamil in every language.
+        for (const [other, theirs] of Object.entries(LETTERS)) {
+          if (other !== "en" && other !== language && id !== "soft-letters") assert.doesNotMatch(text, theirs, `${language} ${kind} ${id}`);
+        }
+      }
+    }
   }
 });
 
@@ -46,10 +57,10 @@ test("a price is filled in, and English covers a language's gaps", () => {
 });
 
 test("the app's own words are filled in, in every language", () => {
-  assert.deepEqual(text("price-down", { before: "₹250", fare: "₹220" }), {
-    en: "The price came down from ₹250 to ₹220.",
-    hi: "दाम ₹250 से घटकर ₹220 हो गया।",
-  });
+  const priceDown = text("price-down", { before: "₹250", fare: "₹220" });
+  assert.equal(priceDown.en, "The price came down from ₹250 to ₹220.");
+  assert.equal(priceDown.hi, "दाम ₹250 से घटकर ₹220 हो गया।");
+  for (const words of Object.values(priceDown)) assert.match(words, /₹250.*₹220/);
 });
 
 test("no screen has English written into it", () => {

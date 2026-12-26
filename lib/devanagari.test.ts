@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
 import { inDevanagari } from "./devanagari.ts";
-import { LANGUAGES, spelled } from "./explain.ts";
+import { LANGUAGES } from "./explain.ts";
 import { DRIVER_LINES, driverLine, type Move } from "./negotiate.ts";
+import { spelled } from "./scripts.ts";
 import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
 import { word, wordsIn } from "./words.ts";
 
@@ -21,11 +22,12 @@ test("only Kannada is changed, and nothing Kannada is left", () => {
   }
 });
 
-test("each language gets its own letters, and English ones when there's no Kannada to go by", () => {
+test("a line comes in the letters they picked, and in English ones when there's no Kannada to go by", () => {
   const line = { roman: "Meter haaki.", kannada: "ಮೀಟರ್ ಹಾಕಿ." };
-  assert.equal(spelled(line, "en"), "Meter haaki.");
-  assert.equal(spelled(line, "hi"), "मीटर हाकि।");
-  assert.equal(spelled({ roman: "One coffee", kannada: "" }, "hi"), "One coffee");
+  assert.equal(spelled(line, "latin"), "Meter haaki.");
+  assert.equal(spelled(line, "devanagari"), "मीटर हाकि।");
+  assert.equal(spelled(line, "kannada"), "ಮೀಟರ್ ಹಾಕಿ.");
+  assert.equal(spelled({ roman: "One coffee", kannada: "" }, "devanagari"), "One coffee");
 });
 
 test("every line has the same words in both spellings, so each one can be tapped", () => {

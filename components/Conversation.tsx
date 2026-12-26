@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSeen } from "../lib/learning.ts";
 import { text, type TextId } from "../lib/explain.ts";
 import type { Line } from "../lib/scene.ts";
+import { hasSoftMarks } from "../lib/scripts.ts";
 import type { Result, useLesson } from "../lib/useLesson.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { idsIn, type Word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
+import { InScript, Kannada } from "./Kannada.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
 import { CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
-import { useExplain, useSpell, useText } from "./useExplain.ts";
+import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
@@ -99,6 +101,7 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
+  const script = useContext(ScriptContext);
   useSeen(words.map((each) => each.id!));
   useEffect(() => {
     for (const { kannada } of words) loadClip(kannada, "tutor").catch(() => {});
@@ -111,12 +114,13 @@ function NewWords({ words, voice, onNext }: { words: Word[]; voice: VoicePlayer;
           <li key={roman}>
             <button onClick={() => void voice.say(kannada, "tutor")} aria-label={t("hear-word", { line: spell({ roman, kannada }), meaning: explain(meaning) })}>
               <span className={voice.now?.text === kannada ? "play on" : "play"}><Icon path={SPEAKER} /></span>
-              <span><b>{spell({ roman, kannada })}</b> <span lang="kn">{kannada}</span></span>
+              <span><Kannada as="b" line={{ roman, kannada }} /> <InScript>{kannada}</InScript></span>
               <span className="english">{explain(meaning)}</span>
             </button>
           </li>
         ))}
       </ul>
+      {hasSoftMarks(words, script) && <p className="fine soft">{t("soft-letters")}</p>}
       <Action icon={ARROW} onClick={onNext}>{t("use-them")}</Action>
     </>
   );
@@ -150,7 +154,7 @@ function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlay
         <div className="fix">
           <div>
             <p className="fine">{t(kind === "better" ? "even-better" : "say-this")}</p>
-            <p className="roman">{spell(line)}</p>
+            <Kannada as="p" className="roman" line={line} />
             <p>{explain(line.meaning)}</p>
           </div>
           <button

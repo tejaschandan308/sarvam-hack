@@ -1,11 +1,14 @@
+import { useContext } from "react";
 import type { Feedback } from "../app/api/turn/route.ts";
 import type { Meaning, TextId } from "../lib/explain.ts";
+import { SCRIPTS } from "../lib/scripts.ts";
 import { useSeen } from "../lib/learning.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { fareText, type Line, type Scene } from "../lib/scene.ts";
 import { idsIn } from "../lib/words.ts";
+import { InScript, Kannada } from "./Kannada.tsx";
 import { CHECK, CROSS, Icon, Play, type Playback } from "./Play.tsx";
-import { useExplain, useSpell, useText } from "./useExplain.ts";
+import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 export const WHO = {
   auto: { place: "manju", speaker: "manju", voice: "driver" },
@@ -31,6 +34,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
   const meaning = useExplain()(line.meaning);
   const t = useText();
   const spell = useSpell();
+  const script = useContext(ScriptContext);
   const corrected = message.from === "you" && "line" in message.feedback ? message.feedback.line.roman : "";
   useSeen(idsIn(`${line.roman} ${corrected}`));
   if (message.from === "them") {
@@ -40,8 +44,8 @@ export function MessageView({ message, showEnglish, ...playback }: {
       <li className="message them">
         <span className="sr-only">{t(speaker)}:</span>
         <div>
-          <p className="roman"><WithFare text={spell(line)} fare={fare ? spell(fare) : undefined} /></p>
-          <p className="kannada" lang="kn"><WithFare text={line.kannada} fare={fare?.kannada} /></p>
+          <p className="roman" lang={SCRIPTS[script].lang}><WithFare text={spell(line)} fare={fare ? spell(fare) : undefined} /></p>
+          <InScript as="p" className="kannada"><WithFare text={line.kannada} fare={fare?.kannada} /></InScript>
           {showEnglish && <p className="english"><WithFare text={meaning} fare={fare?.figure} /></p>}
         </div>
         <Play line={line} voice={voice} {...playback} />
@@ -52,7 +56,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
     <li className="message you">
       <span className="sr-only">{t("you")}:</span>
       <div className="words">
-        <p className="roman">{spell(line)}</p>
+        <Kannada as="p" className="roman" line={line} />
         {showEnglish && meaning && <p className="english">{meaning}</p>}
       </div>
       <FeedbackView feedback={message.feedback} reason={message.reason} {...playback} />
@@ -63,7 +67,6 @@ export function MessageView({ message, showEnglish, ...playback }: {
 function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; reason?: Meaning } & Playback) {
   const explain = useExplain();
   const t = useText();
-  const spell = useSpell();
   if (feedback.kind === "unchecked") return reason ? <p className="reason">{explain(reason)}</p> : null;
   if (feedback.kind === "correct") {
     return (
@@ -80,8 +83,8 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
           <Icon path={better ? "M4 14c3-6 5-6 8-2s5 4 8-2" : CROSS} />
           {better ? t("better-was") : t("try-this", { reason: explain(reason ?? {}) })}
         </p>
-        <p className="roman">{spell(feedback.line)}</p>
-        <p className="kannada" lang="kn">{feedback.line.kannada}</p>
+        <Kannada as="p" className="roman" line={feedback.line} />
+        <InScript as="p" className="kannada">{feedback.line.kannada}</InScript>
       </div>
       <Play line={feedback.line} voice="tutor" {...playback} />
     </div>

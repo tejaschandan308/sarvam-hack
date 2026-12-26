@@ -12,8 +12,9 @@ import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
+import { Kannada } from "./Kannada.tsx";
 import { WHO, type Message } from "./Message.tsx";
-import { LanguageContext, useExplain, useSpell, useText } from "./useExplain.ts";
+import { ScriptContext, useExplain, useText } from "./useExplain.ts";
 import { art } from "./World.tsx";
 
 const roundOf = (at: number): Round => {
@@ -46,10 +47,9 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   const hint = id === "sugar" ? sugarHint : 2;
   const explain = useExplain();
   const t = useText();
-  const spell = useSpell();
-  const language = useContext(LanguageContext);
+  const script = useContext(ScriptContext);
   useSeen(hint === 1 ? HINT_WORDS : []);
-  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, language }, onStart: voice.stop, onAnswer });
+  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, script }, onStart: voice.stop, onAnswer });
 
   useEffect(() => {
     lesson.begin(roundOf(0));
@@ -131,7 +131,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
           {hint === 1 && (
             <dl className="words-hint">
               {HINT_WORDS.map(word).map((each) => (
-                <div key={each.id}><dt>{spell(each)}</dt><dd>{explain(each.meaning)}</dd></div>
+                <div key={each.id}><Kannada as="dt" line={each} /><dd>{explain(each.meaning)}</dd></div>
               ))}
             </dl>
           )}

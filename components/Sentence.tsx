@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Line } from "../lib/scene.ts";
+import { SCRIPTS } from "../lib/scripts.ts";
 import type { useVoice } from "../lib/useVoice.ts";
 import { useSeen } from "../lib/learning.ts";
 import { idsIn, wordsIn } from "../lib/words.ts";
+import { InScript } from "./Kannada.tsx";
 import { SPEAKER, Icon } from "./Play.tsx";
-import { useExplain, useSpell, useText } from "./useExplain.ts";
+import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
-/** Kannada in letters you can read. Tap a dotted word to see what it means. */
+/** Kannada in the letters you picked. Tap a dotted word to see what it means. */
 export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof useVoice> }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
@@ -16,9 +18,11 @@ export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
+  const script = useContext(ScriptContext);
+  const language = useContext(LanguageContext);
   const { roman } = line;
   // Other letters are made from the Kannada, which has the same words.
-  const words = wordsIn(spell(line) === roman ? roman : line.kannada);
+  const words = wordsIn(SCRIPTS[script].spell ? line.kannada : roman);
   const word = open === null ? null : words[open].word;
 
   useSeen(idsIn(roman));
@@ -49,7 +53,7 @@ export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof
   }, [open]);
 
   return (
-    <p className="sentence" ref={box}>
+    <p className="sentence" ref={box} lang={SCRIPTS[script].lang}>
       {words.map(({ text, word }, i) => (
         <span key={i}>
           {i > 0 && " "}
@@ -68,11 +72,11 @@ export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof
         </span>
       ))}
       {word && (
-        <span className="tip" ref={tip} role="status">
+        <span className="tip" ref={tip} role="status" lang={language}>
           <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={t("hear-line", { line: spell(word) })}>
             <Icon path={SPEAKER} />
           </button>
-          <span><b>{explain(word.meaning)}</b><span lang="kn">{word.kannada}</span></span>
+          <span><b>{explain(word.meaning)}</b><InScript>{word.kannada}</InScript></span>
         </span>
       )}
     </p>

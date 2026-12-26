@@ -2,6 +2,7 @@
 // What they mean is in content/meanings, once per language. Have a native speaker check any change.
 
 import { meaningOf, type Meaning } from "./explain.ts";
+import { spelled, type Script } from "./scripts.ts";
 import { soundsOf } from "./match.ts";
 import { FARES, fareText, type Intent } from "./scene.ts";
 
@@ -174,3 +175,8 @@ const BY_SOUND = new Map(
 /** The words someone really said. A sentence can be right without the word you expected, so only these count. */
 export const idsHeard = (transcript: string): string[] =>
   idsIn(transcript.split(/\s+/).map((text) => BY_SOUND.get(joined(text)) ?? text).join(" "));
+
+/** Notes quote Kannada as [Meter haaki], so it can follow the letters the learner reads. */
+export const quoting = (note: string, script: Script): string =>
+  note.replace(/\[([^\]]+)\]/g, (_, roman: string) =>
+    spelled({ roman, kannada: roman.toLowerCase().split(" ").map((id) => WORDS[id]).join(" ") }, script));

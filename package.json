@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"lib/*.test.ts\"",
     "draft-meanings": "node --env-file-if-exists=.env.local scripts/draft-meanings.ts",
+    "check-meanings": "node --env-file-if-exists=.env.local scripts/check-meanings.ts",
     "voice-lines": "node --env-file-if-exists=.env.local scripts/voice-lines.ts"
   },
   "dependencies": {

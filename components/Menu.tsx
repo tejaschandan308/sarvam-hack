@@ -2,10 +2,11 @@ import { useContext } from "react";
 import type { Line } from "../lib/scene.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LANGUAGES, type Language } from "../lib/explain.ts";
+import { SCRIPTS, scriptsFor, spelled, type Script } from "../lib/scripts.ts";
 import { useSeen } from "../lib/learning.ts";
-import { idsIn } from "../lib/words.ts";
+import { idsIn, word } from "../lib/words.ts";
 import { CHECK, Icon, Play, type Playback } from "./Play.tsx";
-import { LanguageContext, useExplain, useSpell, useText } from "./useExplain.ts";
+import { LanguageContext, ScriptContext, useExplain, useText } from "./useExplain.ts";
 
 export type MenuView = "choices" | "original" | "phrases" | "chat" | "help" | "language";
 
@@ -25,13 +26,18 @@ export function Menu({ views, onOpen }: { views: [MenuView, string][]; onOpen: (
   );
 }
 
-/** Which language to read everything in, and whether to show it under your line. */
-export function Languages({ onPick, showEnglish, onToggleEnglish }: {
+/** Shows each kind of letters better than its name does. */
+const SAMPLE = word("swalpa");
+
+/** Which language to read everything in, which letters to read the Kannada in, and whether to show the meaning under your line. */
+export function Languages({ onPick, onPickScript, showEnglish, onToggleEnglish }: {
   onPick: (language: Language) => void;
+  onPickScript: (script: Script) => void;
   showEnglish: boolean;
   onToggleEnglish: () => void;
 }) {
   const current = useContext(LanguageContext);
+  const script = useContext(ScriptContext);
   const t = useText();
   return (
     <ul className="menu">
@@ -43,6 +49,17 @@ export function Languages({ onPick, showEnglish, onToggleEnglish }: {
         </li>
       ))}
       <li>
+        <p id="letters">{t("read-kannada-in")}</p>
+        <div className="letters" role="group" aria-labelledby="letters">
+          {scriptsFor(LANGUAGES[current].script, script).map((each) => (
+            <button key={each} onClick={() => onPickScript(each)} aria-pressed={each === script}>
+              <b lang={SCRIPTS[each].lang}>{spelled({ ...SAMPLE, roman: "Swalpa" }, each)}</b> <small>{t(SCRIPTS[each].name)}</small>
+            </button>
+          ))}
+        </div>
+        {script === "tamil" && <p className="fine">{t("soft-letters")}</p>}
+      </li>
+      <li>
         <button onClick={onToggleEnglish} aria-pressed={showEnglish}>
           {t("meaning-under-line")} <span>{t(showEnglish ? "on" : "off")}</span>
         </button>
@@ -51,11 +68,13 @@ export function Languages({ onPick, showEnglish, onToggleEnglish }: {
   );
 }
 
-/** A line written all three ways. */
+/** A line in Kannada script, in letters they can sound out, and what it means. */
 export function Original({ title, line, voice, ...playback }: { title: string; line: Line; voice: Voice } & Playback) {
   const explain = useExplain();
   const t = useText();
-  const spell = useSpell();
+  const script = useContext(ScriptContext);
+  // Reading Kannada script already, so English letters are the ones that help.
+  const letters = script === "kannada" ? "latin" : script;
   useSeen(idsIn(line.roman));
   return (
     <section className="original">
@@ -63,7 +82,7 @@ export function Original({ title, line, voice, ...playback }: { title: string; l
         <h3>{title}</h3>
         <dl>
           <dt>{t("kannada")}</dt><dd className="kannada" lang="kn">{line.kannada}</dd>
-          <dt>{t("your-letters")}</dt><dd className="roman">{spell(line)}</dd>
+          <dt>{t(SCRIPTS[letters].name)}</dt><dd className="roman" lang={SCRIPTS[letters].lang}>{spelled(line, letters)}</dd>
           <dt>{t("meaning")}</dt><dd>{explain(line.meaning)}</dd>
         </dl>
       </div>

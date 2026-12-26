@@ -26,7 +26,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--page);
   color: var(--ink);
-  font: 500 1rem/1.4 var(--anek), var(--anek-devanagari), system-ui, sans-serif;
+  font: 500 1rem/1.4 var(--anek), var(--anek-devanagari), var(--anek-tamil), var(--anek-telugu), var(--anek-malayalam), system-ui, sans-serif;
 }
 ul, ol { list-style: none; padding: 0; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
@@ -185,14 +185,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   text-align: center;
   animation: rise 0.35s ease-out;
 }
-.card h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+.card h2 { font-size: min(1.5rem, 6.2vw); font-weight: 800; line-height: 1.15; }
 .card p { color: var(--muted); font-size: 1.05rem; }
 .card .action { margin-top: 0.7rem; }
 .card .link { min-height: 2.75rem; margin: 0.3rem 0 -0.9rem; padding: 0 1.5rem; }
 @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } }
 .skip { position: absolute; z-index: 2; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom)); translate: -50%; padding-inline: 2rem; }
 
-.links { display: flex; justify-content: center; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; }
+.card .links .link { padding: 0 1rem; font-size: min(1rem, 4.6vw); }
 /* A place you can go, on the street itself */
 .stall-sign { position: absolute; transform: translate(-50%, -50%); padding: 0.15rem 0.9rem 0.15rem 0.5rem; font-size: 1.1rem; white-space: nowrap; }
 .world .stall-sign img { width: 1.9rem; }
@@ -220,22 +221,22 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .switch [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 0 #e5ca9e; }
 .book-list { margin-top: 0.6rem; padding: 0 0.9rem; border-radius: 1.3rem; background: #fff; box-shadow: 0 3px 0 #e5ca9e; }
 .book-list li + li { border-top: 1px solid #f1e5cc; }
-.book-list button { width: 100%; min-height: 3.25rem; padding: 0.3rem 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.5rem; text-align: left; }
-.book-list b { display: block; font-size: 1.2rem; font-weight: 750; line-height: 1.15; }
-/* Hindi hangs some vowels below the line. */
-:lang(hi) .book-list b { line-height: 1.6; }
+.book-list button { width: 100%; min-height: 3.25rem; padding: 0.3rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; text-align: left; }
+.book-list b { display: block; overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 750; line-height: 1.15; }
+/* Indian letters stack above and below the line. */
+.book-list b:not(:lang(en)) { line-height: 1.6; }
 .book-list .english { font-size: 1rem; line-height: 1.2; }
 .book-list .icon { width: 1rem; height: 1rem; color: var(--muted); }
 .book-empty { padding: 1rem 0.5rem; display: grid; justify-items: center; gap: 0.8rem; text-align: center; font-size: 1.15rem; }
 .book-empty img { width: min(12rem, 25cqh); }
-.level { min-width: 5.3rem; padding: 0.15rem 0.7rem; border-radius: 0.9rem; font-size: 0.92rem; font-weight: 700; text-align: center; }
+.level { min-width: 5.3rem; padding: 0.15rem 0.7rem; border-radius: 0.9rem; font-size: min(0.92rem, 4.2vw); font-weight: 700; text-align: center; }
 .level.heard { background: #eeeadf; color: #655040; }
 .level.practised { background: #ffebbc; color: #834308; }
 .level.recalled { background: #d9eedc; color: var(--leaf); }
 /* Room for the marks above Hindi letters, which the sheet's title would cover. */
-.detail-word { padding-top: 0.35rem; display: flex; align-items: center; gap: 0.8rem; }
+.detail-word { padding-top: 0.35rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
 .detail-word div { flex: 1; }
-.detail-word p { font-size: 1.3rem; font-weight: 700; line-height: 1.35; }
+.detail-word p { font-size: min(1.3rem, 5.6vw); font-weight: 700; line-height: 1.35; }
 .detail-word .link { display: block; text-align: left; }
 .detail-word [lang] { font-size: 1.25rem; }
 .detail > .fine { margin-bottom: 0.6rem; }
@@ -272,7 +273,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .eyebrow { min-height: 1.6rem; display: flex; align-items: center; gap: 0.6rem; color: var(--leaf); font-size: 0.95rem; font-weight: 750; text-transform: uppercase; }
 .eyebrow.recording { color: var(--red); }
-.says { width: 100%; margin-top: 0.3rem; font-size: 1.9rem; font-weight: 750; line-height: 1.35; text-wrap: balance; }
+.says { width: 100%; margin-top: 0.3rem; font-size: min(1.9rem, 7.9vw); font-weight: 750; line-height: 1.35; text-wrap: balance; }
 .meaning { margin-top: 0.4rem; color: var(--muted); font-size: 1.12rem; }
 .reason { color: var(--red); font-weight: 700; }
 .fine { color: var(--muted); font-size: 0.95rem; }
@@ -320,16 +321,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .whole { min-height: 2.75rem; margin: 0.3rem 0 0.5rem; display: grid; place-items: center; }
 
 .new-words { width: 100%; margin: 0.4rem 0 1rem; display: grid; gap: 0.5rem; }
-.new-words button { width: 100%; min-height: 3.6rem; padding: 0.35rem 1rem 0.35rem 0.5rem; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0.7rem; border-radius: 1.2rem; background: #fff; text-align: left; }
-.new-words b { display: block; font-size: 1.3rem; font-weight: 750; line-height: 1.2; }
-.new-words [lang] { color: var(--muted); font-size: 0.95rem; line-height: 1.2; }
-.new-words .english { color: var(--ink); font-size: 1.1rem; text-align: right; }
+.new-words button { width: 100%; min-height: 3.6rem; padding: 0.35rem 1rem 0.35rem 0.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.7rem; border-radius: 1.2rem; background: #fff; text-align: left; }
+.new-words b { display: block; font-size: min(1.3rem, 6vw); font-weight: 750; line-height: 1.2; }
+.new-words b:not(:lang(en)) { line-height: 1.45; }
+.new-words + .soft { margin: -0.4rem 0 0.8rem; }
+.new-words .script { color: var(--muted); font-size: 0.95rem; line-height: 1.2; }
+/* Beside the word, or under it when the two are too long for one row. */
+.new-words .english { flex: 1 0 auto; max-width: 100%; color: var(--ink); font-size: min(1.1rem, 5vw); text-align: right; }
 
 /* How the round went. The whole panel changes colour, so you can't miss it. */
 .panel.correct { background: var(--mint); }
 .panel.better { background: var(--amber-tint); }
 .panel.wrong { background: var(--red-tint); }
-.verdict { text-wrap: balance; display: flex; align-items: center; gap: 0.5rem; font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.verdict { text-wrap: balance; display: flex; align-items: center; gap: 0.5rem; font-size: min(1.75rem, 7.4vw); font-weight: 800; line-height: 1.15; }
+.verdict:not(:lang(en)) { line-height: 1.3; }
 .correct .verdict { color: var(--green); }
 .better .verdict { color: var(--amber); }
 .wrong .verdict { color: var(--red); }
@@ -388,13 +393,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .sheet::backdrop { background: rgb(69 35 16 / 0.55); }
 .sheet-body { padding: 0 1.1rem max(1.5rem, env(safe-area-inset-bottom)); }
-.sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1.25rem; padding: 0.6rem 0; background: var(--cream); }
-.sheet-head h2 { flex: 1; font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+.sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; background: var(--cream); }
+.sheet-head .link { flex: none; font-size: min(1rem, 4.6vw); }
+.sheet-head h2 { flex: 1; min-width: 0; font-size: min(1.4rem, 6vw); font-weight: 800; line-height: 1.1; }
 .menu li + li { border-top: 2px solid var(--line); }
 .menu button { width: 100%; min-height: 3.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 1.15rem; font-weight: 700; text-align: left; }
 .menu .now { margin-left: auto; }
 .menu span { color: var(--rust); }
 .menu .fine { padding: 0.8rem 0; }
+.menu li > p:not(.fine) { padding: 0.8rem 6px 0; font-size: 1.15rem; font-weight: 700; }
+.letters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem 0 0.9rem; }
+.menu .letters button { min-height: 4.2rem; padding: 0.4rem 0.2rem; display: grid; place-content: center; justify-items: center; gap: 0; border: 2px solid var(--line); border-radius: 1.1rem; background: #fff; text-align: center; }
+.menu .letters [aria-pressed="true"] { border-color: var(--leaf); background: var(--mint); }
+.letters b { font-size: min(1.25rem, 5vw); font-weight: 750; line-height: 1.45; }
+.letters small { color: var(--muted); font-size: min(0.85rem, 3.6vw); font-weight: 600; line-height: 1.25; }
 .help li { padding: 0.7rem 0; border-top: 2px solid var(--line); }
 .original { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.8rem 0; border-top: 2px solid var(--line); }
 .original h3 { font-size: 1.05rem; color: var(--leaf); }
@@ -415,7 +427,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* Short phones: shrink the picture before the words */
 @media (max-height: 700px) {
   .panel { padding-top: 1.1rem; }
-  .says { margin-top: 0.25rem; font-size: 1.85rem; }
+  .says { margin-top: 0.25rem; font-size: min(1.85rem, 7.9vw); }
   .meaning { margin-top: 0.2rem; }
   .action { min-height: 3.5rem; }
 }

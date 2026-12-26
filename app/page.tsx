@@ -13,7 +13,7 @@ import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Tabs, type Tab } from "../components/Tabs.tsx";
 import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
-import { LanguageContext, useText } from "../components/useExplain.ts";
+import { LanguageContext, ScriptContext, useText } from "../components/useExplain.ts";
 import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
 import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
@@ -23,6 +23,7 @@ import { learned } from "../lib/progress.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Scene } from "../lib/scene.ts";
+import { isScript, type Script } from "../lib/scripts.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
 import { loadClip, useVoice } from "../lib/useVoice.ts";
@@ -31,6 +32,7 @@ import type { TurnResult } from "./api/turn/route.ts";
 
 const HIDE_ENGLISH = "hide-english";
 const LANGUAGE = "swalpa:language:v1";
+const SCRIPT = "swalpa:script:v1";
 const OPENING: Message[] = [{ from: "them", scene: "auto", line: OPENING_LINE, fare: null }];
 /** Further up the road than in layout.json, so the card never covers their feet on a short phone. */
 const MEET = { x: 462, y: 1168, width: 588 };
@@ -69,6 +71,9 @@ export default function Page() {
   const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
   const [language, setLanguage] = useState<Language>("en");
+  /** Null until they pick, so it starts in letters their language uses. */
+  const [picked, setPicked] = useState<Script | null>(null);
+  const script = picked ?? LANGUAGES[language].script;
   const [view, setView] = useState<View>("menu");
   const t = (...what: Parameters<typeof text>) => explain(text(...what), language);
   const progress = useProgress();
@@ -91,8 +96,10 @@ export default function Page() {
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
     for (const name of [...POSES, "ride", "depart", "waiting", "coffee"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
-    const picked = localStorage.getItem(LANGUAGE);
-    if (isLanguage(picked)) setLanguage(picked);
+    const savedLanguage = localStorage.getItem(LANGUAGE);
+    if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
+    const savedScript = localStorage.getItem(SCRIPT);
+    if (isScript(savedScript)) setPicked(savedScript);
   }, []);
 
   useEffect(() => {
@@ -120,6 +127,11 @@ export default function Page() {
     localStorage.setItem(LANGUAGE, next);
     setLanguage(next);
     sheet.current?.close();
+  }
+
+  function pickScript(next: Script) {
+    localStorage.setItem(SCRIPT, next);
+    setPicked(next);
   }
 
   /** From a list. Tap a line again to stop it. */
@@ -247,6 +259,7 @@ export default function Page() {
 
   return (
     <LanguageContext value={language}>
+    <ScriptContext value={script}>
     <main className={`stage ${screen}`}>
       <h1 className="sr-only">{t("app")}</h1>
       {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} language={LANGUAGES[language].name} onLanguage={() => open("language")} />}
@@ -310,7 +323,7 @@ export default function Page() {
           />
         )}
         {view === "language" && (
-          <Languages onPick={pickLanguage} showEnglish={showEnglish} onToggleEnglish={toggleEnglish} />
+          <Languages onPick={pickLanguage} onPickScript={pickScript} showEnglish={showEnglish} onToggleEnglish={toggleEnglish} />
         )}
         {view === "original" && (
           <>
@@ -347,6 +360,7 @@ export default function Page() {
         )}
       </Sheet>
     </main>
+    </ScriptContext>
     </LanguageContext>
   );
 }

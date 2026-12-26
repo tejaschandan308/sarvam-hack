@@ -1,20 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { meaningOf, type TextId } from "../lib/explain.ts";
 import { examplesOf, placeFor } from "../lib/examples.ts";
 import { useProgress } from "../lib/learning.ts";
 import { dayOf, learned, type Learned, type Level } from "../lib/progress.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import type { Scene } from "../lib/scene.ts";
+import { hasSoftMarks } from "../lib/scripts.ts";
 import type { useVoice } from "../lib/useVoice.ts";
-import { idsIn, isWord, word as wordOf } from "../lib/words.ts";
+import { idsIn, isWord, quoting, word as wordOf } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
+import { Kannada } from "./Kannada.tsx";
 import { Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { Tabs, type Tab } from "./Tabs.tsx";
-import { useExplain, useSpell, useText } from "./useExplain.ts";
+import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
@@ -75,7 +77,7 @@ export function Notebook({ voice, onTab, onGo }: {
                       sheet.current?.showModal();
                     }}
                   >
-                    <span><b>{capital(spell(found))}</b> <span className="english">{explain(found.meaning)}</span></span>
+                    <span><Kannada as="b" line={{ ...found, roman: capital(found.roman) }} /> <span className="english">{explain(found.meaning)}</span></span>
                     <span className={`level ${each.level}`}>{t(LEVEL[each.level].label)}</span>
                     <Icon path="M9.5 5.5 16 12l-6.5 6.5" />
                   </button>
@@ -104,9 +106,10 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
+  const script = useContext(ScriptContext);
   const { roman, kannada, meaning } = wordOf(learned.word);
   const { label, about } = LEVEL[learned.level];
-  const note = explain(meaningOf("notes", learned.word));
+  const note = quoting(explain(meaningOf("notes", learned.word)), script);
   const place = placeFor(learned.word);
   const examples = examplesOf(learned);
 
@@ -116,9 +119,11 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
         <Speaker text={kannada} voiceOf="tutor" label={spell({ roman, kannada })} voice={voice} />
         <div>
           <p>{explain(meaning)}</p>
-          <button className="link" onClick={() => setShowScript(!showScript)} aria-expanded={showScript}>
-            {showScript ? <><span lang="kn">{kannada}</span> · {t("hide")}</> : t("show-script")}
-          </button>
+          {script !== "kannada" && (
+            <button className="link" onClick={() => setShowScript(!showScript)} aria-expanded={showScript}>
+              {showScript ? <><span lang="kn">{kannada}</span> · {t("hide")}</> : t("show-script")}
+            </button>
+          )}
         </div>
         <span className={`level ${learned.level}`}>{t(label)}</span>
       </div>
@@ -136,6 +141,7 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
           </li>
         ))}
       </ul>
+      {hasSoftMarks([{ roman, kannada }], script) && <p className="fine">{t("soft-letters")}</p>}
       {note && <p className="word-note">{note}</p>}
       <Action tone="done" icon={ARROW} onClick={() => onGo(place, [learned.word, ...examples.flatMap(({ line }) => idsIn(line.roman))])}>{t(PLACE[place].go)}</Action>
     </div>
