@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Action, ARROW } from "../components/Action.tsx";
 import { Coffee } from "../components/Coffee.tsx";
 import { Conversation, YourTurn } from "../components/Conversation.tsx";
+import { Explore } from "../components/Explore.tsx";
 import { Languages, Menu, Original, type MenuView } from "../components/Menu.tsx";
 import { WHO, type Message } from "../components/Message.tsx";
 import { Notebook } from "../components/Notebook.tsx";
@@ -11,13 +12,13 @@ import { PhraseList } from "../components/PhraseList.tsx";
 import { CHECK, Icon } from "../components/Play.tsx";
 import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { Tabs, type Tab } from "../components/Tabs.tsx";
-import { art, at, DrivingAuto, Sprite, World } from "../components/World.tsx";
+import type { Tab } from "../components/Tabs.tsx";
+import { art, DrivingAuto, Sprite, World } from "../components/World.tsx";
 import { LanguageContext, ScriptContext, useText } from "../components/useExplain.ts";
 import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
 import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
-import { say, useProgress, visit } from "../lib/learning.ts";
+import { finish, say, useProgress, visit } from "../lib/learning.ts";
 import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { learned } from "../lib/progress.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
@@ -34,12 +35,7 @@ const HIDE_ENGLISH = "hide-english";
 const LANGUAGE = "swalpa:language:v1";
 const SCRIPT = "swalpa:script:v1";
 const OPENING: Message[] = [{ from: "them", scene: "auto", line: OPENING_LINE, fare: null }];
-/** Further up the road than in layout.json, so the card never covers their feet on a short phone. */
-const MEET = { x: 462, y: 1168, width: 588 };
-const PIN = { x: 387, y: 630, width: 82 };
-/** In front of the coffee stall. */
-const STALL = { x: 715, y: 650 };
-const PUSH_IN_MS = 300;
+const PUSH_IN_MS = 450;
 /** What the sugar line at the coffee stall borrows from bargaining. */
 const HINT_REUSED = ["swalpa", "kadime"];
 
@@ -62,6 +58,8 @@ const TITLES: Record<View, TextId> = {
 
 export default function Page() {
   const [screen, setScreen] = useState<Screen>("home");
+  /** Who you're walking up to. */
+  const [toward, setToward] = useState<Scene>("auto");
   const [game, setGame] = useState<GameState>(NEW_GAME);
   const [exit, setExit] = useState<Exit | null>(null);
   const [messages, setMessages] = useState<Message[]>(OPENING);
@@ -94,7 +92,7 @@ export default function Page() {
   useEffect(() => {
     // Have his first line and his faces ready, so they show the moment you walk up.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
-    for (const name of [...POSES, "ride", "depart", "waiting", "coffee"]) new Image().src = art(name);
+    for (const name of [...POSES, "ride", "depart", "waiting", "coffee", "street"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
     const savedLanguage = localStorage.getItem(LANGUAGE);
     if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
@@ -108,7 +106,7 @@ export default function Page() {
 
   useEffect(() => {
     if (screen !== "pushing-in") return;
-    const timer = setTimeout(() => setScreen("talk"), prefersStill() ? 0 : PUSH_IN_MS);
+    const timer = setTimeout(() => setScreen(toward === "auto" ? "talk" : "coffee"), prefersStill() ? 0 : PUSH_IN_MS);
     return () => clearTimeout(timer);
   }, [screen]);
 
@@ -159,12 +157,6 @@ export default function Page() {
     setScreen(to);
   }
 
-  function start(justRead: string[] = []) {
-    reset("pushing-in");
-    visit("auto", justRead);
-    lesson.begin(FIRST_ROUND);
-  }
-
   const atTheStall: Message = { from: "them", scene: "coffee", line: ORDERS.coffee.says, fare: null };
 
   /** After a ride, so the review still has it. */
@@ -175,12 +167,13 @@ export default function Page() {
     setScreen("coffee");
   }
 
-  /** Straight from the street or the notebook. */
+  /** From the street or the notebook. */
   function go(to: Scene, justRead?: string[]) {
-    if (to === "auto") return start(justRead);
-    reset("coffee");
-    visit("coffee", justRead);
-    setMessages([atTheStall]);
+    reset("pushing-in");
+    setToward(to);
+    visit(to, justRead);
+    if (to === "auto") lesson.begin(FIRST_ROUND);
+    else setMessages([atTheStall]);
   }
 
   const openTab = (tab: Tab) => reset(tab === "words" ? "words" : "home");
@@ -194,6 +187,7 @@ export default function Page() {
     const heard = { ...result.heard, kannada: spoken || result.heard.kannada };
     const isRight = state.status === "deal" || state.fare !== game.fare;
     const isOver = state.status !== "playing";
+    if (state.status === "deal") finish("auto");
     if (isRight) say(`${result.heard.kannada} ${heard.roman}`, result.isGuess);
     const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
     // Asked again after English, the question is still the same one.
@@ -262,7 +256,7 @@ export default function Page() {
     <ScriptContext value={script}>
     <main className={`stage ${screen}`}>
       <h1 className="sr-only">{t("app")}</h1>
-      {(screen === "home" || screen === "pushing-in") && <Home onStart={() => start()} onCoffee={() => go("coffee")} onTab={openTab} language={LANGUAGES[language].name} onLanguage={() => open("language")} />}
+      {(screen === "home" || screen === "pushing-in") && <Explore toward={toward} onGo={go} onTab={openTab} language={LANGUAGES[language].name} onLanguage={() => open("language")} />}
       {screen === "words" && <Notebook voice={voice} onTab={openTab} onGo={go} />}
       {screen === "talk" && (
         <Conversation
@@ -290,7 +284,7 @@ export default function Page() {
         </Conversation>
       )}
       {screen === "ending" && (
-        <Ending game={game} exit={exit} onAgain={() => start()} onCoffee={getCoffee} onReview={() => open("review")} onWords={() => openTab("words")} />
+        <Ending game={game} exit={exit} onAgain={() => go("auto")} onCoffee={getCoffee} onReview={() => open("review")} onWords={() => openTab("words")} />
       )}
       {screen === "coffee" && (
         <Coffee
@@ -356,7 +350,7 @@ export default function Page() {
           </ul>
         )}
         {view === "review" && (
-          <Review game={game} messages={messages} showEnglish={showEnglish} onAgain={() => start()} {...playback} />
+          <Review game={game} messages={messages} showEnglish={showEnglish} onAgain={() => go("auto")} {...playback} />
         )}
       </Sheet>
     </main>
@@ -399,44 +393,6 @@ function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
       )}
       <li>{t("help-privacy")}</li>
     </ul>
-  );
-}
-
-function Home({ onStart, onCoffee, onTab, language, onLanguage }: {
-  onStart: () => void;
-  onCoffee: () => void;
-  onTab: (tab: Tab) => void;
-  /** The name of the one they read. */
-  language: string;
-  onLanguage: () => void;
-}) {
-  const t = useText();
-  return (
-    <>
-      <World>
-        <i className="ring" />
-        <Sprite name="meet" spot={MEET} />
-        <button className="pin" style={at(PIN)} onClick={onStart} aria-label={t("meet-manju-driver")}>
-          <svg viewBox="0 0 94 122" aria-hidden="true">
-            <path d="M47 120C40 103 4 82 4 46a43 43 0 0 1 86 0c0 36-36 57-43 74z" />
-            <path className="mark" d="M47 25v26M47 68v1" />
-          </svg>
-        </button>
-        <button className="clay pill stall-sign" style={at(STALL)} onClick={onCoffee} aria-label={t("go-to-stall")}>
-          <img src="/art/learning/coffee.webp" alt="" /> {t("darshini")}
-        </button>
-      </World>
-      <header className="hud street">
-        <p className="clay pill"><i className="sun" aria-hidden="true" /> {t("day")}</p>
-        <button className="clay pill language" onClick={onLanguage} aria-label={t("change-language", { language })}>
-          {language} <Icon path="M7 10l5 5 5-5" />
-        </button>
-      </header>
-      <Card title={t("ride-goal")}>
-        <Action icon={ARROW} onClick={onStart}>{t("meet-manju")}</Action>
-      </Card>
-      <Tabs on="explore" onOpen={onTab} />
-    </>
   );
 }
 

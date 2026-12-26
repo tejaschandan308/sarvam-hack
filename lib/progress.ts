@@ -26,6 +26,42 @@ export type Learned = {
   time: number;
 };
 
+/** The conversations on the street, in the order to do them. */
+export const SCENES: readonly Scene[] = ["auto", "coffee"];
+
+/** The first one they haven't finished. After that, the one they finished longest ago. */
+export const nextScene = (finished: readonly Scene[]): Scene =>
+  SCENES.find((scene) => !finished.includes(scene)) ?? finished[0];
+
+/** Finishing one again moves it to the end, so the list is always oldest first. */
+export const finishing = (finished: readonly Scene[], scene: Scene): Scene[] =>
+  [...finished.filter((each) => each !== scene), scene];
+
+/** Null when nothing was ever saved. Anything damaged is left out. */
+export function parseFinished(saved: string | null): Scene[] | null {
+  if (saved === null) return null;
+  try {
+    const scenes: unknown = JSON.parse(saved);
+    return Array.isArray(scenes) ? SCENES.filter((scene) => scenes.includes(scene)).sort((a, b) => scenes.indexOf(a) - scenes.indexOf(b)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * For anyone who played before finished conversations were saved. Accepting the fare ends a ride, and
+ * the last order ends the stall, so what they said there shows they got to the end.
+ */
+export function finishedBefore(events: Event[], orders: number): Scene[] {
+  const said = new Map<string, string[]>();
+  for (const { kind, scene, turn, word } of events) {
+    if (kind === "said") said.set(`${scene} ${turn}`, [...(said.get(`${scene} ${turn}`) ?? []), word]);
+  }
+  const turns = [...said];
+  return SCENES.filter((scene) => turns.some(([turn, words]) => turn.startsWith(scene) &&
+    (scene === "auto" ? words.includes("sari") && words.includes("hogona") : turn.endsWith(`-${orders}`))));
+}
+
 /** This device's own date, so a word stays in Today until midnight here. */
 export function dayOf(time: number): string {
   const day = new Date(time);

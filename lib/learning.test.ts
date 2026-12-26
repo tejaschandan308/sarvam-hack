@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { examplesOf, placeFor } from "./examples.ts";
-import { hear, progress, say, see, visit } from "./learning.ts";
-import { learned, parse } from "./progress.ts";
+import { finish, finishedScenes, hear, progress, say, see, visit } from "./learning.ts";
+import { finishedBefore, finishing, learned, nextScene, parse, parseFinished } from "./progress.ts";
 import { idsIn } from "./words.ts";
 
 const KEY = "swalpa:learning:v1";
@@ -91,4 +91,46 @@ test("examples only come from places they've met the word, and never give an ans
   assert.deepEqual(romans("kadime", ["auto", "coffee"], ["auto", "coffee"]), ["Swalpa kadime maadi.", "Sakkare swalpa kadime haaki."]);
   assert.deepEqual(romans("sakkare", ["coffee"]), ["Sakkare eshtu haakli?"]);
   assert.deepEqual([placeFor("kadime"), placeFor("maadi")], ["coffee", "auto"]);
+});
+
+test("the street starts at the auto, then the coffee, then whichever was longest ago", () => {
+  assert.equal(nextScene([]), "auto");
+  assert.equal(nextScene(["auto"]), "coffee");
+  assert.equal(nextScene(["coffee"]), "auto");
+  assert.equal(nextScene(["auto", "coffee"]), "auto");
+  assert.deepEqual(finishing(["auto", "coffee"], "auto"), ["coffee", "auto"]);
+  assert.deepEqual(finishing(["auto"], "auto"), ["auto"]);
+});
+
+test("damaged progress on the street never breaks it", () => {
+  assert.equal(parseFinished(null), null);
+  assert.deepEqual(parseFinished('["coffee","auto"]'), ["coffee", "auto"]);
+  assert.deepEqual(parseFinished('["bus","coffee","coffee",3]'), ["coffee"]);
+  for (const damaged of ["{", "{}", "null", ""]) assert.deepEqual(parseFinished(damaged), []);
+});
+
+test("a ride or an order finished before this was saved still counts, and half of one doesn't", () => {
+  const orders = 3;
+  visit("auto");
+  say("Koramangalakke hogbeku.");
+  say("Swalpa kadime maadi.");
+  visit("coffee");
+  say("Ondu coffee kodi.");
+  say("Sakkare swalpa kadime haaki.");
+  assert.deepEqual(finishedBefore(progress(), orders), []);
+  say("Eshtaaytu?");
+  assert.deepEqual(finishedBefore(progress(), orders), ["coffee"]);
+  visit("auto");
+  say("Sari, hogona.");
+  assert.deepEqual(finishedBefore(progress(), orders), ["auto", "coffee"]);
+});
+
+test("finishing is saved once, and carries on when the browser won't save", () => {
+  store.set("swalpa:finished:v1", "[]");
+  finish("coffee");
+  finish("coffee");
+  assert.equal(store.get("swalpa:finished:v1"), '["coffee"]');
+  isBlocked = true;
+  finish("auto");
+  assert.deepEqual(finishedScenes(), ["coffee", "auto"]);
 });

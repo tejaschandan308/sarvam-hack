@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Devanagari, Anek_Kannada, Anek_Malayalam, Anek_Tamil, Anek_Telugu } from "next/font/google";
+import { Anek_Devanagari, Anek_Kannada, Anek_Malayalam, Anek_Tamil, Anek_Telugu, Fraunces } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -10,7 +10,9 @@ const devanagari = Anek_Devanagari({ subsets: ["devanagari"], variable: "--anek-
 const tamil = Anek_Tamil({ subsets: ["tamil"], variable: "--anek-tamil", preload: false });
 const telugu = Anek_Telugu({ subsets: ["telugu"], variable: "--anek-telugu", preload: false });
 const malayalam = Anek_Malayalam({ subsets: ["malayalam"], variable: "--anek-malayalam", preload: false });
-const fonts = [anek, devanagari, tamil, telugu, malayalam].map(({ variable }) => variable).join(" ");
+// The name of the neighbourhood on the street, in English.
+const fraunces = Fraunces({ subsets: ["latin"], weight: "700", variable: "--fraunces" });
+const fonts = [anek, fraunces, devanagari, tamil, telugu, malayalam].map(({ variable }) => variable).join(" ");
 
 export const metadata: Metadata = {
   title: "Swalpa: get around Bengaluru in Kannada",

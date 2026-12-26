@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
 import { GOODBYE, HINT_WORDS, ORDER_IDS, orderOf } from "../lib/coffee.ts";
 import { text } from "../lib/explain.ts";
-import { say, useSeen } from "../lib/learning.ts";
+import { finish, say, useSeen } from "../lib/learning.ts";
 import type { Line } from "../lib/scene.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
@@ -71,6 +71,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     const nextHint = miss ? Math.min(hint + 1, 2) : hint;
     if (id === "sugar") setSugarHint(nextHint);
     const isOver = !miss && at === ORDER_IDS.length - 1;
+    if (isOver) finish("coffee");
     const next: Round = miss
       ? { words: [], line: miss.answer }
       : isOver ? { words: [], line: GOODBYE, isLast: true } : roundOf(at + 1);

@@ -86,12 +86,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   width: max(100cqw, 100cqh * 941 / 1672);
   aspect-ratio: 941 / 1672;
   transform: translate(-50%, -50%);
-  /* Manju's face, so pushing in goes to him. */
-  transform-origin: 43% 52%;
 }
 .world img { display: block; width: 100%; height: auto; }
-.pushing-in .world { transform: translate(-50%, -50%) scale(2.4); transition: transform 0.3s ease-in; }
-.pushing-in > :not(.backdrop) { opacity: 0; transition: opacity 0.15s; }
 .sprite { position: absolute; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 .sprite img { position: relative; }
 .shadow {
@@ -101,25 +97,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(52 28 34 / 0.55), rgb(52 28 34 / 0.3) 55%, transparent);
 }
-.ring {
-  position: absolute;
-  left: 38.5%;
-  top: 64%;
-  width: 46%;
-  aspect-ratio: 2.9;
-  transform: translate(-50%, -50%);
-  border: 3px solid #ffdc7d;
-  border-radius: 50%;
-  animation: glow 1.6s ease-in-out infinite alternate;
-}
-@keyframes glow { from { opacity: 0.35; } }
-.pin { position: absolute; padding: 0; transform: translate(-50%, -100%); animation: bob 0.9s ease-in-out infinite alternate; }
-/* The marker is small on a phone, so give the finger more to hit. */
-.pin::after { content: ""; position: absolute; inset: -0.75rem; }
-.pin svg { display: block; width: 100%; overflow: visible; fill: var(--gold); filter: drop-shadow(0 4px 4px rgb(69 35 16 / 0.4)); }
-.pin .mark { fill: none; stroke: var(--ink); stroke-width: 14; stroke-linecap: round; }
-@keyframes bob { to { translate: 0 -7px; } }
-
 /* On top of the world */
 .hud {
   position: relative;
@@ -147,12 +124,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .back .icon { color: inherit; }
 .dots { width: 2.75rem; padding: 0; justify-content: center; }
 .dots .icon { color: inherit; stroke-width: 4; }
-/* Sized to the screen as well, so both pills fit when the text is set large. */
-.street .pill { font-size: min(1.2rem, 5vw); }
-.street .language { flex: none; padding: 0.25rem 0.7rem 0.25rem 1rem; font-size: min(1.05rem, 4.6vw); }
 .hud.middle { justify-content: center; }
-.sun { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 2px #e79a00; }
-
 .action {
   width: 100%;
   min-height: 3.6rem;
@@ -194,20 +166,93 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .links { display: flex; flex-wrap: wrap; justify-content: center; }
 .card .links .link { padding: 0 1rem; font-size: min(1rem, 4.6vw); }
-/* A place you can go, on the street itself */
-.stall-sign { position: absolute; transform: translate(-50%, -50%); padding: 0.15rem 0.9rem 0.15rem 0.5rem; font-size: 1.1rem; white-space: nowrap; }
-.world .stall-sign img { width: 1.9rem; }
+/* The street at blue hour, which is the way through the app. Wider than the screen or taller, never smaller. */
+.stage.home, .stage.pushing-in { --night: #0c1a33; --district: max(100cqw, 50cqh); background: var(--night); }
+.stage.home .backdrop, .stage.pushing-in .backdrop { overflow: hidden auto; scrollbar-width: none; }
+.district { position: relative; left: 50%; width: var(--district); aspect-ratio: 887 / 1774; translate: -50%; transform-origin: var(--x) var(--y); }
+.district > img:first-child { display: block; width: 100%; height: 100%; }
+/* The shop lights breathe a little. */
+.district::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 49% 28%, #ffbd4736, transparent 6%), radial-gradient(ellipse at 74% 51%, #ffae342d, transparent 16%);
+  pointer-events: none;
+  animation: glow 3.9s infinite alternate;
+}
+@keyframes glow { from { opacity: 0.3; } }
+.pushing-in .district { animation: walk-up 0.45s ease-in both; }
+@keyframes walk-up { to { transform: scale(2.2); } }
+.pushing-in .district > :not(:first-child), .pushing-in .chapter, .pushing-in > :not(.backdrop) { opacity: 0; transition: opacity 0.15s; }
+/* Darker behind the name of the place, and behind the buttons at the bottom. */
+.district::before { content: ""; position: absolute; inset: 0 0 82%; background: linear-gradient(#071124da, #0a10287a 45%, transparent); }
+.dusk { position: absolute; z-index: 1; inset: 80% 0 0; background: linear-gradient(transparent, #061026b5 60%, #061026fa); pointer-events: none; }
+.paws { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff9df; opacity: 0.5; }
+.paws.walked { fill: #ffce53; opacity: 1; }
+.biscuit { position: absolute; width: 16%; translate: -50% -92%; filter: drop-shadow(1px 4px 3px #120908aa); }
+
+body:has(.stage.home, .stage.pushing-in) { background: #0c1527; }
+
+/* A sign stands over its place, from the near edge of the street inwards, so a long name still fits. */
+.sign {
+  --edge: max(7.5%, (var(--district) - 100cqw) / 2 + 0.75rem);
+  position: absolute;
+  min-height: 44px;
+  max-width: calc(100cqw - 1.5rem);
+  padding: 0.25rem min(1rem, 4.5vw);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  translate: 0 -100%;
+  border: 1.5px solid #ffffff8c;
+  border-radius: 1.4rem;
+  background: var(--night);
+  color: #fffbef;
+  box-shadow: 0 3px 12px #0a0c2345, 0 2px 2px #08091352;
+  font-size: min(1.1rem, 4.9vw);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+}
+.sign::after { content: ""; position: absolute; top: 100%; left: 4.2rem; border: 0.5rem solid transparent; border-top-color: var(--night); }
+/* Indian letters stack above and below the line. */
+.sign:not(:lang(en)) { line-height: 1.3; }
+.sign small { display: block; font-size: 0.8em; font-weight: 600; }
+.sign.auto { top: 66%; left: var(--edge); }
+.sign.fruit { top: 28.2%; left: var(--edge); }
+.sign.coffee { top: 46.4%; right: var(--edge); }
+.sign.bus { top: 17.4%; right: var(--edge); }
+.sign.coffee::after, .sign.bus::after { left: auto; right: 4.6rem; }
+.sign.soon { min-height: 0; background: #0c1a33d9; border-color: #ffffff4d; color: #e4e6ee; font-size: min(1rem, 4.4vw); }
+.sign.soon::after { border-top-color: #0c1a33d9; }
+.sign.done { background: #fffaee; color: #142a29; }
+.sign.done::after { border-top-color: #fffaee; }
+.sign.done .icon { padding: 0.15em; border-radius: 50%; background: #138361; color: #fff; stroke-width: 3.5; }
+.sign.next { min-height: 50px; border-color: #fff3be; background: linear-gradient(#ffe07a, #ffc23f); color: #27170a; box-shadow: 0 3px 0 #b96616, 0 6px 16px #34180366; font-size: min(1.25rem, 5.6vw); }
+.sign.next::after { border-width: 0.65rem; border-top-color: #ffc23f; }
+/* Leaves room for whoever is under the sign, and for the buttons over the street. */
+.sign { scroll-margin: 6rem 0 calc(var(--district) * 0.27 + 4.6rem); }
+button.sign:active { filter: brightness(0.86); }
+
+.chapter { position: absolute; top: 0; left: calc((var(--district) - 100cqw) / 2 + max(1rem, 5.2cqw)); padding-top: max(min(1rem, 2cqh), env(safe-area-inset-top)); color: #fff9ee; text-shadow: 0 1px 8px #020827b8; }
+.chapter p { font-size: min(0.85rem, 3.6vw, 2.2cqh); font-weight: 700; }
+.chapter p:lang(en) { letter-spacing: 0.14em; text-transform: uppercase; }
+.chapter h2 { font: 700 min(2.2rem, 8.6vw, 4.8cqh) / 1.25 var(--fraunces), var(--anek-devanagari), var(--anek-tamil), var(--anek-telugu), var(--anek-malayalam), serif; }
+.chapter h2:lang(en) { letter-spacing: -0.03em; }
+.chapter h2:not(:lang(en)) { font-size: min(1.95rem, 7.5vw, 4.4cqh); }
+.language { position: absolute; z-index: 2; top: max(min(1rem, 2cqh), env(safe-area-inset-top)); right: max(1rem, 5.2cqw); min-height: 44px; padding: 0 min(0.7rem, 3vw) 0 min(1rem, 4.2vw); display: flex; align-items: center; gap: 0.4rem; border: 1px solid #ffffff59; border-radius: 1.6rem; background: #0c1a33e8; color: #fff9ee; font-size: min(1.05rem, 4.6vw); font-weight: 700; }
 
 /* Where you can go from the street and the notebook */
-.stage.home, .stage.pushing-in, .stage.words { --tabs: calc(4.3rem + env(safe-area-inset-bottom)); }
-.stage.home .backdrop, .stage.pushing-in .backdrop { inset: 0 0 var(--tabs); container-type: size; }
-.stage.home .card, .stage.pushing-in .card { bottom: calc(var(--tabs) + 0.9rem); }
+.stage.words { --tabs: calc(4.3rem + env(safe-area-inset-bottom)); }
 .tabs { position: absolute; z-index: 2; inset: auto 0 0; height: var(--tabs); padding: 0.3rem 0.75rem env(safe-area-inset-bottom); display: flex; justify-content: center; gap: 0.5rem; border-top: 1px solid var(--line); background: #fffcf5; }
 .tabs button { flex: 0 1 9rem; padding: 0; display: grid; justify-items: center; align-content: center; color: var(--muted); font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
 .tabs span { padding: 0 1.3rem; border-radius: 1.2rem; }
 .tabs img { display: block; height: 2.4rem; }
 .tabs [aria-current] { color: var(--rust); }
 .tabs [aria-current] span { background: #f9e6c7; }
+.tabs.floating { inset: auto max(1rem, 5.2cqw) max(1.1rem, env(safe-area-inset-bottom)); height: auto; padding: 0.35rem; gap: 0.25rem; border: 1px solid #ffffff47; border-radius: 2rem; background: #0b1834f5; box-shadow: 0 4px 20px #0004; }
+.tabs.floating button { flex: 1 1 0; min-width: 0; min-height: 2.9rem; padding: 0.2rem 0.6rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 1.6rem; color: #fff9ee; font-size: min(1.05rem, 4.5vw); }
+.tabs.floating [aria-current] { background: #ffdb81; color: #28201b; }
 
 /* My Kannada */
 .stage.words { padding-bottom: var(--tabs); background: var(--cream); }

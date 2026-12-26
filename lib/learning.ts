@@ -1,15 +1,19 @@
 // Keeps the learner's progress on their device, and notes what happens during a conversation.
 
 import { useEffect, useSyncExternalStore } from "react";
-import { add, dayOf, parse, type Event } from "./progress.ts";
+import { ORDER_IDS } from "./coffee.ts";
+import { add, dayOf, finishedBefore, finishing, parse, parseFinished, type Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
 import { idsHeard, idsIn } from "./words.ts";
 
 /** Give this a new number if the events ever change shape. */
 const KEY = "swalpa:learning:v1";
+const FINISHED = "swalpa:finished:v1";
 const NOTHING: Event[] = [];
+const NONE: Scene[] = [];
 
 let events: Event[] | null = null;
+let finished: Scene[] | null = null;
 const listeners = new Set<() => void>();
 const tellAll = () => listeners.forEach((listener) => listener());
 
@@ -32,6 +36,29 @@ function save(more: Event[]) {
     localStorage.setItem(KEY, JSON.stringify(events));
   } catch {
     // Full or blocked. What we have in memory still works for now.
+  }
+  tellAll();
+}
+
+function savedFinished(): Scene[] | null {
+  try {
+    return parseFinished(localStorage.getItem(FINISHED));
+  } catch {
+    return null;
+  }
+}
+
+/** The conversations they've got to the end of, the one finished longest ago first. */
+export const finishedScenes = (): Scene[] =>
+  (finished ??= savedFinished() ?? finishedBefore(progress(), ORDER_IDS.length));
+
+/** They got what they came for. Leaving early, or a ride that drove off, never gets here. */
+export function finish(scene: Scene) {
+  finished = finishing(savedFinished() ?? finishedScenes(), scene);
+  try {
+    localStorage.setItem(FINISHED, JSON.stringify(finished));
+  } catch {
+    // As above.
   }
   tellAll();
 }
@@ -81,10 +108,11 @@ export function useSeen(words: string[]) {
 function subscribe(listener: () => void) {
   const refresh = () => {
     events = null;
+    finished = null;
     tellAll();
   };
   const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY || event.key === null) refresh();
+    if (event.key === KEY || event.key === FINISHED || event.key === null) refresh();
   };
   listeners.add(listener);
   window.addEventListener("storage", onStorage);
@@ -95,3 +123,4 @@ function subscribe(listener: () => void) {
 }
 
 export const useProgress = (): Event[] => useSyncExternalStore(subscribe, progress, () => NOTHING);
+export const useFinished = (): Scene[] => useSyncExternalStore(subscribe, finishedScenes, () => NONE);

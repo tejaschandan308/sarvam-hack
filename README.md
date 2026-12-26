@@ -5,7 +5,7 @@ auto to Koramangala. Manju opens at ₹250, locals pay ₹120, and the fare only
 in Kannada. Agree on a price and he takes you to the coffee stall,
 where you order in Kannada too. Bluff twice and he leaves without you.
 
-![Get an auto in Koramangala](docs/clay/home.jpg)
+![The street at blue hour: the ride is done and the coffee stall is next](docs/explore/app.jpg)
 
 ## Run it
 
@@ -44,12 +44,19 @@ whether you got it right. Nothing moves on until you tap. Dotted words show what
 and the words are in `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
 look comes from `docs/learning` and `docs/clay`.
 
+The street is the way through the app: a check is a conversation you've finished, gold is the next one, and
+Biscuit waits beside it. Only a fare you agreed on or a coffee you paid for counts as finished, and it's saved
+in the browser. The coffee stall is always open, so you can practise there first. The fruit stall and the bus
+stop have no conversation yet, so they say "Coming soon". The screen is `components/Explore.tsx`, and its
+design is in `docs/explore`.
+
 In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
 
 The pictures are in `public/art/clay`, and `docs/clay` has the design they follow, including where everything
-stands on the street.
+stands on the street. The blue-hour street in `public/art/explore` is the one from `docs/explore` with its shine and
+road reflections toned down.
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.

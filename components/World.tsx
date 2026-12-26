@@ -11,10 +11,6 @@ const { stage, drive, publicRoot } = layout;
 
 /** Each picture's real size, and where it touches the ground, as a share of the picture. */
 const SPRITES = {
-  meet: {
-    size: [721, 649],
-    shadows: [{ x: 41, y: 86, width: 74 }, { x: 63, y: 92, width: 20 }, { x: 87, y: 98, width: 24 }],
-  },
   ride: { size: [445, 564], shadows: [{ x: 42, y: 98, width: 92 }] },
   depart: { size: [539, 783], shadows: [{ x: 50, y: 98, width: 104 }] },
   waiting: { size: [455, 761], shadows: [{ x: 19, y: 98, width: 44 }, { x: 68, y: 98, width: 66 }] },
