@@ -1,6 +1,7 @@
 # How Swalpa works
 
-Notes for anyone changing the code. The [README](../README.md) has the short version.
+Notes for anyone changing the code. The [README](../README.md) has the short version. If you're only changing how it
+looks, start with [ui.md](ui.md).
 
 ## How a turn works
 
@@ -12,6 +13,7 @@ Notes for anyone changing the code. The [README](../README.md) has the short ver
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
    A ride has eight replies, and only Kannada he understands uses one up. English, silence, a failed request or
    something he can't make out are free and aren't scored. He keeps waiting for an answer to the same question.
+   If the first model sends back something broken, a second one is asked, so a reply isn't lost over it.
 4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
    so that every word can be explained when you tap it.
 
@@ -24,16 +26,29 @@ he answers right away.
 Each question is its own round, on one screen. He speaks, and your answer is right under his line, with what each
 word means below it. Nobody says it for you unless you tap "Hear it". You tap to speak and tap to finish, and what he says
 back starts the next round, with one short line on how it went. If the browser won't play his voice by itself, his
-line is still there to read, with a button to hear it. `lib/useLesson.ts` runs the rounds and
-`components/Conversation.tsx` draws them. Dotted words show what they mean when you tap them, and the words are in
+line is still there to read, with a button to hear it. Dotted words show what they mean when you tap them, and the words are in
 `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
 look comes from `docs/learning` and `docs/clay`.
+
+## Where things are
+
+- **Rules**: `lib/ride.ts` and `lib/stall.ts` say what each answer does, on top of `lib/negotiate.ts` and
+  `lib/coffee.ts`. They are plain functions that never touch the browser, so the tests play whole conversations.
+- **Running them**: `lib/useTalk.ts` runs either conversation: the voices, the microphone, the help, the reactions and
+  what gets noted. `lib/useRide.ts` and `lib/useCoffee.ts` give it the rules. `lib/useApp.ts` puts them together with
+  the street, the menu, My Kannada and the settings.
+- **Drawing them**: `app/page.tsx` and `components`. They get everything as props and decide nothing.
+  `lib/architecture.test.ts` fails if a component starts using the game's logic, or the logic a component.
+
+## The street
 
 The street is the way through the app: a check is a conversation you've finished, gold is the next one, and
 Biscuit waits beside it. Only a fare you agreed on or a coffee you paid for counts as finished, and it's saved
 in the browser. The coffee stall is always open, so you can practise there first. The fruit stall and the bus
 stop have no conversation yet, so they say "Coming soon". The screen is `components/Explore.tsx`, and its
 design is in `docs/explore`.
+
+## Feedback
 
 Manju shows how he took what you said before he answers: he nods when it worked, shakes his head when it didn't, and
 tilts it when he couldn't make you out. He laughs when you beat him to a better price or make a silly offer, never at
@@ -42,6 +57,15 @@ next to him and counts down when you win a round (`components/FareTag.tsx`), so 
 With reduced motion, only his face and the number change.
 
 The coffee seller nods, shakes his head and tilts it for the same reasons. He has one face, so it doesn't change.
+
+Under his picture is one short line about your last answer:
+
+- **It worked**: how the sentence is built, such as "Say the thing first, then haaki", the first two times you use it
+  there. After that only his reaction. The lines are `patterns` in `content/meanings`, and `lib/patterns.ts` picks one.
+  It never quotes a word that the next round asks for.
+- **He understood, but there's a better way**: the better line, and the one thing to change if there is only one.
+  `lib/mistakes.ts` finds it by comparing the two sentences, so it can't make up a rule.
+- **It didn't work**: why, and what was heard, so you can tell a mistake from a mishearing.
 
 In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
@@ -96,6 +120,10 @@ The notebook lists every word a learner has met, today or ever, with a level:
 - **Practised**: they said it and were understood, with that word on screen at some point in the round.
 - **Recalled**: they said it and were understood, without seeing it first.
 
+A reply he understood counts for the words in it even if it didn't bring the price down. The level never goes down.
+If you've recalled a word but then needed help with it twice in a row, it says "Practise again" next to the level. The
+top of the page counts what you can say from memory and what to practise.
+
 Only words Sarvam really heard count. Asking for less sugar with "kammi" finishes the round, but says nothing
 about "kadime". `lib/progress.ts` has the rules, and `lib/learning.ts` saves small events in the browser under
 `swalpa:learning:v1`: word id, place, round, date and whether there was help. Recordings and transcripts are
@@ -115,6 +143,17 @@ More help is always one tap away and never costs a reply, and a wrong answer bri
 Needing help once doesn't change where a recalled word starts, but twice in a row brings its hint back. The
 level in My Kannada never goes down. The sugar line can start at step 3 the first time, because most of it
 was already said to Manju.
+
+## When something goes wrong
+
+- **A bad connection**: a recording that doesn't get through is sent once more by itself. After 30 seconds it gives up,
+  says so, and you can tap again. None of this uses up a reply (`lib/send.ts`).
+- **A call, or another app, while you talk**: the recording is thrown away, because half a sentence would only be
+  misheard (`lib/recorder.ts`).
+- **Storage is blocked**, as in some private windows: everything works, and is forgotten when you leave.
+- **A script doesn't load**, which can happen right after a new version goes live: the page loads itself again, twice at
+  most, and never once the buttons work (`lib/reload.ts`).
+- **The screen breaks**: `app/error.tsx` offers to try again. Progress is saved as you go.
 
 ## Limits
 
