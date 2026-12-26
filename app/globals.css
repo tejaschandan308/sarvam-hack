@@ -78,18 +78,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .stage.talk, .stage.coffee { overflow: hidden auto; }
 .backdrop { position: absolute; inset: 0; overflow: hidden; }
 
-/* The street covers the play area at one scale, and everything on it is placed in shares of it. */
+/* The street from closer up, after a ride. The auto stand is off to the left, and the stall is above the card. */
 .world {
+  --wide: 162cqw;
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100cqw, 100cqh * 941 / 1672);
-  aspect-ratio: 941 / 1672;
-  transform: translate(-50%, -50%);
+  top: min(0px, 100cqh - 15.5rem - var(--wide) * 1.24);
+  left: calc(var(--wide) * -0.36);
+  width: var(--wide);
+  aspect-ratio: 887 / 1774;
 }
-.world img { display: block; width: 100%; height: auto; }
+.world .street { display: block; width: 100%; height: 100%; }
 .sprite { position: absolute; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
-.sprite img { position: relative; }
+/* Made in daylight, so they're dimmed to sit in the evening. */
+.sprite img { position: relative; display: block; width: 100%; height: auto; filter: brightness(0.86) saturate(0.94); }
 .shadow {
   position: absolute;
   aspect-ratio: 4.5;
@@ -189,9 +190,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .dusk { position: absolute; z-index: 1; inset: 80% 0 0; background: linear-gradient(transparent, #061026b5 60%, #061026fa); pointer-events: none; }
 .paws { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff9df; opacity: 0.5; }
 .paws.walked { fill: #ffce53; opacity: 1; }
-.biscuit { position: absolute; width: 16%; translate: -50% -92%; filter: drop-shadow(1px 4px 3px #120908aa); }
+.biscuit { position: absolute; width: 16%; height: auto; translate: -50% -92%; filter: drop-shadow(1px 4px 3px #120908aa); }
 
-body:has(.stage.home, .stage.pushing-in) { background: #0c1527; }
+body:has(.stage.home, .stage.pushing-in, .stage.ending) { background: #0c1527; }
 
 /* A sign stands over its place, from the near edge of the street inwards, so a long name still fits. */
 .sign {

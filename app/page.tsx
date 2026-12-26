@@ -13,9 +13,8 @@ import { CHECK, Icon } from "../components/Play.tsx";
 import { Chat, Review } from "../components/Review.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import type { Tab } from "../components/Tabs.tsx";
-import { art, DrivingAuto, Sprite, World } from "../components/World.tsx";
+import { art, Biscuit, DrivingAuto, World } from "../components/World.tsx";
 import { LanguageContext, ScriptContext, useText } from "../components/useExplain.ts";
-import layout from "../docs/clay/layout.json";
 import { ORDERS } from "../lib/coffee.ts";
 import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
 import { finish, say, useProgress, visit } from "../lib/learning.ts";
@@ -92,7 +91,7 @@ export default function Page() {
   useEffect(() => {
     // Have his first line and his faces ready, so they show the moment you walk up.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
-    for (const name of [...POSES, "ride", "depart", "waiting", "coffee", "street"]) new Image().src = art(name);
+    for (const name of [...POSES, "ride", "depart", "coffee"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
     const savedLanguage = localStorage.getItem(LANGUAGE);
     if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
@@ -430,7 +429,7 @@ function Ending({ game, exit, onAgain, onCoffee, onReview, onWords }: {
   return (
     <>
       <World>
-        {fare === null && <Sprite name="waiting" spot={layout.waiting} />}
+        {fare === null && <Biscuit />}
         <DrivingAuto
           name={fare === null ? "depart" : "ride"}
           leaves={fare === null}

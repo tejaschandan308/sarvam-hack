@@ -54,9 +54,9 @@ In Review, each reply has one of three marks: correct, understood but there's a 
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
 
-The pictures are in `public/art/clay`, and `docs/clay` has the design they follow, including where everything
-stands on the street. The blue-hour street in `public/art/explore` is the one from `docs/explore` with its shine and
-road reflections toned down.
+The people and autos are in `public/art/clay`, from the design in `docs/clay`. The street in
+`public/art/explore` is the one from `docs/explore` with its shine and road reflections toned down. Explore
+shows all of it, and the drive after a ride shows the same street from closer up (`components/World.tsx`).
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
