@@ -98,7 +98,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   return (
     <Conversation
       {...WHO.coffee}
-      portrait={<img src={art("coffee")} alt="" className="shown stall" />}
+      portrait={<img src={art("coffee")} alt="" className="stall" />}
       lesson={lesson}
       voice={voice}
       done={done}

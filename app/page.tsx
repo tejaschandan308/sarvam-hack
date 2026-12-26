@@ -6,6 +6,8 @@ import { Coffee } from "../components/Coffee.tsx";
 import { Conversation, YourTurn } from "../components/Conversation.tsx";
 import { Explore } from "../components/Explore.tsx";
 import { Languages, Menu, Original, type MenuView } from "../components/Menu.tsx";
+import { FareTag } from "../components/FareTag.tsx";
+import { Manju, MANJU } from "../components/Manju.tsx";
 import { WHO, type Message } from "../components/Message.tsx";
 import { Notebook } from "../components/Notebook.tsx";
 import { PhraseList } from "../components/PhraseList.tsx";
@@ -25,6 +27,7 @@ import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Phrase, type Scene } from "../lib/scene.ts";
 import { isScript, type Script } from "../lib/scripts.ts";
+import { reactionTo, WAITING, type Face } from "../lib/reactions.ts";
 import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Result } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
@@ -39,8 +42,8 @@ const PUSH_IN_MS = 450;
 
 type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "words";
 type View = "menu" | MenuView | "review";
-const POSES = ["listen", "quote", "laugh"] as const;
-type Pose = (typeof POSES)[number];
+/** Long enough to see how he took it, before he answers. */
+const REACT_MS = 700;
 
 const TITLES: Record<View, TextId> = {
   menu: "menu",
@@ -60,7 +63,8 @@ export default function Page() {
   const [game, setGame] = useState<GameState>(NEW_GAME);
   const [exit, setExit] = useState<Exit | null>(null);
   const [messages, setMessages] = useState<Message[]>(OPENING);
-  const [pose, setPose] = useState<Pose>("listen");
+  const [reaction, setReaction] = useState(WAITING);
+  const [face, setFace] = useState<Face>("listen");
   /** Picked from the menu. It only changes the line to say. */
   const [chosen, setChosen] = useState<Phrase | null>(null);
   const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
@@ -85,7 +89,7 @@ export default function Page() {
   useEffect(() => {
     // Have his first line and his faces ready, so they show the moment you walk up.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
-    for (const name of [...POSES, "ride", "depart", "coffee"]) new Image().src = art(name);
+    for (const name of [...MANJU, "ride", "depart", "coffee"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
     const savedLanguage = localStorage.getItem(LANGUAGE);
     if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
@@ -160,7 +164,8 @@ export default function Page() {
     setChosen(null);
     resetHelp();
     setCoffeeLine(null);
-    setPose("listen");
+    setReaction(WAITING);
+    setFace("listen");
     setScreen(to);
   }
 
@@ -210,8 +215,9 @@ export default function Page() {
       },
       ...(driver ? [{ from: "them", scene: "auto", line: driver, fare: state.fare } as const] : []),
     ]);
-    // He laughs at a low offer, never at a mistake.
-    setPose(move === "lowball" ? "laugh" : !driver || move === "ask_destination" ? "listen" : "quote");
+    const taken = reactionTo(move, isRight, feedback.kind !== "better");
+    setReaction(taken);
+    setFace(taken.first);
     setGame(state);
     setExit(result.exit);
     if (isRight) setChosen(null);
@@ -220,17 +226,19 @@ export default function Page() {
     const how: Result = {
       kind: !driver ? "unheard" : !isRight ? "wrong" : feedback.kind === "better" ? "better" : "correct",
       text: isRight ? gained(game, state) : title,
-      tag: isRight && game.fare !== null && state.status === "playing" ? `₹${game.fare} → ₹${state.fare}` : undefined,
+      isInPicture: isRight && game.fare !== null,
       said: isRight ? undefined : heard,
       line: feedback.kind === "better" && isRight ? feedback.line : undefined,
     };
     if (!driver) return lesson.again(how);
-    void lesson.begin({ line: driver, isLast: isOver }, how);
+    void lesson.begin({ line: driver, isLast: isOver }, how, REACT_MS);
   }
 
   const playback = { speaking: voice.now?.text ?? null, play };
-  // His face goes with what he just said, and he listens while you speak.
-  const face = mic.state === "idle" ? pose : "listen";
+  const isManjuTalking = voice.now?.voice === "driver" && voice.now.state === "playing";
+  useEffect(() => {
+    if (isManjuTalking || lesson.failed) setFace(reaction.then);
+  }, [isManjuTalking, lesson.failed]);
   const isLastChance = game.fare !== null && game.repliesLeft === 1;
   const status = isLastChance
     ? t("last-chance", { fare: `₹${game.fare}` })
@@ -261,9 +269,12 @@ export default function Page() {
       {screen === "talk" && (
         <Conversation
           {...WHO.auto}
-          portrait={POSES.map((name) => (
-            <img key={name} src={art(name)} alt="" className={name === face ? "shown" : ""} />
-          ))}
+          portrait={
+            <>
+              <Manju face={mic.state === "idle" ? face : "listen"} reaction={reaction} isListening={mic.state !== "idle"} isTalking={isManjuTalking} />
+              {game.fare !== null && <FareTag fare={game.fare} isAgreed={game.status === "deal"} />}
+            </>
+          }
           lesson={lesson}
           voice={voice}
           done={roundsDone(game)}

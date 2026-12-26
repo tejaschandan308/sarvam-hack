@@ -105,16 +105,17 @@ function Meaning({ meaning }: { meaning: Explained }) {
 
 /** One short line about your last answer. What they say back is right under it. */
 function HowItWent({ result, voice }: { result: Result; voice: VoicePlayer }) {
-  const { kind, tag, said, line } = result;
+  const { kind, isInPicture, said, line } = result;
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
   useSeen(line ? idsIn(line.roman) : []);
+  if (isInPicture && !line) return <p className="sr-only">{explain(result.text)}</p>;
   return (
     <div className={`how ${kind}`}>
       <Icon path={kind === "wrong" ? CROSS : kind === "unheard" ? AGAIN : CHECK} />
       <div>
-        <p>{tag ? <><span aria-hidden="true">{tag}</span><span className="sr-only">{explain(result.text)}</span></> : explain(result.text)}</p>
+        <p className={isInPicture ? "sr-only" : undefined}>{explain(result.text)}</p>
         {said && <p className="fine">{t("it-heard", { line: spell(said) })}</p>}
         {line && (
           <button onClick={() => void voice.say(line.kannada, "tutor")} aria-label={t("hear-line", { line: spell(line) })}>

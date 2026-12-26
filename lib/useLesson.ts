@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Meaning } from "./explain.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line } from "./scene.ts";
-import type { useVoice } from "./useVoice.ts";
+import { loadClip, type useVoice } from "./useVoice.ts";
 
 /** One question, with your answer right under it. */
 export type Round = {
@@ -18,8 +18,8 @@ export type Result = {
   /** unheard: English, or nothing they could make out. It may not be your mistake, so it doesn't look like one. */
   kind: "correct" | "better" | "wrong" | "unheard";
   text: Meaning;
-  /** A shorter way to show it that needs no translating. */
-  tag?: string;
+  /** The picture already shows it, so it's only read out to screen readers. */
+  isInPicture?: boolean;
   /** What it heard you say, when it didn't work. */
   said?: Pick<Line, "roman" | "kannada">;
   /** A better way to say it. */
@@ -64,10 +64,15 @@ export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onOver
     return mine === turn.current && now.current === null;
   }
 
-  /** They speak, and then nobody does until you tap something. */
-  async function begin(to: Round, how: Result | null = null) {
+  /** pauseMs: time to see how they took your answer. They speak, and then nobody does until you tap something. */
+  async function begin(to: Round, how: Result | null = null, pauseMs = 0) {
     setRound(to);
     setResult(how);
+    setFailed(false);
+    if (pauseMs > 0) {
+      loadClip(to.line.kannada, who).catch(() => {});
+      if (!(await afterPause(pauseMs))) return;
+    }
     if (!(await say(to.line))) return;
     if (to.isLast && onOver && (await afterPause(OVER_AFTER_MS))) onOver();
   }
