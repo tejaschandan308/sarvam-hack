@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { prefersStill } from "../lib/prefersStill.ts";
-import type { Gesture } from "../lib/reactions.ts";
+import type { Face, Gesture, Reaction } from "../lib/reactions.ts";
 import { art } from "./World.tsx";
 
 /** Each picture is the scene without the head, and then the head once for every face they have. */
 const FACES = { manju: ["listen", "quote", "laugh"], seller: ["smile"] };
+/** Until someone has a picture for a face, they keep their first one. */
+const faceOf = (who: Who, face: Face) => (FACES[who].includes(face) ? face : FACES[who][0]);
 type Who = keyof typeof FACES;
 export const picturesOf = (who: Who) => [who, ...FACES[who].map((face) => `${who}-${face}`)];
 
@@ -18,12 +20,12 @@ const GESTURES: Record<Gesture, { keys: Keyframe[]; ms: number }> = {
 };
 
 /** Who you're talking to. Their head is a layer of its own, so it can move. */
-export function Character({ who, face, reaction, isListening, isTalking }: {
+export function Character({ who, face, reaction, mic, isTalking }: {
   who: Who;
-  face: string;
+  face: Face;
   /** Each new one is played once. */
-  reaction: { gesture?: Gesture };
-  isListening: boolean;
+  reaction: Reaction;
+  mic: { state: string };
   isTalking: boolean;
 }) {
   const head = useRef<HTMLDivElement>(null);
@@ -39,9 +41,9 @@ export function Character({ who, face, reaction, isListening, isTalking }: {
     <div className={`character ${who}`}>
       <img src={art(who)} alt="" />
       <div className="head" ref={head}>
-        <div className={isListening ? "listening" : isTalking ? "talking" : undefined}>
+        <div className={mic.state !== "idle" ? "listening" : isTalking ? "talking" : undefined}>
           {FACES[who].map((name) => (
-            <img key={name} src={art(`${who}-${name}`)} alt="" hidden={name !== face} />
+            <img key={name} src={art(`${who}-${name}`)} alt="" hidden={name !== faceOf(who, face)} />
           ))}
         </div>
       </div>

@@ -28,6 +28,6 @@ export function reactionTo(move: Move, isRight: boolean, isClean: boolean): Reac
   return { first: "quote", then: "quote", gesture: "shake" };
 }
 
-/** The coffee seller. He has one face, so it's all in how he moves his head. */
+/** The coffee seller. He has one picture so far, so it's all in how he moves his head. */
 export const gestureFor = (outcome: Outcome): Gesture =>
   outcome === "right" ? "nod" : outcome === "unclear" || outcome === "english" ? "tilt" : "shake";

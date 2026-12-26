@@ -5,6 +5,7 @@ import coffee from "../content/coffee.json";
 import { hear } from "./learning.ts";
 import { createPlayer, type Now } from "./player.ts";
 import type { Voice } from "./sarvam.ts";
+import type { Playback } from "./talk.ts";
 
 /** Lines with saved audio. Learners copy the tutor, so theirs is the slow version. */
 const saved = new Map(coffee.map(({ id, text, voice }) => [text, `/audio/${id}${voice === "tutor" ? "-slow" : ""}.mp3`]));
@@ -29,6 +30,8 @@ export function loadClip(text: string, voice: Voice): Promise<string> {
 /** A moment of nothing. */
 const SILENCE = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA";
 
+export type VoicePlayer = ReturnType<typeof useVoice>;
+
 /** One shared player, so voices never overlap and phones keep it unlocked after the first tap. */
 export function useVoice() {
   const [now, setNow] = useState<Now<Voice> | null>(null);
@@ -52,5 +55,11 @@ export function useVoice() {
     return { ...player, unlock };
   });
   useEffect(() => stop, [stop]);
-  return { say, stop, unlock, now };
+  const speaking = now?.text ?? null;
+  const play: Playback["play"] = async ({ kannada }, voice) => {
+    if (speaking !== kannada) return say(kannada, voice);
+    stop();
+    return "stopped";
+  };
+  return { say, stop, unlock, now, speaking, play };
 }

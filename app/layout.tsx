@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Devanagari, Anek_Kannada, Anek_Malayalam, Anek_Tamil, Anek_Telugu, Fraunces } from "next/font/google";
 import type { ReactNode } from "react";
+import { RELOAD_IF_BROKEN } from "../lib/reload.ts";
 import "./globals.css";
 
 // Draws Kannada and Latin together. The width axis gives the fare its signboard look.
@@ -24,6 +25,9 @@ export const viewport: Viewport = { themeColor: "#fff1d9", width: "device-width"
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={fonts}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: RELOAD_IF_BROKEN }} />
+      </head>
       <body>{children}</body>
     </html>
   );

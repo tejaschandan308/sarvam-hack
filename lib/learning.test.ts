@@ -74,7 +74,7 @@ test("only the words they said count, however Sarvam spells them", () => {
 
 test("a guess at a misheard phrase is never called recalled", () => {
   visit("auto");
-  say("ಮೀಟರ್ ಹಾಕಿ. Meter haaki.", true);
+  say("ಮೀಟರ್ ಹಾಕಿ. Meter haaki.", { isGuess: true });
   assert.deepEqual(levels(), { haaki: "practised" });
 });
 
@@ -125,6 +125,14 @@ test("a ride or an order finished before this was saved still counts, and half o
   assert.deepEqual(finishedBefore(progress(), orders), ["auto", "coffee"]);
 });
 
+test("half a visit is never taken for a finished one", () => {
+  visit("coffee");
+  say("Ondu coffee kodi.");
+  say("Sakkare swalpa kadime haaki.");
+  say("Swalpa.", { isDone: false });
+  assert.deepEqual(finishedScenes(), []);
+});
+
 test("finishing is saved once, and carries on when the browser won't save", () => {
   store.set("swalpa:finished:v1", "[]");
   finish("coffee");
@@ -133,4 +141,13 @@ test("finishing is saved once, and carries on when the browser won't save", () =
   isBlocked = true;
   finish("auto");
   assert.deepEqual(finishedScenes(), ["coffee", "auto"]);
+});
+
+test("a reply that got nowhere is noted, and what was on screen still counts afterwards", () => {
+  visit("coffee");
+  see(["sakkare", "swalpa"]);
+  say("Sakkare beda.", { isDone: false });
+  assert.deepEqual(levels(), { sakkare: "practised", beda: "recalled" });
+  say("Sakkare swalpa kadime haaki.");
+  assert.equal(levels().swalpa, "practised");
 });

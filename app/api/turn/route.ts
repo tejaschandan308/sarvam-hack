@@ -1,36 +1,10 @@
 import { isLanguage } from "../../../lib/explain.ts";
-import { driverLine, guide, isFree, negotiate, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
+import { driverLine, guide, isFree, negotiate, whyHeLeft, type GameState } from "../../../lib/negotiate.ts";
 import { spend } from "../../../lib/limits.ts";
+import type { Feedback, TurnResult } from "../../../lib/results.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
 import { check, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
-import { INTENTS, isFare, MAX_REPLIES, PHRASES, type Line } from "../../../lib/scene.ts";
-
-/**
- * correct: good Kannada. better: he understood, but there is a better way to say it.
- * retry: not Kannada, or nothing that helps the bargaining. unchecked: the check failed.
- */
-export type Feedback =
-  | { kind: "correct" }
-  | { kind: "unchecked" }
-  | { kind: "better" | "retry"; line: Line };
-
-export type TurnResult =
-  | { heard: null }
-  | {
-      heard: Line;
-      /** Word for word in Kannada script, even the English. Empty if there is nothing better than heard. */
-      spoken: string;
-      /** Speech recognition got it wrong, so heard is the phrase we think they said. */
-      isGuess: boolean;
-      inKannada: boolean;
-      feedback: Feedback;
-      /** Null if he's still waiting for an answer to his last line. */
-      driver: Line | null;
-      state: GameState;
-      /** What he did, so the screen can show the right face. */
-      move: Move;
-      exit: Exit | null;
-    };
+import { INTENTS, isFare, MAX_REPLIES, PHRASES } from "../../../lib/scene.ts";
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);

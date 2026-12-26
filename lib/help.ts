@@ -34,6 +34,10 @@ function helpWith(word: string, events: Event[]): Help {
   return help;
 }
 
+/** They've recalled it before, but have needed help with it since. It keeps its level, and is worth going over. */
+export const slipped = (word: string, events: Event[]): boolean =>
+  helpWith(word, events) > 0 && events.some((event) => event.word === word && event.kind === "said" && event.help === "none");
+
 /** A line is only as familiar as its least familiar hint word. With none to go by, they try alone. */
 export const helpFor = (events: Event[], hint: string[]): Help =>
   Math.max(0, ...hint.map((word) => helpWith(word, events))) as Help;

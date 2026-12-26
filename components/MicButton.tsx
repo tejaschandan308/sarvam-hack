@@ -1,19 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Meaning } from "../lib/explain.ts";
 import type { Recording } from "../lib/recorder.ts";
+import type { Mic } from "../lib/useMic.ts";
 import { Action } from "./Action.tsx";
 import { useText } from "./useExplain.ts";
-
-export type MicState = "idle" | "starting" | "recording" | "thinking";
-export type Mic = {
-  state: MicState;
-  recording: Recording | null;
-  press: () => void;
-  notice: Meaning | null;
-  setNotice: (notice: Meaning | null) => void;
-};
 
 const MIC = "M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3";
 

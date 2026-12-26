@@ -1,17 +1,17 @@
 import { useContext } from "react";
+import type { Choice } from "../lib/negotiate.ts";
 import type { Line } from "../lib/scene.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LANGUAGES, type Language } from "../lib/explain.ts";
 import { SCRIPTS, scriptsFor, spelled, type Script } from "../lib/scripts.ts";
-import { useSeen } from "../lib/learning.ts";
-import { idsIn, word } from "../lib/words.ts";
-import { CHECK, Icon, Play, type Playback } from "./Play.tsx";
+import type { Playback } from "../lib/talk.ts";
+import type { View } from "../lib/useApp.ts";
+import { word } from "../lib/words.ts";
+import { CHECK, Icon, Play } from "./Play.tsx";
 import { LanguageContext, ScriptContext, useExplain, useText } from "./useExplain.ts";
 
-export type MenuView = "choices" | "original" | "phrases" | "chat" | "help" | "language";
-
 /** Everything you might want, kept off the screen until you ask. None of it uses up a reply. */
-export function Menu({ views, onOpen }: { views: [MenuView, string][]; onOpen: (view: MenuView) => void }) {
+export function Menu({ views, onOpen }: { views: [View, string][]; onOpen: (view: View) => void }) {
   const { name } = LANGUAGES[useContext(LanguageContext)];
   return (
     <ul className="menu">
@@ -22,6 +22,20 @@ export function Menu({ views, onOpen }: { views: [MenuView, string][]; onOpen: (
           </button>
         </li>
       ))}
+    </ul>
+  );
+}
+
+/** Other things to say to him, by what they do. Looking is free. */
+export function Choices({ choices, onChoose }: { choices: Choice[]; onChoose: (choice: Choice) => void }) {
+  const explain = useExplain();
+  const t = useText();
+  return (
+    <ul className="menu">
+      {choices.map((choice) => (
+        <li key={choice.phrase.intent}><button onClick={() => onChoose(choice)}>{explain(choice.label)}</button></li>
+      ))}
+      <li className="fine">{t("looking-is-free")}</li>
     </ul>
   );
 }
@@ -75,7 +89,6 @@ export function Original({ title, line, voice, ...playback }: { title: string; l
   const script = useContext(ScriptContext);
   // Reading Kannada script already, so English letters are the ones that help.
   const letters = script === "kannada" ? "latin" : script;
-  useSeen(idsIn(line.roman));
   return (
     <section className="original">
       <div>

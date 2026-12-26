@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import type { Language } from "./explain.ts";
+import { progress } from "./learning.ts";
+import { choices, LESSON, roundsDone } from "./negotiate.ts";
+import type { Message, TurnResult } from "./results.ts";
+import { answerRide, NEW_RIDE, rideTask } from "./ride.ts";
+import { OPENING_LINE, type Phrase } from "./scene.ts";
+import { useTalk } from "./useTalk.ts";
+import type { VoicePlayer } from "./useVoice.ts";
+
+/** The ride with Manju. */
+export function useRide({ voice, language, onMessages, onOver }: {
+  voice: VoicePlayer;
+  /** For the meaning of whatever they say. */
+  language: Language;
+  onMessages: (messages: Message[]) => void;
+  onOver: () => void;
+}) {
+  const [ride, setRide] = useState(NEW_RIDE);
+  const { game } = ride;
+  const { talk, begin, end } = useTalk<TurnResult & { heard: object }>({
+    scene: "auto",
+    voice,
+    url: "/api/turn",
+    fields: { state: JSON.stringify(game), language },
+    task: rideTask(ride),
+    done: roundsDone(game),
+    total: LESSON.length,
+    onAnswer(result) {
+      const { ride: next, ...answer } = answerRide(ride, result, progress());
+      setRide(next);
+      return answer;
+    },
+    onMessages,
+    onOver,
+  });
+
+  return {
+    talk,
+    ride,
+    /** Other things to say, once he has named a price. */
+    choices: talk.round?.isLast ? [] : choices(game),
+    choose: (chosen: Phrase) => setRide({ ...ride, chosen }),
+    begin: () => begin({ line: OPENING_LINE }),
+    /** Keeps how it went, for the ending and the review. */
+    end,
+    reset: () => setRide(NEW_RIDE),
+  };
+}

@@ -1,37 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Meaning } from "./explain.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line } from "./scene.ts";
-import { loadClip, type useVoice } from "./useVoice.ts";
-
-/** One question, with your answer right under it. */
-export type Round = {
-  line: Line;
-  /** They're only saying goodbye, so there's nothing to answer. */
-  isLast?: boolean;
-};
-
-/** How your last answer went. It sits above what they say back, so nothing stops the conversation. */
-export type Result = {
-  /** unheard: English, or nothing they could make out. It may not be your mistake, so it doesn't look like one. */
-  kind: "correct" | "better" | "wrong" | "unheard";
-  text: Meaning;
-  /** The picture already shows it, so it's only read out to screen readers. */
-  isInPicture?: boolean;
-  /** What it heard you say, when it didn't work. */
-  said?: Pick<Line, "roman" | "kannada">;
-  /** A better way to say it. */
-  line?: Line;
-};
+import type { Result, Round } from "./talk.ts";
+import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
 /** Long enough to take in his last line before the scene changes. */
 const OVER_AFTER_MS = 1_200;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Takes you through a conversation. They speak, you answer, and their reply is the next round. */
-export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onOver?: () => void) {
+export function useLesson(voice: VoicePlayer, who: Voice, onOver?: () => void) {
   const [round, setRound] = useState<Round | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
@@ -77,5 +57,12 @@ export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onOver
     if (to.isLast && onOver && (await afterPause(OVER_AFTER_MS))) onOver();
   }
 
-  return { round, result, failed, begin, hush, again: setResult, hear: () => void say(round!.line) };
+  function end() {
+    hush();
+    setRound(null);
+    setResult(null);
+    setFailed(false);
+  }
+
+  return { round, result, failed, begin, end, hush, again: setResult, hear: () => void (round && say(round.line)) };
 }

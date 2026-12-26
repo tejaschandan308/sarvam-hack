@@ -9,7 +9,10 @@ const MAX_WAIT_MS = 1_500;
 
 export type Recording = {
   stop: () => void;
+  /** Null if there's nothing worth sending. */
   done: Promise<Blob | null>;
+  /** Something other than you ended it, such as a phone call or another app. */
+  wasCut: () => boolean;
   /** How loud the mic is right now, from 0 to 1. */
   level: () => number;
   /** How long the mic took to come on. */
@@ -23,6 +26,16 @@ export async function record(): Promise<Recording> {
   }
   const askedAt = performance.now();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  try {
+    return await recordFrom(stream, askedAt);
+  } catch (error) {
+    // Otherwise the phone goes on showing that it's listening.
+    stream.getTracks().forEach((track) => track.stop());
+    throw error;
+  }
+}
+
+async function recordFrom(stream: MediaStream, askedAt: number): Promise<Recording> {
   const type = ["audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
   const meter = listenIn(stream);
@@ -32,15 +45,27 @@ export async function record(): Promise<Recording> {
     if (recorder.state !== "inactive") recorder.stop();
   };
 
+  // Half a sentence would only be misheard, so it's thrown away.
+  let isCut = false;
+  const cut = () => {
+    isCut = true;
+    stop();
+  };
+  const onHidden = () => document.hidden && cut();
+  document.addEventListener("visibilitychange", onHidden);
+  for (const track of stream.getTracks()) track.onended = cut;
+  recorder.onerror = cut;
+
   let timer: ReturnType<typeof setTimeout> | undefined;
   const done = new Promise<Blob | null>((resolve) => {
     recorder.ondataavailable = (event) => chunks.push(event.data);
     recorder.onstop = () => {
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onHidden);
       stream.getTracks().forEach((track) => track.stop());
       meter.close();
       const tooShort = performance.now() - startedAt < MIN_MS;
-      resolve(tooShort ? null : new Blob(chunks, { type: recorder.mimeType }));
+      resolve(isCut || tooShort ? null : new Blob(chunks, { type: recorder.mimeType }));
     };
   });
 
@@ -50,7 +75,7 @@ export async function record(): Promise<Recording> {
   await meter.firstSound;
   startedAt = performance.now();
   timer = setTimeout(stop, MAX_MS);
-  return { stop, done, level: meter.level, readyMs: Math.round(startedAt - askedAt) };
+  return { stop, done, wasCut: () => isCut, level: meter.level, readyMs: Math.round(startedAt - askedAt) };
 }
 
 function listenIn(stream: MediaStream) {

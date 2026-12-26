@@ -8,7 +8,7 @@ import ta from "../content/meanings/ta.json" with { type: "json" };
 import te from "../content/meanings/te.json" with { type: "json" };
 import type { Script } from "./scripts.ts";
 
-type Kind = "words" | "lines" | "tasks" | "notes" | "screen";
+type Kind = "words" | "lines" | "tasks" | "notes" | "patterns" | "screen";
 type Meanings = Record<Kind, Record<string, string>>;
 
 /**

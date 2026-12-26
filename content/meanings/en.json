@@ -121,6 +121,16 @@
     "eshtu": "Ask it about a fare. The coffee seller asks it about sugar.",
     "haakli": "The ending asks “shall I?”. [Haaki] asks someone else to add it."
   },
+  "patterns": {
+    "destination": "Say the place first, then [hogbeku].",
+    "too_costly": "[Tumba] makes the next word stronger.",
+    "ask_reduce": "[Swalpa kadime] asks for a little less of anything.",
+    "meter": "Say the thing first, then [haaki].",
+    "offer": "Say the amount first, then [kodteeni].",
+    "coffee": "Say what you want first, then [kodi].",
+    "sugar": "[Swalpa kadime] works for sugar, fares and more.",
+    "pay": "[Eshtaaytu] works at any shop."
+  },
   "screen": {
     "app": "Swalpa: get around Bengaluru in Kannada",
     "koramangala": "Koramangala",
@@ -286,6 +296,13 @@
     "bad-recording": "Something was wrong with that recording. Try again.",
     "no-credits": "The Sarvam account is out of credits.",
     "too-busy": "Too many people are bargaining right now. Wait a few seconds and try again.",
-    "failed": "That didn't go through. Try saying it again."
+    "failed": "That didn't go through. Try saying it again.",
+    "fix-ending": "Only the ending changes: {word}",
+    "fix-word": "Only one word changes: {word}",
+    "fix-missing": "Just add {word}",
+    "fix-order": "Right words, in a different order.",
+    "from-memory": "{alone} from memory, {practise} to practise",
+    "about-revise": "You've said it from memory before. Go over it once more.",
+    "crashed": "Something went wrong. The words you've learned are safe."
   }
 }

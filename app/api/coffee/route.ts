@@ -1,15 +1,10 @@
-import { beatOf, isOrderId, outcomeOf, SETTING, type Outcome } from "../../../lib/coffee.ts";
+import { beatOf, isOrderId, outcomeOf, SETTING } from "../../../lib/coffee.ts";
 import { judge } from "../../../lib/judge.ts";
 import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
+import type { CoffeeResult } from "../../../lib/results.ts";
 import { isScript, SCRIPTS } from "../../../lib/scripts.ts";
 import { listen, wordForWord } from "../../../lib/sarvam.ts";
-
-/**
- * mistake: he understood, but there is a better way to say it.
- * spoken: the same reply in Kannada script, only for letters that are made from that.
- */
-export type CoffeeResult = { heard: null } | { heard: string; spoken: string; outcome: Outcome; mistake: boolean };
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);

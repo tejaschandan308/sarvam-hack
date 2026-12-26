@@ -1,18 +1,24 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./Play.tsx";
 import { useText } from "./useExplain.ts";
 
-export function Sheet({ title, sheet, onBack, onClose, children }: {
+export function Sheet({ title, isOpen, onBack, onClose, children }: {
   title: string;
-  sheet: RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
   /** Set when this opened from the menu. */
-  onBack?: () => void;
+  onBack?: (() => void) | null;
+  /** However it was closed. Phones can do it with a swipe. */
   onClose: () => void;
   children: ReactNode;
 }) {
   const t = useText();
+  const sheet = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (isOpen && !sheet.current!.open) sheet.current!.showModal();
+    if (!isOpen) sheet.current!.close();
+  }, [isOpen]);
   return (
     <dialog
       className="sheet"

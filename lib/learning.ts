@@ -55,13 +55,17 @@ export const finishedScenes = (): Scene[] =>
 
 /** They got what they came for. Leaving early, or a ride that drove off, never gets here. */
 export function finish(scene: Scene) {
-  finished = finishing(savedFinished() ?? finishedScenes(), scene);
+  keepFinished(finishing(savedFinished() ?? finishedScenes(), scene));
+  tellAll();
+}
+
+function keepFinished(scenes: Scene[]) {
+  finished = scenes;
   try {
     localStorage.setItem(FINISHED, JSON.stringify(finished));
   } catch {
     // As above.
   }
-  tellAll();
 }
 
 /** The round being played: where, which one, and every word that has been on screen in it. before is what they came with. */
@@ -72,6 +76,8 @@ let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen
  * Words in justRead were on screen right before, so they can't be recalled in this visit.
  */
 export function visit(scene: Scene | null, justRead: string[] = []) {
+  // Settle what counts as finished from before this was saved, so half of this visit can't be taken for it.
+  if (scene && savedFinished() === null) keepFinished(finishedScenes());
   turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), before: progress() };
 }
 
@@ -93,20 +99,23 @@ export function hear(line: string) {
   if (turn) save(idsIn(line).map((word) => note(word, { kind: "heard" as const })));
 }
 
-/** They answered and were understood, so this round is over. Only words they really said count. */
-export function say(transcript: string, isGuess = false) {
+/**
+ * They answered and were understood. Only words they really said count. isDone starts the next round, with
+ * nothing on screen yet. If it didn't get them anywhere, the round goes on, and what they've seen still counts.
+ */
+export function say(transcript: string, { isGuess = false, isDone = true } = {}) {
   if (!turn) return;
   const { seen } = turn;
   save(idsHeard(transcript).map((word) =>
     // A guess at what they said is good enough to go on, but not to call it remembered.
     note(word, { kind: "said" as const, help: isGuess || seen.has(word) ? "shown" as const : "none" as const }),
   ));
-  turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead) };
+  if (isDone) turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead) };
 }
 
-/** For anything that shows Kannada during a conversation. */
-export function useSeen(words: string[]) {
-  useEffect(() => see(words), [words.join()]);
+/** For the words on the screen during a conversation. again: something that changes when they should count anew. */
+export function useSeen(words: string[], again?: unknown) {
+  useEffect(() => see(words), [words.join(), again]);
 }
 
 function subscribe(listener: () => void) {

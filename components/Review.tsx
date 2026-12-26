@@ -1,7 +1,7 @@
-import { stars, type GameState } from "../lib/negotiate.ts";
-import { LOCAL_FARE, START_MONEY } from "../lib/scene.ts";
-import { MessageView, type Message } from "./Message.tsx";
-import type { Playback } from "./Play.tsx";
+import type { Message } from "../lib/results.ts";
+import type { Score } from "../lib/ride.ts";
+import type { Playback } from "../lib/talk.ts";
+import { MessageView } from "./Message.tsx";
 import { useText } from "./useExplain.ts";
 
 export function Chat({ messages, showEnglish, ...playback }: { messages: Message[]; showEnglish: boolean } & Playback) {
@@ -15,32 +15,25 @@ export function Chat({ messages, showEnglish, ...playback }: { messages: Message
 }
 
 /** How the ride went, with every correction. */
-export function Review({ game, messages, showEnglish, onAgain, ...playback }: {
-  game: GameState;
+export function Review({ score, messages, showEnglish, onAgain, ...playback }: {
+  /** Null if they haven't taken a ride. */
+  score: Score | null;
   messages: Message[];
   showEnglish: boolean;
   onAgain: () => void;
 } & Playback) {
   const t = useText();
-  const checked = messages.flatMap((m) =>
-    m.from === "you" && m.scene === "auto" && !m.isFree && m.feedback.kind !== "unchecked" ? [m.feedback.kind] : [],
-  );
-  const correct = checked.filter((kind) => kind === "correct").length;
-  const fare = game.status === "deal" ? game.fare : null;
-  const rating = fare === null ? 0 : stars(fare, correct, checked.length);
   return (
     <>
-      {messages.some(({ scene }) => scene === "auto") && <section className="score">
-        {fare !== null && (
-          <p className="stars" role="img" aria-label={t("stars", { count: rating })}>
-            {[1, 2, 3].map((n) => <span key={n} className={n <= rating ? "lit" : ""}>★</span>)}
+      {score && <section className="score">
+        {score.fare !== null && (
+          <p className="stars" role="img" aria-label={t("stars", { count: score.stars })}>
+            {[1, 2, 3].map((n) => <span key={n} className={n <= score.stars ? "lit" : ""}>★</span>)}
           </p>
         )}
-        <p>{t("sentences-correct", { count: correct, total: checked.length })}</p>
-        {fare !== null && <p>{t("paid-and-left", { fare: `₹${fare}`, left: `₹${START_MONEY - fare}` })}</p>}
-        {fare !== null && rating < 3 && (
-          <p className="fine">{t("three-stars", { fare: `₹${LOCAL_FARE + 20}` })}</p>
-        )}
+        <p>{t("sentences-correct", { count: score.correct, total: score.checked })}</p>
+        {score.fare !== null && <p>{t("paid-and-left", { fare: `₹${score.fare}`, left: `₹${score.moneyLeft}` })}</p>}
+        {score.fare !== null && score.stars < 3 && <p className="fine">{t("three-stars", { fare: `₹${score.target}` })}</p>}
         <button className="link" onClick={onAgain}>{t("ride-again")}</button>
       </section>}
       <Chat messages={messages} showEnglish={showEnglish} {...playback} />

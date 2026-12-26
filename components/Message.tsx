@@ -1,32 +1,12 @@
 import { useContext } from "react";
-import type { Feedback } from "../app/api/turn/route.ts";
-import type { Meaning, TextId } from "../lib/explain.ts";
+import type { Meaning } from "../lib/explain.ts";
+import { WHO, type Feedback, type Message } from "../lib/results.ts";
+import { fareText } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
-import { useSeen } from "../lib/learning.ts";
-import type { Voice } from "../lib/sarvam.ts";
-import { fareText, type Line, type Scene } from "../lib/scene.ts";
-import { idsIn } from "../lib/words.ts";
+import type { Playback } from "../lib/talk.ts";
 import { InScript, Kannada } from "./Kannada.tsx";
-import { CHECK, CROSS, Icon, Play, type Playback } from "./Play.tsx";
+import { CHECK, CROSS, Icon, Play } from "./Play.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
-
-export const WHO = {
-  auto: { place: "manju", speaker: "manju", voice: "driver" },
-  coffee: { place: "darshini", speaker: "coffee-seller", voice: "seller" },
-} satisfies Record<Scene, { place: TextId; speaker: TextId; voice: Voice }>;
-
-export type Message =
-  | { from: "them"; scene: Scene; line: Line; fare: number | null }
-  | {
-      from: "you";
-      scene: Scene;
-      line: Line;
-      feedback: Feedback;
-      /** Why it didn't work, if it didn't. */
-      reason?: Meaning;
-      /** It didn't use up a reply, so it isn't scored either. */
-      isFree?: boolean;
-    };
 
 export function MessageView({ message, showEnglish, ...playback }: {
   message: Message;
@@ -37,8 +17,6 @@ export function MessageView({ message, showEnglish, ...playback }: {
   const t = useText();
   const spell = useSpell();
   const script = useContext(ScriptContext);
-  const corrected = message.from === "you" && "line" in message.feedback ? message.feedback.line.roman : "";
-  useSeen(idsIn(`${line.roman} ${corrected}`));
   if (message.from === "them") {
     const fare = message.fare === null ? null : fareText(message.fare);
     const { speaker, voice } = WHO[message.scene];

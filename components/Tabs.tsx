@@ -1,8 +1,7 @@
 import type { TextId } from "../lib/explain.ts";
+import type { Tab } from "../lib/useApp.ts";
 import { Icon } from "./Play.tsx";
 import { useText } from "./useExplain.ts";
-
-export type Tab = "explore" | "words";
 
 const TABS: [Tab, TextId, icon: string][] = [
   ["explore", "explore", "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0z"],

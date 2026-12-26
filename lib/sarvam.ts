@@ -20,11 +20,14 @@ export type Voice = keyof typeof VOICES;
 export const isVoice = (value: unknown): value is Voice =>
   typeof value === "string" && Object.hasOwn(VOICES, value);
 
+/** A turn makes two calls in a row, and the browser waits 30 seconds for both. */
+const SLOWEST_S = 12;
+
 let cached: SarvamAIClient | undefined;
 function client() {
   const apiSubscriptionKey = process.env.SARVAM_API_KEY;
   if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is not set");
-  return (cached ??= new SarvamAIClient({ apiSubscriptionKey, timeoutInSeconds: 20, maxRetries: 1 }));
+  return (cached ??= new SarvamAIClient({ apiSubscriptionKey, timeoutInSeconds: SLOWEST_S, maxRetries: 1 }));
 }
 
 /** What they said, in English letters. */
@@ -150,7 +153,7 @@ export async function translate(lines: string[], to: string, from = "en-IN"): Pr
     // Manju and the coffee seller are men. Without this, they sometimes talk as women.
     speaker_gender: "Male",
     target_language_code: to as "hi-IN",
-  });
+  }, { timeoutInSeconds: 30 });
   const translated = translated_text.split("\n").map((line) => line.trim()).filter(Boolean);
   return translated.length === lines.length ? translated : null;
 }
@@ -191,6 +194,19 @@ export async function askForJson(
   return JSON.parse(response.choices[0].message.content ?? "");
 }
 
+/** Asks the usual model, and the bigger one only if the answer is broken. A reply shouldn't be lost over that. */
+async function askEither(...question: DropFirst<Parameters<typeof askForJson>>): Promise<Record<string, unknown>> {
+  try {
+    return await askForJson(CHAT_MODEL, ...question);
+  } catch (error) {
+    // Anything else, such as no credits, would fail again.
+    if (!(error instanceof SyntaxError)) throw error;
+    console.error(`${CHAT_MODEL} gave an unusable answer`);
+    return askForJson("sarvam-105b", ...question);
+  }
+}
+type DropFirst<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
+
 const UNDERSTAND = `A learner is bargaining in Kannada with an auto driver in Bengaluru, for a ride to Koramangala. You read a speech transcript of what the learner said and label it. The learner makes mistakes, so go by what they were trying to say.
 
 Pick one intent:
@@ -216,8 +232,7 @@ export async function understand(
 ): Promise<{ heard: Heard; line: Line }> {
   const inKannada = isKannada(transcript);
   const price = fare === null ? "He has not named a price yet." : `His current price: ${fare} rupees.`;
-  const reply = await askForJson(
-    CHAT_MODEL,
+  const reply = await askEither(
     UNDERSTAND.replace("{language}", LANGUAGES[language].english),
     `${price}\nTranscript: ${transcript}`,
     {

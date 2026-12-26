@@ -20,7 +20,7 @@ test("every line and word has an English meaning, and none is left over", () => 
 
 test("other languages use the same ids, and keep every blank and no sample price", () => {
   for (const { name, meanings } of Object.values(LANGUAGES)) {
-    for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
+    for (const kind of ["words", "lines", "tasks", "notes", "patterns", "screen"] as const) {
       for (const [id, text] of Object.entries(meanings[kind])) {
         assert.ok(Object.hasOwn(en.meanings[kind], id), `${name} ${id}`);
         assert.deepEqual(problems(en.meanings[kind][id], text), [], `${name} ${id}`);
@@ -34,7 +34,7 @@ const LETTERS = { en: /[a-z0-9]/i, hi: /\p{Script=Devanagari}/u, ta: /\p{Script=
 test("every language explains everything, in its own letters", () => {
   for (const [language, letters] of Object.entries(LETTERS)) {
     const { meanings } = LANGUAGES[language as keyof typeof LETTERS];
-    for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
+    for (const kind of ["words", "lines", "tasks", "notes", "patterns", "screen"] as const) {
       for (const id of Object.keys(en.meanings[kind])) {
         const text = meanings[kind][id] ?? "";
         assert.match(text, letters, `${language} ${kind} ${id}`);

@@ -3,15 +3,14 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Line } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
-import type { useVoice } from "../lib/useVoice.ts";
-import { useSeen } from "../lib/learning.ts";
-import { idsIn, wordsIn } from "../lib/words.ts";
+import type { Playback } from "../lib/talk.ts";
+import { wordsIn } from "../lib/words.ts";
 import { InScript } from "./Kannada.tsx";
 import { SPEAKER, Icon } from "./Play.tsx";
 import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 /** Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one. */
-export function Sentence({ line, voice, withMeanings = false }: { line: Line; voice: ReturnType<typeof useVoice>; withMeanings?: boolean }) {
+export function Sentence({ line, play, withMeanings = false }: { line: Line; play: Playback["play"]; withMeanings?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
@@ -25,7 +24,6 @@ export function Sentence({ line, voice, withMeanings = false }: { line: Line; vo
   const words = wordsIn(SCRIPTS[script].spell ? line.kannada : roman);
   const word = open === null ? null : words[open].word;
 
-  useSeen(idsIn(roman));
   useEffect(() => setOpen(null), [roman]);
 
   useEffect(() => {
@@ -74,7 +72,7 @@ export function Sentence({ line, voice, withMeanings = false }: { line: Line; vo
       ))}
       {word && (
         <span className="tip" ref={tip} role="status" lang={language}>
-          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={t("hear-line", { line: spell(word) })}>
+          <button onClick={() => void play(word, "tutor")} aria-label={t("hear-line", { line: spell(word) })}>
             <Icon path={SPEAKER} />
           </button>
           <span><b>{explain(word.meaning)}</b><InScript>{word.kannada}</InScript></span>

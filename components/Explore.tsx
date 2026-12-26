@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useFinished } from "../lib/learning.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
-import { nextScene, SCENES } from "../lib/progress.ts";
 import type { Scene } from "../lib/scene.ts";
+import type { Tab } from "../lib/useApp.ts";
 import { ARROW } from "./Action.tsx";
 import { CHECK, Icon } from "./Play.tsx";
-import { Tabs, type Tab } from "./Tabs.tsx";
+import { Tabs } from "./Tabs.tsx";
 import { useText } from "./useExplain.ts";
 
 /** Where things are on the street, in shares of the picture. The signs' heights are in globals.css. */
@@ -33,9 +32,14 @@ const spot = ([x, y]: readonly number[]) => ({ left: `${x}%`, top: `${y}%` });
 let wasAt: Scene | null = null;
 
 /** The street is the way through the app: a check is done, gold is next, and the rest is on its way. */
-export function Explore({ toward, onGo, onTab, language, onLanguage }: {
+export function Explore({ toward, finished, next, total, onGo, onTab, language, onLanguage }: {
   /** The door you're walking up to. */
   toward: Scene;
+  /** Conversations they've got to the end of, and the one to do now. */
+  finished: readonly Scene[];
+  next: Scene;
+  /** How many there are. */
+  total: number;
   onGo: (scene: Scene) => void;
   onTab: (tab: Tab) => void;
   /** The name of the one they read. */
@@ -43,9 +47,7 @@ export function Explore({ toward, onGo, onTab, language, onLanguage }: {
   onLanguage: () => void;
 }) {
   const t = useText();
-  const finished = useFinished();
-  const next = nextScene(finished);
-  const isAllDone = finished.length === SCENES.length;
+  const isAllDone = finished.length === total;
   const sign = useRef<HTMLButtonElement>(null);
   const biscuit = useRef<HTMLImageElement>(null);
   const [x, y] = STOPS[toward].door;
@@ -84,7 +86,7 @@ export function Explore({ toward, onGo, onTab, language, onLanguage }: {
             alt=""
             style={spot(STOPS[next].biscuit)}
           />
-          {SCENES.map((scene) => {
+          {(["auto", "coffee"] as const).map((scene) => {
             const isNext = scene === next;
             const isDone = finished.includes(scene);
             return (
@@ -112,7 +114,7 @@ export function Explore({ toward, onGo, onTab, language, onLanguage }: {
           ))}
         </div>
         <header className="chapter">
-          <p>{t("street-progress", { count: finished.length, total: SCENES.length })}</p>
+          <p>{t("street-progress", { count: finished.length, total })}</p>
           <h2>{t("koramangala")}</h2>
         </header>
       </div>
