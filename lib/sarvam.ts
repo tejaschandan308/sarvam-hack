@@ -53,27 +53,27 @@ export type Transcripts = { heard: string; verbatim: string };
  * in Kannada script too.
  */
 export async function transcribe(audio: Blob, contentType: string): Promise<Transcripts> {
-  const file = asFile(audio, contentType);
-  const run = async (mode: "codemix" | "verbatim") => {
-    const { transcript } = await client().speechToText.transcribe({
-      file,
-      model: "saaras:v4",
-      mode,
-      language_code: "kn-IN",
-      // No keyterms: with them, a silent recording comes back as "Koramangala".
-    });
-    // A muted mic comes back as this "hmm", which must not count as agreeing.
-    return transcript.replace(/^ಹ್ಞೂ[.]?$/, "").trim();
-  };
-  const [heard, verbatim] = await Promise.all([
-    run("codemix"),
-    // Only the grammar check needs this one, so losing it shouldn't cost them the turn.
-    run("verbatim").catch((error) => {
-      console.error("Verbatim transcript failed", error);
-      return "";
-    }),
-  ]);
+  const [heard, verbatim] = await Promise.all([run(audio, contentType, "codemix"), wordForWord(audio, contentType)]);
   return { heard, verbatim };
+}
+
+/** All of it in Kannada script, mistakes and English included. Empty if it fails, because a turn can do without it. */
+export const wordForWord = (audio: Blob, contentType: string): Promise<string> =>
+  run(audio, contentType, "verbatim").catch((error) => {
+    console.error("Verbatim transcript failed", error);
+    return "";
+  });
+
+async function run(audio: Blob, contentType: string, mode: "codemix" | "verbatim"): Promise<string> {
+  const { transcript } = await client().speechToText.transcribe({
+    file: asFile(audio, contentType),
+    model: "saaras:v4",
+    mode,
+    language_code: "kn-IN",
+    // No keyterms: with them, a silent recording comes back as "Koramangala".
+  });
+  // A muted mic comes back as this "hmm", which must not count as agreeing.
+  return transcript.replace(/^ಹ್ಞೂ[.]?$/, "").trim();
 }
 
 // Slower for phrases the learner is about to copy.

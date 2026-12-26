@@ -14,7 +14,7 @@ import { Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { Tabs, type Tab } from "./Tabs.tsx";
-import { useExplain, useText } from "./useExplain.ts";
+import { useExplain, useSpell, useText } from "./useExplain.ts";
 
 type VoicePlayer = ReturnType<typeof useVoice>;
 
@@ -42,6 +42,7 @@ export function Notebook({ voice, onTab, onGo }: {
   const sheet = useRef<HTMLDialogElement>(null);
   const explain = useExplain();
   const t = useText();
+  const spell = useSpell();
   // A word that's since been taken out of the lines is still saved, but there's nothing to show for it.
   const all = learned(useProgress()).filter(({ word }) => isWord(word));
   const today = all.filter(({ date }) => date === dayOf(Date.now()));
@@ -65,7 +66,7 @@ export function Notebook({ voice, onTab, onGo }: {
         {shown.length > 0 ? (
           <ul className="book-list">
             {shown.map((each) => {
-              const { roman, meaning } = wordOf(each.word);
+              const found = wordOf(each.word);
               return (
                 <li key={each.word}>
                   <button
@@ -74,7 +75,7 @@ export function Notebook({ voice, onTab, onGo }: {
                       sheet.current?.showModal();
                     }}
                   >
-                    <span><b>{capital(roman)}</b> <span className="english">{explain(meaning)}</span></span>
+                    <span><b>{capital(spell(found))}</b> <span className="english">{explain(found.meaning)}</span></span>
                     <span className={`level ${each.level}`}>{t(LEVEL[each.level].label)}</span>
                     <Icon path="M9.5 5.5 16 12l-6.5 6.5" />
                   </button>
@@ -91,7 +92,7 @@ export function Notebook({ voice, onTab, onGo }: {
         )}
       </div>
       <Tabs on="words" onOpen={onTab} />
-      <Sheet title={open ? capital(wordOf(open.word).roman) : ""} sheet={sheet} onClose={() => { voice.stop(); setOpen(null); }}>
+      <Sheet title={open ? capital(spell(wordOf(open.word))) : ""} sheet={sheet} onClose={() => { voice.stop(); setOpen(null); }}>
         {open && <WordDetail key={open.word} learned={open} voice={voice} onGo={onGo} />}
       </Sheet>
     </>
@@ -102,6 +103,7 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
   const [showScript, setShowScript] = useState(false);
   const explain = useExplain();
   const t = useText();
+  const spell = useSpell();
   const { roman, kannada, meaning } = wordOf(learned.word);
   const { label, about } = LEVEL[learned.level];
   const note = explain(meaningOf("notes", learned.word));
@@ -111,7 +113,7 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
   return (
     <div className="detail">
       <div className="detail-word">
-        <Speaker text={kannada} voiceOf="tutor" label={roman} voice={voice} />
+        <Speaker text={kannada} voiceOf="tutor" label={spell({ roman, kannada })} voice={voice} />
         <div>
           <p>{explain(meaning)}</p>
           <button className="link" onClick={() => setShowScript(!showScript)} aria-expanded={showScript}>
@@ -127,10 +129,10 @@ function WordDetail({ learned, voice, onGo }: { learned: Learned; voice: VoicePl
             <img src={`/art/learning/${PLACE[scene].picture}.webp`} alt="" />
             <div>
               <p className="fine">{t(PLACE[scene].name)}</p>
-              <Sentence roman={line.roman} voice={voice} />
+              <Sentence line={line} voice={voice} />
               <p className="english">{explain(line.meaning)}</p>
             </div>
-            <Speaker text={line.kannada} voiceOf={who} label={line.roman} voice={voice} />
+            <Speaker text={line.kannada} voiceOf={who} label={spell(line)} voice={voice} />
           </li>
         ))}
       </ul>

@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Line } from "../lib/scene.ts";
 import type { useVoice } from "../lib/useVoice.ts";
 import { useSeen } from "../lib/learning.ts";
 import { idsIn, wordsIn } from "../lib/words.ts";
 import { SPEAKER, Icon } from "./Play.tsx";
-import { useExplain, useText } from "./useExplain.ts";
+import { useExplain, useSpell, useText } from "./useExplain.ts";
 
-/** Kannada in English letters. Tap a dotted word to see what it means. */
-export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<typeof useVoice> }) {
+/** Kannada in letters you can read. Tap a dotted word to see what it means. */
+export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof useVoice> }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const explain = useExplain();
   const t = useText();
-  const words = wordsIn(roman);
+  const spell = useSpell();
+  const { roman } = line;
+  // Other letters are made from the Kannada, which has the same words.
+  const words = wordsIn(spell(line) === roman ? roman : line.kannada);
   const word = open === null ? null : words[open].word;
 
   useSeen(idsIn(roman));
@@ -56,16 +60,16 @@ export function Sentence({ roman, voice }: { roman: string; voice: ReturnType<ty
               onClick={() => setOpen(open === i ? null : i)}
               aria-expanded={open === i}
             >
-              {text}
+              {spell({ roman: text, kannada: text })}
             </button>
           ) : (
-            text
+            spell({ roman: text, kannada: text })
           )}
         </span>
       ))}
       {word && (
         <span className="tip" ref={tip} role="status">
-          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={t("hear-line", { line: word.roman })}>
+          <button onClick={() => void voice.say(word.kannada, "tutor")} aria-label={t("hear-line", { line: spell(word) })}>
             <Icon path={SPEAKER} />
           </button>
           <span><b>{explain(word.meaning)}</b><span lang="kn">{word.kannada}</span></span>

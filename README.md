@@ -57,7 +57,9 @@ The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.jso
 ## English, Hindi, or another language
 
 Learners can use the app in English or Hindi. The button at the top of the street switches it, and so does the
-menu. The choice is saved in the browser. The Kannada itself stays the same, in English letters.
+menu. The choice is saved in the browser. In Hindi, the Kannada
+is written in Hindi letters too, so nobody needs to read English. `lib/devanagari.ts` makes those from the Kannada
+script by rule, so it also works for whatever the learner says.
 
 Each language is one file in `content/meanings`, such as `hi.json`. It has the meaning of every word, line, task and
 note, and everything the app itself says, under fixed ids. Components get meanings from `useExplain()` and the
@@ -70,7 +72,8 @@ To add a language:
 2. Have someone who reads the language check every line. The drafts are often wrong for single words: "sala",
    meaning "times", came back in Hindi as "sugar". The script also names any line that lost a blank such as
    `{speaker}`. Running it again only fills in what's missing, so corrections stay.
-3. Add a line to `LANGUAGES` in `lib/explain.ts`.
+3. Add a line to `LANGUAGES` in `lib/explain.ts`. If its readers need the Kannada in their own letters, give it a
+   `spell`. Without one, they get English letters.
 
 ## My Kannada
 

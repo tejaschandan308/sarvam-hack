@@ -5,7 +5,7 @@ import { LANGUAGES, type Language } from "../lib/explain.ts";
 import { useSeen } from "../lib/learning.ts";
 import { idsIn } from "../lib/words.ts";
 import { CHECK, Icon, Play, type Playback } from "./Play.tsx";
-import { LanguageContext, useExplain, useText } from "./useExplain.ts";
+import { LanguageContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 export type MenuView = "choices" | "original" | "phrases" | "chat" | "help" | "language";
 
@@ -55,6 +55,7 @@ export function Languages({ onPick, showEnglish, onToggleEnglish }: {
 export function Original({ title, line, voice, ...playback }: { title: string; line: Line; voice: Voice } & Playback) {
   const explain = useExplain();
   const t = useText();
+  const spell = useSpell();
   useSeen(idsIn(line.roman));
   return (
     <section className="original">
@@ -62,7 +63,7 @@ export function Original({ title, line, voice, ...playback }: { title: string; l
         <h3>{title}</h3>
         <dl>
           <dt>{t("kannada")}</dt><dd className="kannada" lang="kn">{line.kannada}</dd>
-          <dt>{t("english-letters")}</dt><dd className="roman">{line.roman}</dd>
+          <dt>{t("your-letters")}</dt><dd className="roman">{spell(line)}</dd>
           <dt>{t("meaning")}</dt><dd>{explain(line.meaning)}</dd>
         </dl>
       </div>

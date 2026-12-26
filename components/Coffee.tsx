@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
 import { GOODBYE, HINT_WORDS, ORDER_IDS, orderOf } from "../lib/coffee.ts";
 import { text } from "../lib/explain.ts";
@@ -13,7 +13,7 @@ import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
 import { WHO, type Message } from "./Message.tsx";
-import { useExplain, useText } from "./useExplain.ts";
+import { LanguageContext, useExplain, useSpell, useText } from "./useExplain.ts";
 import { art } from "./World.tsx";
 
 const roundOf = (at: number): Round => {
@@ -46,8 +46,10 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   const hint = id === "sugar" ? sugarHint : 2;
   const explain = useExplain();
   const t = useText();
+  const spell = useSpell();
+  const language = useContext(LanguageContext);
   useSeen(hint === 1 ? HINT_WORDS : []);
-  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id }, onStart: voice.stop, onAnswer });
+  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, language }, onStart: voice.stop, onAnswer });
 
   useEffect(() => {
     lesson.begin(roundOf(0));
@@ -63,6 +65,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   function onAnswer(result: CoffeeResult) {
     if (result.heard === null) return;
     const { heard, outcome } = result;
+    const said = { roman: heard, kannada: result.spoken };
     if (outcome === "right") say(heard);
     const miss = outcome === "right" ? null : missed[outcome]!;
     const nextHint = miss ? Math.min(hint + 1, 2) : hint;
@@ -78,7 +81,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       {
         from: "you",
         scene: "coffee",
-        line: { roman: heard, kannada: "", meaning: {} },
+        line: { ...said, meaning: {} },
         reason: miss ? title : undefined,
         feedback: line ? { kind: miss ? "retry" : "better", line } : { kind: miss ? "unchecked" : "correct" },
       },
@@ -89,7 +92,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       kind: miss ? "wrong" : line ? "better" : "correct",
       title,
       note: miss ? (miss.saysTask || line ? undefined : task) : gained,
-      said: heard,
+      said,
       line,
       next,
     });
@@ -127,8 +130,8 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
           <p className="says">{explain(task)}</p>
           {hint === 1 && (
             <dl className="words-hint">
-              {HINT_WORDS.map(word).map(({ roman, meaning }) => (
-                <div key={roman}><dt>{roman}</dt><dd>{explain(meaning)}</dd></div>
+              {HINT_WORDS.map(word).map((each) => (
+                <div key={each.id}><dt>{spell(each)}</dt><dd>{explain(each.meaning)}</dd></div>
               ))}
             </dl>
           )}

@@ -178,10 +178,11 @@ export default function Page() {
 
   function onAnswer(result: TurnResult) {
     if (!result.heard) return;
-    const { heard, inKannada, feedback, driver, state, move } = result;
+    const { spoken, inKannada, feedback, driver, state, move } = result;
+    const heard = { ...result.heard, kannada: spoken || result.heard.kannada };
     const isRight = state.status === "deal" || state.fare !== game.fare;
     const isOver = state.status !== "playing";
-    if (isRight) say(`${heard.kannada} ${heard.roman}`, result.isGuess);
+    if (isRight) say(`${result.heard.kannada} ${heard.roman}`, result.isGuess);
     const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
     // Asked again after English, the question is still the same one.
     const asksAgain = move === "not_kannada";
@@ -207,7 +208,7 @@ export default function Page() {
       kind: !isRight ? "wrong" : feedback.kind === "better" ? "better" : "correct",
       title,
       note: isRight ? gained(game, state) : undefined,
-      said: heard.roman,
+      said: heard,
       line: isRight
         ? feedback.kind === "better" ? feedback.line : undefined
         : isOver ? undefined : chosen && state.repliesLeft > 1 ? chosen : guide(state),

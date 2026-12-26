@@ -21,7 +21,7 @@ export type Result = {
   title: Meaning;
   note?: Meaning;
   /** What you were heard to say. */
-  said: string;
+  said: Pick<Line, "roman" | "kannada">;
   /** A better way to say it, or what to say next time. */
   line?: Line;
   /** null asks the same question again. */

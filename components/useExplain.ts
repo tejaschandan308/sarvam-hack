@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { explain, text, type Language, type Meaning } from "../lib/explain.ts";
+import { explain, spelled, text, type Language, type Meaning } from "../lib/explain.ts";
 
 /** The language the learner reads. */
 export const LanguageContext = createContext<Language>("en");
@@ -16,4 +16,10 @@ export function useExplain(): (meaning: Meaning) => string {
 export function useText() {
   const explain = useExplain();
   return (...what: Parameters<typeof text>) => explain(text(...what));
+}
+
+/** Kannada in letters the learner can read. */
+export function useSpell() {
+  const language = useContext(LanguageContext);
+  return (line: { roman: string; kannada: string }) => spelled(line, language);
 }

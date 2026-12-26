@@ -18,6 +18,8 @@ export type TurnResult =
   | { heard: null }
   | {
       heard: Line;
+      /** Word for word in Kannada script, even the English. Empty if there is nothing better than heard. */
+      spoken: string;
       /** Speech recognition got it wrong, so heard is the phrase we think they said. */
       isGuess: boolean;
       inKannada: boolean;
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
     }
     return Response.json({
       heard: line,
+      spoken: guessed ? "" : verbatim,
       isGuess: guessed,
       inKannada: heard.inKannada,
       feedback,
