@@ -55,16 +55,16 @@ export function Notebook({ voice, onTab, onGo }: {
     <>
       <header className="book-head">
         <div>
-          <h2>{t("my-kannada")}</h2>
           <p role="status">{count}</p>
+          <h2>{t("my-kannada")}</h2>
         </div>
         <img src="/art/learning/pack.webp" alt="" />
       </header>
+      <div className="switch">
+        <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>{t("today")}</button>
+        <button aria-pressed={showAll} onClick={() => setShowAll(true)}>{t("all-words")}</button>
+      </div>
       <div className="book">
-        <div className="switch">
-          <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>{t("today")}</button>
-          <button aria-pressed={showAll} onClick={() => setShowAll(true)}>{t("all-words")}</button>
-        </div>
         {shown.length > 0 ? (
           <ul className="book-list">
             {shown.map((each) => {
@@ -93,6 +93,7 @@ export function Notebook({ voice, onTab, onGo }: {
           </div>
         )}
       </div>
+      <i className="dusk" aria-hidden="true" />
       <Tabs on="words" onOpen={onTab} />
       <Sheet title={open ? capital(spell(wordOf(open.word))) : ""} sheet={sheet} onClose={() => { voice.stop(); setOpen(null); }}>
         {open && <WordDetail key={open.word} learned={open} voice={voice} onGo={onGo} />}

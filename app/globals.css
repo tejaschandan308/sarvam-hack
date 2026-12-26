@@ -168,7 +168,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .links { display: flex; flex-wrap: wrap; justify-content: center; }
 .card .links .link { padding: 0 1rem; font-size: min(1rem, 4.6vw); }
 /* The street at blue hour, which is the way through the app. Wider than the screen or taller, never smaller. */
-.stage.home, .stage.pushing-in { --night: #0c1a33; --district: max(100cqw, 50cqh); background: var(--night); }
+.stage.home, .stage.pushing-in, .stage.words { --night: #0c1a33; background: var(--night); }
+.stage.home, .stage.pushing-in { --district: max(100cqw, 50cqh); }
 .stage.home .backdrop, .stage.pushing-in .backdrop { overflow: hidden auto; scrollbar-width: none; }
 .district { position: relative; left: 50%; width: var(--district); aspect-ratio: 887 / 1774; translate: -50%; transform-origin: var(--x) var(--y); }
 .district > img:first-child { display: block; width: 100%; height: 100%; }
@@ -192,7 +193,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .paws.walked { fill: #ffce53; opacity: 1; }
 .biscuit { position: absolute; width: 16%; height: auto; translate: -50% -92%; filter: drop-shadow(1px 4px 3px #120908aa); }
 
-body:has(.stage.home, .stage.pushing-in, .stage.ending) { background: #0c1527; }
+body:has(.stage.home, .stage.pushing-in, .stage.words, .stage.ending) { background: #0c1527; }
 
 /* A sign stands over its place, from the near edge of the street inwards, so a long name still fits. */
 .sign {
@@ -236,46 +237,39 @@ body:has(.stage.home, .stage.pushing-in, .stage.ending) { background: #0c1527; }
 button.sign:active { filter: brightness(0.86); }
 
 .chapter { position: absolute; top: 0; left: calc((var(--district) - 100cqw) / 2 + max(1rem, 5.2cqw)); padding-top: max(min(1rem, 2cqh), env(safe-area-inset-top)); color: #fff9ee; text-shadow: 0 1px 8px #020827b8; }
-.chapter p { font-size: min(0.85rem, 3.6vw, 2.2cqh); font-weight: 700; }
-.chapter p:lang(en) { letter-spacing: 0.14em; text-transform: uppercase; }
-.chapter h2 { font: 700 min(2.2rem, 8.6vw, 4.8cqh) / 1.25 var(--fraunces), var(--anek-devanagari), var(--anek-tamil), var(--anek-telugu), var(--anek-malayalam), serif; }
-.chapter h2:lang(en) { letter-spacing: -0.03em; }
-.chapter h2:not(:lang(en)) { font-size: min(1.95rem, 7.5vw, 4.4cqh); }
+.chapter p, .book-head p { font-size: min(0.85rem, 3.6vw, 2.2cqh); font-weight: 700; }
+.chapter p:lang(en), .book-head p:lang(en) { letter-spacing: 0.14em; text-transform: uppercase; }
+.chapter h2, .book-head h2 { font: 700 min(2.2rem, 8.6vw, 4.8cqh) / 1.25 var(--fraunces), var(--anek-devanagari), var(--anek-tamil), var(--anek-telugu), var(--anek-malayalam), serif; }
+.chapter h2:lang(en), .book-head h2:lang(en) { letter-spacing: -0.03em; }
+.chapter h2:not(:lang(en)), .book-head h2:not(:lang(en)) { font-size: min(1.95rem, 7.5vw, 4.4cqh); }
 .language { position: absolute; z-index: 2; top: max(min(1rem, 2cqh), env(safe-area-inset-top)); right: max(1rem, 5.2cqw); min-height: 44px; padding: 0 min(0.7rem, 3vw) 0 min(1rem, 4.2vw); display: flex; align-items: center; gap: 0.4rem; border: 1px solid #ffffff59; border-radius: 1.6rem; background: #0c1a33e8; color: #fff9ee; font-size: min(1.05rem, 4.6vw); font-weight: 700; }
 
-/* Where you can go from the street and the notebook */
-.stage.words { --tabs: calc(4.3rem + env(safe-area-inset-bottom)); }
-.tabs { position: absolute; z-index: 2; inset: auto 0 0; height: var(--tabs); padding: 0.3rem 0.75rem env(safe-area-inset-bottom); display: flex; justify-content: center; gap: 0.5rem; border-top: 1px solid var(--line); background: #fffcf5; }
-.tabs button { flex: 0 1 9rem; padding: 0; display: grid; justify-items: center; align-content: center; color: var(--muted); font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
-.tabs span { padding: 0 1.3rem; border-radius: 1.2rem; }
-.tabs img { display: block; height: 2.4rem; }
-.tabs [aria-current] { color: var(--rust); }
-.tabs [aria-current] span { background: #f9e6c7; }
-.tabs.floating { inset: auto max(1rem, 5.2cqw) max(1.1rem, env(safe-area-inset-bottom)); height: auto; padding: 0.35rem; gap: 0.25rem; border: 1px solid #ffffff47; border-radius: 2rem; background: #0b1834f5; box-shadow: 0 4px 20px #0004; }
-.tabs.floating button { flex: 1 1 0; min-width: 0; min-height: 2.9rem; padding: 0.2rem 0.6rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 1.6rem; color: #fff9ee; font-size: min(1.05rem, 4.5vw); }
-.tabs.floating [aria-current] { background: #ffdb81; color: #28201b; }
+/* Where you can go from the street and My Kannada */
+.tabs { position: absolute; z-index: 2; display: flex; inset: auto 5.2cqw max(1.1rem, env(safe-area-inset-bottom)); padding: 0.35rem; gap: 0.25rem; border: 1px solid #ffffff47; border-radius: 2rem; background: #0b1834f5; box-shadow: 0 4px 20px #0004; }
+.tabs button { flex: 1 1 0; min-width: 0; min-height: 2.9rem; padding: 0.2rem 0.6rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 1.6rem; color: #fff9ee; font-size: min(1.05rem, 4.5vw); font-weight: 700; line-height: 1.2; }
+.tabs [aria-current] { background: #ffdb81; color: #28201b; }
 
 /* My Kannada */
-.stage.words { padding-bottom: var(--tabs); background: var(--cream); }
-.book-head { flex: none; padding: max(0.6rem, env(safe-area-inset-top)) 1.1rem 1.3rem; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(#bee6d5, #e8f4d3); }
-.book-head h2 { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
-.book-head p { color: var(--leaf); font-size: 1.1rem; font-weight: 700; }
-.book-head img { height: 5.2rem; margin-bottom: -0.5rem; }
-.book { position: relative; flex: 1; min-height: 0; margin-top: -1.1rem; padding: 0.75rem 0.75rem 1rem; overflow: hidden auto; border-radius: 1.6rem 1.6rem 0 0; background: var(--cream); }
-.switch { display: grid; grid-template-columns: 1fr 1fr; padding: 0.2rem; border-radius: 1.5rem; background: #f0e3c9; }
-.switch button { min-height: 2.75rem; border-radius: 1.3rem; color: var(--muted); font-size: 1.05rem; font-weight: 700; }
-.switch [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 0 #e5ca9e; }
-.book-list { margin-top: 0.6rem; padding: 0 0.9rem; border-radius: 1.3rem; background: #fff; box-shadow: 0 3px 0 #e5ca9e; }
+/* The same street behind it, darker, so the words are what you read. */
+.stage.words::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#071124b8, #0c1a33e0 24%, #0c1a33f0), url(/art/explore/street.webp) top / max(100cqw, 50cqh) auto; }
+.stage.words > :not(.dusk, .tabs, dialog) { position: relative; }
+.book-head { flex: none; padding: max(min(1rem, 2cqh), env(safe-area-inset-top)) 5.2cqw 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; color: #fff9ee; text-shadow: 0 1px 8px #020827b8; }
+.book-head img { flex: none; height: min(5.4rem, 12cqh, 22cqw); margin-bottom: -0.35rem; filter: drop-shadow(0 4px 6px #02082799); }
+.switch { flex: none; margin: 0 5.2cqw; display: grid; grid-template-columns: 1fr 1fr; padding: 0.25rem; border: 1px solid #ffffff47; border-radius: 1.7rem; background: #0b1834f5; }
+.switch button { min-height: 2.75rem; border-radius: 1.4rem; color: #fff9ee; font-size: min(1.05rem, 4.6vw); font-weight: 700; }
+.switch [aria-pressed="true"] { background: #ffdb81; color: #28201b; }
+.book { flex: 1; min-height: 0; margin: 0.75rem 5.2cqw 0; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); overflow: hidden auto; border-radius: 1.4rem 1.4rem 0 0; scrollbar-width: none; }
+.book-list { padding: 0.25rem min(0.9rem, 4vw); border-radius: 1.4rem; background: #fffaee; }
 .book-list li + li { border-top: 1px solid #f1e5cc; }
 .book-list button { width: 100%; min-height: 3.25rem; padding: 0.3rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; text-align: left; }
-.book-list b { display: block; overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 750; line-height: 1.15; }
+.book-list b { display: block; overflow-wrap: anywhere; font-size: min(1.2rem, 5.6vw); font-weight: 750; line-height: 1.15; }
 /* Indian letters stack above and below the line. */
 .book-list b:not(:lang(en)) { line-height: 1.6; }
-.book-list .english { font-size: 1rem; line-height: 1.2; }
+.book-list .english { font-size: min(1rem, 4.8vw); line-height: 1.2; }
 .book-list .icon { width: 1rem; height: 1rem; color: var(--muted); }
-.book-empty { padding: 1rem 0.5rem; display: grid; justify-items: center; gap: 0.8rem; text-align: center; font-size: 1.15rem; }
+.book-empty { padding: 1rem; grid-template-columns: minmax(0, 1fr); border-radius: 1.4rem; background: #fffaee; display: grid; justify-items: center; gap: 0.8rem; text-align: center; font-size: min(1.15rem, 5.2vw); }
 .book-empty img { width: min(12rem, 25cqh); }
-.level { min-width: 5.3rem; padding: 0.15rem 0.7rem; border-radius: 0.9rem; font-size: min(0.92rem, 4.2vw); font-weight: 700; text-align: center; }
+.level { min-width: min(5.3rem, 23vw); padding: 0.15rem min(0.7rem, 3vw); border-radius: 0.9rem; font-size: min(0.92rem, 4.2vw); font-weight: 700; text-align: center; }
 .level.heard { background: #eeeadf; color: #655040; }
 .level.practised { background: #ffebbc; color: #834308; }
 .level.recalled { background: #d9eedc; color: var(--leaf); }
