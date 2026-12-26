@@ -19,8 +19,9 @@ type Miss = Exclude<Outcome, "right">;
 export type Order = {
   /** What he says to you. */
   says: Line;
-  /** Taught first. */
-  words: string[];
+  /** His words to listen for, and the first hint. See Yours. */
+  listenFor: string[];
+  hint: string[];
   /** What to do, while the line itself is still hidden. */
   task: Meaning;
   /** The line to say. */
@@ -36,14 +37,15 @@ export type Order = {
 const UNCLEAR = { title: text("no-catch"), answer: line("unclear") };
 const ENGLISH = { title: text("not-kannada"), answer: line("english") };
 
-/** The first hint for sugar: enough words to be understood, so it helps even if they remember nothing. */
-export const HINT_WORDS = ["sakkare", "swalpa", "kadime"];
+/** What the sugar line borrows from bargaining with Manju. */
+export const REUSED = ["swalpa", "kadime"];
 
 /** The rounds, in the order they're played. */
 export const ORDERS = {
   coffee: {
     says: line("welcome"),
-    words: ["beku", "ondu", "kodi"],
+    listenFor: ["beku"],
+    hint: ["kodi"],
     task: meaningOf("tasks", "coffee"),
     reply: line("reply-order"),
     done: text("coffee-coming"),
@@ -53,10 +55,10 @@ export const ORDERS = {
       { id: "want", intent: "right", kn: "ನನಗೆ ಕಾಫಿ ಬೇಕು.", latin: "Nanage coffee beku.", en: "wants a coffee" },
     ],
   },
-  // It reuses "swalpa kadime" from bargaining with Manju.
   sugar: {
     says: line("ask"),
-    words: ["sakkare", "eshtu"],
+    listenFor: ["eshtu"],
+    hint: ["sakkare", ...REUSED],
     task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
     done: text("less-sugar"),
@@ -77,7 +79,8 @@ export const ORDERS = {
   },
   pay: {
     says: line("less"),
-    words: ["togolli", "eshtaaytu"],
+    listenFor: ["togolli"],
+    hint: ["eshtaaytu"],
     task: meaningOf("tasks", "pay"),
     reply: line("reply-pay"),
     done: text("wants-to-pay"),

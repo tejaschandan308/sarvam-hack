@@ -12,6 +12,8 @@ export type Round = {
   /** Taught before the question. */
   words: Word[];
   line: Line;
+  /** They've heard the question already, and picked another line to answer it with. */
+  isHeard?: boolean;
   /** They're only saying goodbye, so there's nothing to answer. */
   isLast?: boolean;
 };
@@ -56,8 +58,14 @@ export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onDone
     setStep("words");
   }
 
+  /** New words for a line they picked, before they say it. */
+  function teach(words: Word[]) {
+    setRound({ ...round!, words, isHeard: true });
+    setStep("words");
+  }
+
   function next() {
-    if (step === "words") return listen(round!);
+    if (step === "words" && !round!.isHeard) return listen(round!);
     if (step === "result" && result!.next) return begin(result!.next);
     voice.stop();
     if (step === "listen" && round!.isLast) {
@@ -74,5 +82,5 @@ export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onDone
     setStep("result");
   }
 
-  return { step, round, result, failed, begin, next, finish, hear: () => void hear(round!.line) };
+  return { step, round, result, failed, begin, teach, next, finish, hear: () => void hear(round!.line) };
 }

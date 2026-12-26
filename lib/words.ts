@@ -4,7 +4,7 @@
 import { meaningOf, type Meaning } from "./explain.ts";
 import { spelled, type Script } from "./scripts.ts";
 import { soundsOf } from "./match.ts";
-import { FARES, fareText, type Intent } from "./scene.ts";
+import { FARES, fareText } from "./scene.ts";
 
 /** id is null for a price: it can be tapped, but it isn't a word to collect. */
 export type Word = { id: string | null; roman: string; kannada: string; meaning: Meaning };
@@ -100,15 +100,6 @@ const SPELLINGS: Record<string, string> = {
 /** You knew these before you came, so there's nothing to collect. */
 const BORROWED = ["auto", "coffee", "famous", "meter"];
 
-/** New words for each round of the ride, so you meet them before you need them. */
-const TEACHES: Partial<Record<Intent, string[]>> = {
-  destination: ["ellige", "hogbeku"],
-  too_costly: ["aagutte", "tumba", "jaasti"],
-  ask_reduce: ["swalpa", "kadime", "maadi"],
-  meter: ["kodi", "haaki"],
-  accept: ["sari", "hogona"],
-};
-
 export const word = (id: string): Word => ({
   id,
   roman: id.split(":")[0],
@@ -117,7 +108,6 @@ export const word = (id: string): Word => ({
 });
 
 export const isWord = (id: string) => Object.hasOwn(WORDS, id);
-export const wordsFor = (intent: Intent): Word[] => (TEACHES[intent] ?? []).map(word);
 
 const NUMBERS = new Map(
   FARES.flatMap((fare) => {

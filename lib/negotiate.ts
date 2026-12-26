@@ -1,6 +1,7 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
 import { meaningOf, text, type Meaning } from "./explain.ts";
+import type { Yours } from "./help.ts";
 import {
   fillFare,
   LOCAL_FARE,
@@ -11,6 +12,7 @@ import {
   type Line,
   type Phrase,
 } from "./scene.ts";
+import { idsIn } from "./words.ts";
 
 export type GameState = {
   /** null until the driver has named a price */
@@ -128,6 +130,35 @@ export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3
 /** The rounds of a ride, in order: name the place, bring the price down three ways, then agree. */
 export const LESSON: Intent[] = ["destination", "too_costly", "ask_reduce", "meter", "accept"];
 
+/** For each line you can say to him: his words to listen for, and the first hint. See Yours. */
+const HELP: Partial<Record<Intent, { listenFor?: string[]; hint: string[] }>> = {
+  destination: { listenFor: ["ellige"], hint: ["koramangala-kke"] },
+  too_costly: { hint: ["tumba", "jaasti"] },
+  ask_reduce: { hint: ["swalpa", "kadime"] },
+  meter: { listenFor: ["kodi"], hint: ["haaki"] },
+  local: { hint: ["dina", "hogteeni"] },
+  offer: { hint: ["kodteeni"] },
+  walk_away: { hint: ["beda", "bere"] },
+  accept: { hint: ["hogona"] },
+};
+
+export const yoursFor = ({ intent, roman }: Phrase): Yours => ({ listenFor: [], hint: idsIn(roman), ...HELP[intent], roman });
+
+/** What a line is for, in the learner's language, so they can say it without seeing it. */
+export function goalOf(intent: Intent, fare: number | null): Meaning {
+  const goals: Partial<Record<Intent, Meaning>> = {
+    destination: meaningOf("tasks", "destination"),
+    too_costly: text("choice-too_costly"),
+    ask_reduce: text("choice-ask_reduce"),
+    meter: text("choice-meter"),
+    local: text("choice-local"),
+    offer: text("choice-offer", { fare: "₹150" }),
+    walk_away: text("choice-walk_away"),
+    accept: text("choice-accept", { fare: `₹${fare}` }),
+  };
+  return goals[intent] ?? {};
+}
+
 /** What this round is for. A way that has already worked is skipped, and near the end you agree. */
 export function guide({ fare, used, repliesLeft }: GameState): Phrase {
   const intent =
@@ -150,19 +181,12 @@ export type Choice = { label: Meaning; phrase: Phrase };
 /** Everything else worth trying once he has named a price, by what it does. */
 export function choices({ fare, used }: GameState): Choice[] {
   if (fare === null) return [];
-  const labels: Partial<Record<Intent, Meaning | false>> = {
-    too_costly: text("choice-too_costly"),
-    ask_reduce: text("choice-ask_reduce"),
-    meter: text("choice-meter"),
-    local: text("choice-local"),
-    offer: fare > 150 && text("choice-offer", { fare: "₹150" }),
-    walk_away: text("choice-walk_away"),
-  };
   return PHRASES.flatMap((phrase) => {
-    if (phrase.intent === "accept") return { label: text("choice-accept", { fare: `₹${fare}` }), phrase };
-    const label = labels[phrase.intent];
+    const label = goalOf(phrase.intent, fare);
+    if (phrase.intent === "accept") return { label, phrase };
+    if (["destination", "ask_price"].includes(phrase.intent) || (phrase.intent === "offer" && fare <= 150)) return [];
     // He only listens to each of these once, and at his last price only yes or no is left.
-    if (!label || (fare === LOCAL_FARE && phrase.intent !== "walk_away")) return [];
+    if (fare === LOCAL_FARE && phrase.intent !== "walk_away") return [];
     if (!used.includes(phrase.intent)) return { label, phrase };
     return phrase.intent === "walk_away" ? { label: text("choice-walk_away-again"), phrase } : [];
   });

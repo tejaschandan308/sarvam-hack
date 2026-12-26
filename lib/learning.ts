@@ -2,9 +2,10 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { ORDER_IDS } from "./coffee.ts";
+import { toTeach, type Yours } from "./help.ts";
 import { add, dayOf, finishedBefore, finishing, parse, parseFinished, type Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
-import { idsHeard, idsIn } from "./words.ts";
+import { idsHeard, idsIn, word, type Word } from "./words.ts";
 
 /** Give this a new number if the events ever change shape. */
 const KEY = "swalpa:learning:v1";
@@ -63,16 +64,19 @@ export function finish(scene: Scene) {
   tellAll();
 }
 
-/** The round being played: where, which one, and every word that has been on screen in it. */
-let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen: Set<string> } | null = null;
+/** The round being played: where, which one, and every word that has been on screen in it. before is what they came with. */
+let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen: Set<string>; before: Event[] } | null = null;
 
 /**
  * Call when a conversation starts, and with null when it's over. Nothing is noted in between.
  * Words in justRead were on screen right before, so they can't be recalled in this visit.
  */
 export function visit(scene: Scene | null, justRead: string[] = []) {
-  turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead) };
+  turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), before: progress() };
 }
+
+/** What to teach before they need it, now that they know what they know. */
+export const newWords = (yours: Yours): Word[] => toTeach(progress(), turn?.before ?? progress(), yours).map(word);
 
 const note = <T extends object>(word: string, about: T) => {
   const time = Date.now();

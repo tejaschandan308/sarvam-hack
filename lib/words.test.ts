@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
-import { HINT_WORDS, ORDER_IDS, orderOf } from "./coffee.ts";
-import { DRIVER_LINES, driverLine, LESSON, type Move } from "./negotiate.ts";
+import { ORDER_IDS, orderOf } from "./coffee.ts";
+import { DRIVER_LINES, driverLine, yoursFor, type Move } from "./negotiate.ts";
 import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
-import { idsHeard, idsIn, isWord, word, wordsFor, wordsIn } from "./words.ts";
+import { idsHeard, idsIn, isWord, wordsIn } from "./words.ts";
 
 const plain = (text: string) => text.replace(/[^\p{L}\p{M}]/gu, "");
 
@@ -30,24 +30,15 @@ test("a price is one word, and an unknown word has no meaning", () => {
   assert.equal(wordsIn("innooru rupaayi")[0].word?.meaning.en, "200");
 });
 
-test("each round teaches words that you then use, and none twice", () => {
-  const taught = new Set<string>();
-  for (const intent of LESSON) {
-    const words = wordsFor(intent).map((each) => each.roman);
-    const reply = PHRASES.find((phrase) => phrase.intent === intent)!.roman.toLowerCase();
-    assert.ok(words.some((roman) => reply.includes(roman)), intent);
-    for (const roman of words) {
-      assert.ok(!taught.has(roman), roman);
-      taught.add(roman);
-    }
+test("a hint is part of your line, but never something they say first", () => {
+  const rides = PHRASES.map((phrase) => ({ says: phrase.intent === "destination" ? [OPENING_LINE] : FARES.flatMap((fare) => [driverLine("quote", fare), driverLine("drop", fare)]), ...yoursFor(phrase) }));
+  const orders = ORDER_IDS.map(orderOf).map(({ says, reply, listenFor, hint }) => ({ says: [says], listenFor, hint, roman: reply.roman }));
+  for (const { says, listenFor, hint, roman } of [...rides, ...orders]) {
+    const theirs = says.flatMap((line) => idsIn(line.roman));
+    assert.ok(hint.length > 0, roman);
+    for (const id of hint) assert.ok(idsIn(roman).includes(id), `${roman} ${id}`);
+    for (const id of listenFor) assert.ok(theirs.includes(id), `${roman} ${id}`);
+    // He asks about the sugar, so that one can't be helped.
+    if (listenFor.length > 0 || roman.startsWith("Tumba")) assert.deepEqual(hint.filter((id) => theirs.includes(id) && id !== "sakkare"), [], roman);
   }
-});
-
-test("the coffee rounds only teach words they use", () => {
-  for (const id of ORDER_IDS) {
-    const { says, reply, words } = orderOf(id);
-    const used = wordsIn(`${says.roman} ${reply.roman}`).map((each) => each.word!.kannada);
-    for (const roman of words) assert.ok(used.includes(word(roman).kannada), `${id} ${roman}`);
-  }
-  for (const roman of HINT_WORDS) assert.ok(word(roman).meaning.en);
 });

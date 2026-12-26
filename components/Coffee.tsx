@@ -2,24 +2,26 @@
 
 import { useContext, useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
-import { GOODBYE, HINT_WORDS, ORDER_IDS, orderOf } from "../lib/coffee.ts";
+import { GOODBYE, ORDER_IDS, orderOf, REUSED } from "../lib/coffee.ts";
 import { text } from "../lib/explain.ts";
-import { finish, say, useSeen } from "../lib/learning.ts";
+import { helpFor } from "../lib/help.ts";
+import { finish, newWords, say, useProgress } from "../lib/learning.ts";
+import { learned } from "../lib/progress.ts";
 import type { Line } from "../lib/scene.ts";
+import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
-import { Kannada } from "./Kannada.tsx";
 import { WHO, type Message } from "./Message.tsx";
-import { ScriptContext, useExplain, useText } from "./useExplain.ts";
+import { ScriptContext, useSpell, useText } from "./useExplain.ts";
 import { art } from "./World.tsx";
 
 const roundOf = (at: number): Round => {
-  const { words, says } = orderOf(ORDER_IDS[at]);
-  return { words: words.map(word), line: says };
+  const { says, reply, listenFor, hint } = orderOf(ORDER_IDS[at]);
+  return { words: newWords({ listenFor, hint, roman: reply.roman }), line: says };
 };
 
 /** Order a coffee, say how you like it, and pay. The sugar round uses a phrase you may know from bargaining. */
@@ -41,14 +43,14 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   // The next order starts once you've seen how this one went.
   const at = lesson.step === "result" && lesson.result!.kind !== "wrong" ? done - 1 : Math.min(done, ORDER_IDS.length - 1);
   const id = ORDER_IDS[at];
-  const { task, reply, done: gained, missed } = orderOf(id);
-  // For the sugar: 0 is only the task, 1 the words to use, 2 the whole line.
-  const [sugarHint, setSugarHint] = useState(knowsPhrase ? 0 : 2);
-  const hint = id === "sugar" ? sugarHint : 2;
-  const explain = useExplain();
+  const { task, reply, hint, done: gained, missed } = orderOf(id);
+  // The sugar line borrows its phrase, so it can start from memory even the first time.
+  const progress = useProgress();
+  const { help, more } = useHelp(id, helpFor(progress, id === "sugar" && knowsPhrase ? [] : hint));
+  const saidToManju = REUSED.every((id) => learned(progress).some(({ word, said }) => word === id && said.includes("auto")));
+  const spell = useSpell();
   const t = useText();
   const script = useContext(ScriptContext);
-  useSeen(hint === 1 ? HINT_WORDS : []);
   const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, script }, onStart: voice.stop, onAnswer });
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     for (const { answer } of Object.values(missed)) loadClip(answer.kannada, "seller").catch(() => {});
   }, [id]);
 
-  useEffect(() => onLine(hint === 2 ? reply : null), [id, hint]);
+  useEffect(() => onLine(help === 2 ? reply : null), [id, help]);
 
   function onAnswer(result: CoffeeResult) {
     if (result.heard === null) return;
@@ -68,15 +70,14 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     const said = { roman: heard, kannada: result.spoken };
     if (outcome === "right") say(heard);
     const miss = outcome === "right" ? null : missed[outcome]!;
-    const nextHint = miss ? Math.min(hint + 1, 2) : hint;
-    if (id === "sugar") setSugarHint(nextHint);
+    if (miss) more();
     const isOver = !miss && at === ORDER_IDS.length - 1;
     if (isOver) finish("coffee");
     const next: Round = miss
       ? { words: [], line: miss.answer }
       : isOver ? { words: [], line: GOODBYE, isLast: true } : roundOf(at + 1);
     // Don't give the line away while they're still working it out.
-    const line = (miss ? nextHint === 2 : result.mistake) ? reply : undefined;
+    const line = (miss ? help > 0 : result.mistake) ? reply : undefined;
     const title = miss ? miss.title : text(line ? "understood" : "correct");
     onMessages([
       {
@@ -124,22 +125,15 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
         <YourTurn
           mic={mic}
           voice={voice}
-          example={hint === 2 ? reply : null}
+          line={reply}
+          goal={task}
+          hint={hint}
+          help={help}
+          onHelp={more}
+          reminder={id === "sugar" && saidToManju ? t("said-to-manju", { line: REUSED.map((each) => spell(word(each))).join(" ") }) : undefined}
           showEnglish={showEnglish}
           isFirst={false}
-        >
-          <p className="says">{explain(task)}</p>
-          {hint === 1 && (
-            <dl className="words-hint">
-              {HINT_WORDS.map(word).map((each) => (
-                <div key={each.id}><Kannada as="dt" line={each} /><dd>{explain(each.meaning)}</dd></div>
-              ))}
-            </dl>
-          )}
-          <button className={mic.state === "idle" ? "link" : "link away"} onClick={() => setSugarHint(hint + 1)}>
-            {t(hint === 0 ? "give-hint" : "show-line")}
-          </button>
-        </YourTurn>
+        />
       )}
     </Conversation>
   );

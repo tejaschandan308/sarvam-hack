@@ -2,12 +2,13 @@
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSeen } from "../lib/learning.ts";
-import { text, type TextId } from "../lib/explain.ts";
+import { text, type Meaning as Explained, type TextId } from "../lib/explain.ts";
+import type { Help } from "../lib/help.ts";
 import type { Line } from "../lib/scene.ts";
 import { hasSoftMarks } from "../lib/scripts.ts";
 import type { Result, useLesson } from "../lib/useLesson.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
-import { idsIn, type Word } from "../lib/words.ts";
+import { idsIn, word, type Word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { InScript, Kannada } from "./Kannada.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
@@ -173,19 +174,26 @@ function HowItWent({ result, voice, onNext }: { result: Result; voice: VoicePlay
   );
 }
 
-/** Your side of the round. The words stay put from the moment you read them until you've said them. */
-export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, children }: {
+/** Your side of the round: the line to say, or only what to do once you know it. What's there stays put until you've said it. */
+export function YourTurn({ status, mic, line, goal, hint, help, onHelp, reminder, voice, showEnglish, isFirst }: {
   status?: string;
   mic: Mic;
-  /** The line to say, if it's on screen. */
-  example: Line | null;
+  line: Line;
+  /** What the line is for, shown instead of it. */
+  goal: Explained;
+  /** Its most useful words, by id. */
+  hint: string[];
+  help: Help;
+  onHelp: () => void;
+  /** Where they've used the hint before. */
+  reminder?: string;
   voice: VoicePlayer;
   showEnglish: boolean;
   /** Before the first reply, say where your voice goes. */
   isFirst: boolean;
-  /** In place of the line, while it's still a secret. */
-  children?: ReactNode;
 }) {
+  const example = help === 2 ? line : null;
+  useSeen(help === 1 ? hint : []);
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
@@ -227,7 +235,20 @@ export function YourTurn({ status, mic, example, voice, showEnglish, isFirst, ch
           </button>
         </>
       ) : (
-        children
+        <>
+          <p className="says">{explain(goal)}</p>
+          {help === 1 && (
+            <>
+              <dl className="words-hint">
+                {hint.map(word).map((each) => (
+                  <div key={each.id}><Kannada as="dt" line={each} /><dd>{explain(each.meaning)}</dd></div>
+                ))}
+              </dl>
+              {reminder && <p className="fine">{reminder}</p>}
+            </>
+          )}
+          <button className={isIdle ? "link" : "link away"} onClick={onHelp}>{t(help === 0 ? "give-hint" : "show-line")}</button>
+        </>
       )}
       {isListening ? <Action tone="quiet" onClick={voice.stop}><Bars /> {t("stop")}</Action> : <MicButton mic={mic} />}
       {isFirst && (

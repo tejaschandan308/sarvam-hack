@@ -15,19 +15,20 @@ import { Sheet } from "../components/Sheet.tsx";
 import type { Tab } from "../components/Tabs.tsx";
 import { art, Biscuit, DrivingAuto, World } from "../components/World.tsx";
 import { LanguageContext, ScriptContext, useText } from "../components/useExplain.ts";
-import { ORDERS } from "../lib/coffee.ts";
+import { ORDERS, REUSED } from "../lib/coffee.ts";
 import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
-import { finish, say, useProgress, visit } from "../lib/learning.ts";
-import { choices, guide, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
+import { helpFor } from "../lib/help.ts";
+import { finish, newWords, say, useProgress, visit } from "../lib/learning.ts";
+import { choices, goalOf, guide, LESSON, NEW_GAME, roundsDone, yoursFor, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { learned } from "../lib/progress.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
-import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Scene } from "../lib/scene.ts";
+import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Phrase, type Scene } from "../lib/scene.ts";
 import { isScript, type Script } from "../lib/scripts.ts";
-import { useLesson, type Round } from "../lib/useLesson.ts";
+import { useHelp } from "../lib/useHelp.ts";
+import { useLesson } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
 import { loadClip, useVoice } from "../lib/useVoice.ts";
-import { wordsFor } from "../lib/words.ts";
 import type { TurnResult } from "./api/turn/route.ts";
 
 const HIDE_ENGLISH = "hide-english";
@@ -35,14 +36,11 @@ const LANGUAGE = "swalpa:language:v1";
 const SCRIPT = "swalpa:script:v1";
 const OPENING: Message[] = [{ from: "them", scene: "auto", line: OPENING_LINE, fare: null }];
 const PUSH_IN_MS = 450;
-/** What the sugar line at the coffee stall borrows from bargaining. */
-const HINT_REUSED = ["swalpa", "kadime"];
 
 type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "words";
 type View = "menu" | MenuView | "review";
 const POSES = ["listen", "quote", "laugh"] as const;
 type Pose = (typeof POSES)[number];
-const FIRST_ROUND: Round = { words: wordsFor("destination"), line: OPENING_LINE };
 
 const TITLES: Record<View, TextId> = {
   menu: "menu",
@@ -64,7 +62,7 @@ export default function Page() {
   const [messages, setMessages] = useState<Message[]>(OPENING);
   const [pose, setPose] = useState<Pose>("listen");
   /** Picked from the menu. It only changes the line to say. */
-  const [chosen, setChosen] = useState<Line | null>(null);
+  const [chosen, setChosen] = useState<Phrase | null>(null);
   const [coffeeLine, setCoffeeLine] = useState<Line | null>(null);
   const [showEnglish, setShowEnglish] = useState(true);
   const [language, setLanguage] = useState<Language>("en");
@@ -112,7 +110,10 @@ export default function Page() {
   const scene: Scene = messages.at(-1)!.scene;
   const { speaker, voice: who } = WHO[scene];
   const last = messages.findLast((message) => message.from === "them")!.line;
-  const next = chosen && game.repliesLeft > 1 ? chosen : guide(game);
+  const lineFor = (state: GameState) => (chosen && state.repliesLeft > 1 ? chosen : guide(state));
+  const next = lineFor(game);
+  const { hint } = yoursFor(next);
+  const { help, more, reset: resetHelp } = useHelp(next.intent, helpFor(progress, hint));
 
   function toggleEnglish() {
     if (showEnglish) localStorage.setItem(HIDE_ENGLISH, "yes");
@@ -151,6 +152,7 @@ export default function Page() {
     setExit(null);
     setMessages(OPENING);
     setChosen(null);
+    resetHelp();
     setCoffeeLine(null);
     setPose("listen");
     setScreen(to);
@@ -171,14 +173,14 @@ export default function Page() {
     reset("pushing-in");
     setToward(to);
     visit(to, justRead);
-    if (to === "auto") lesson.begin(FIRST_ROUND);
+    if (to === "auto") lesson.begin({ words: newWords(yoursFor(guide(NEW_GAME))), line: OPENING_LINE });
     else setMessages([atTheStall]);
   }
 
   const openTab = (tab: Tab) => reset(tab === "words" ? "words" : "home");
   // With Manju today or on any earlier day, so let them try the sugar line from memory.
   const said = learned(progress).filter(({ level }) => level !== "heard").map(({ word }) => word);
-  const knowsPhrase = game.used.includes("ask_reduce") || HINT_REUSED.every((word) => said.includes(word));
+  const knowsPhrase = game.used.includes("ask_reduce") || REUSED.every((word) => said.includes(word));
 
   function onAnswer(result: TurnResult) {
     if (!result.heard) return;
@@ -191,7 +193,7 @@ export default function Page() {
     const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
     // Asked again after English, the question is still the same one.
     const asksAgain = move === "not_kannada";
-    const teaches = guide(state).intent;
+    const teaches = guide(state);
     setMessages((all) => [
       ...all,
       {
@@ -209,18 +211,23 @@ export default function Page() {
     setGame(state);
     setExit(result.exit);
     if (isRight) setChosen(null);
+    // Another go comes with more help, unless it's now a different line.
+    const again = lineFor(state);
+    const isSame = again.intent === next.intent;
+    if (!isRight && isSame) more();
+    const showsLine = isSame ? help > 0 : helpFor(progress, yoursFor(again).hint) === 2;
     lesson.finish({
       kind: !isRight ? "wrong" : feedback.kind === "better" ? "better" : "correct",
       title,
-      note: isRight ? gained(game, state) : undefined,
+      note: isRight ? gained(game, state) : isOver || showsLine ? undefined : goalOf(again.intent, state.fare),
       said: heard,
       line: isRight
         ? feedback.kind === "better" ? feedback.line : undefined
-        : isOver ? undefined : chosen && state.repliesLeft > 1 ? chosen : guide(state),
+        : isOver || !showsLine ? undefined : again,
       next: asksAgain
         ? null
         : {
-            words: isRight && !isOver && teaches !== guide(game).intent ? wordsFor(teaches) : [],
+            words: isRight && !isOver && teaches.intent !== guide(game).intent ? newWords(yoursFor(teaches)) : [],
             line: driver,
             isLast: isOver,
           },
@@ -236,7 +243,7 @@ export default function Page() {
     : game.repliesLeft <= 2
       ? t(game.repliesLeft === 1 ? "reply-left" : "replies-left", { count: game.repliesLeft })
       : undefined;
-  // At the coffee stall your own phrases would give the answer away.
+  // Null while they're working it out. At the coffee stall your own phrases would give the answer away.
   const isRide = scene === "auto";
   const names: MenuView[] = [
     ...(isRide && game.fare !== null && lesson.step === "speak" ? ["choices" as const] : []),
@@ -248,7 +255,7 @@ export default function Page() {
   ];
   const menuViews = names.map((name): [MenuView, string] => [name, t(TITLES[name])]);
   const isTalking = screen === "talk" || screen === "coffee";
-  const copyLine = isRide ? next : coffeeLine;
+  const copyLine = !isRide ? coffeeLine : help === 2 ? next : null;
 
   return (
     <LanguageContext value={language}>
@@ -275,7 +282,11 @@ export default function Page() {
           <YourTurn
             status={status}
             mic={mic}
-            example={next}
+            line={next}
+            goal={goalOf(next.intent, game.fare)}
+            hint={hint}
+            help={help}
+            onHelp={more}
             voice={voice}
             showEnglish={showEnglish}
             isFirst={game.repliesLeft === MAX_REPLIES}
@@ -330,7 +341,7 @@ export default function Page() {
         {view === "chat" && (
           <Chat messages={messages.filter((m) => m.scene === scene)} showEnglish={showEnglish} {...playback} />
         )}
-        {view === "help" && <Help scene={scene} repliesLeft={game.repliesLeft} />}
+        {view === "help" && <HowTo scene={scene} repliesLeft={game.repliesLeft} isHidden={!copyLine} />}
         {view === "choices" && (
           <ul className="menu">
             {choices(game).map(({ label, phrase }) => (
@@ -339,6 +350,8 @@ export default function Page() {
                   onClick={() => {
                     setChosen(phrase);
                     sheet.current?.close();
+                    const words = newWords(yoursFor(phrase));
+                    if (words.length > 0) lesson.teach(words);
                   }}
                 >
                   {explain(label, language)}
@@ -376,12 +389,12 @@ function gained(before: GameState, after: GameState): Meaning {
   return text("price-down", { before: `₹${before.fare}`, fare });
 }
 
-function Help({ scene, repliesLeft }: { scene: Scene; repliesLeft: number }) {
+function HowTo({ scene, repliesLeft, isHidden }: { scene: Scene; repliesLeft: number; /** They're working their line out. */ isHidden: boolean }) {
   const t = useText();
   return (
     <ul className="help">
       <li>{t("help-words")}</li>
-      <li>{t("help-speak", { hear: t("hear-it"), speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
+      <li>{isHidden ? t("help-hint") : t("help-speak", { hear: t("hear-it"), speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
       {scene === "auto" ? (
         <>
           <li>{t("help-aim", { fare: `₹${LOCAL_FARE}` })}</li>

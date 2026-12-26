@@ -86,6 +86,19 @@ about "kadime". `lib/progress.ts` has the rules, and `lib/learning.ts` saves sma
 `swalpa:learning:v1`: word id, place, round, date and whether there was help. Recordings and transcripts are
 never saved. Progress stays on one device and goes if the browser's site data is cleared.
 
+## Help that fades
+
+`lib/help.ts` decides how much help a line starts with, from the words in that saved progress:
+
+1. **The whole line**, after its new words are taught, until they've said it once.
+2. **What to do, and the words that matter most**, until they've said it again.
+3. **Only what to do.**
+
+More help is always one tap away and never costs a reply, and a wrong answer brings the next step by itself.
+Needing help once doesn't change where a recalled word starts, but twice in a row brings its hint back. The
+level in My Kannada never goes down. The sugar line can start at step 3 the first time, because most of it
+was already said to Manju.
+
 ## Limits
 
 Every reply spends Sarvam credits, so `lib/limits.ts` caps how much one visitor and everyone together can

@@ -108,6 +108,7 @@
     "coffee/reply-less": "A little less sugar, please."
   },
   "tasks": {
+    "destination": "Ask to go to Koramangala",
     "coffee": "Ask for a coffee",
     "sugar": "Ask for less sugar",
     "pay": "Ask how much it is"
@@ -225,6 +226,7 @@
     "looking-is-free": "Looking here doesn't use up a reply.",
     "help-words": "Tap any dotted word to see what it means.",
     "help-speak": "Tap “{hear}” to learn your line. Then tap “{speak}”, say it, and tap “{finish}”.",
+    "help-hint": "Not sure what to say? Ask for a hint. You can take as many as you like.",
     "help-aim": "Aim to pay {fare}. Each reason to come down works once, so keep trying new ones.",
     "help-replies": "You get {total} replies in a ride, and you have {count} left. Listening and looking around don't use any.",
     "help-stall": "Any natural way of saying it works. Try as often as you like.",
@@ -259,6 +261,7 @@
     "back-to-street": "Back to the street",
     "give-hint": "Give me a hint",
     "show-line": "Show me the line",
+    "said-to-manju": "You said to Manju: {line}",
     "heard": "Heard",
     "practised": "Practised",
     "recalled": "Recalled",
