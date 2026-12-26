@@ -18,7 +18,7 @@ import { LanguageContext, ScriptContext, useText } from "../components/useExplai
 import { ORDERS, REUSED } from "../lib/coffee.ts";
 import { explain, isLanguage, LANGUAGES, text, type Language, type Meaning, type TextId } from "../lib/explain.ts";
 import { helpFor } from "../lib/help.ts";
-import { finish, progress as latest, say, useProgress, visit } from "../lib/learning.ts";
+import { finish, say, useProgress, visit } from "../lib/learning.ts";
 import { choices, goalOf, guide, hintFor, LESSON, NEW_GAME, roundsDone, type Exit, type GameState, type Move } from "../lib/negotiate.ts";
 import { learned } from "../lib/progress.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
@@ -101,7 +101,7 @@ export default function Page() {
     if (screen !== "pushing-in") return;
     const timer = setTimeout(() => {
       setScreen(toward === "auto" ? "talk" : "coffee");
-      if (toward === "auto") void lesson.begin({ line: OPENING_LINE, demo: demoOf(guide(NEW_GAME)) });
+      if (toward === "auto") void lesson.begin({ line: OPENING_LINE });
     }, prefersStill() ? 0 : PUSH_IN_MS);
     return () => clearTimeout(timer);
   }, [screen]);
@@ -188,9 +188,6 @@ export default function Page() {
   const said = learned(progress).filter(({ level }) => level !== "heard").map(({ word }) => word);
   const knowsPhrase = game.used.includes("ask_reduce") || REUSED.every((word) => said.includes(word));
 
-  /** Their line, to be heard out loud if it's new to them. */
-  const demoOf = (phrase: Phrase) => (helpFor(latest(), hintFor(phrase)) === 2 ? phrase : undefined);
-
   function onAnswer(result: TurnResult) {
     if (!result.heard) return;
     const { spoken, inKannada, feedback, driver, state, move } = result;
@@ -202,7 +199,6 @@ export default function Page() {
     const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
     // Asked again after English, the question is still the same one.
     const asksAgain = move === "not_kannada";
-    const teaches = guide(state);
     setMessages((all) => [
       ...all,
       {
@@ -230,8 +226,7 @@ export default function Page() {
       line: feedback.kind === "better" && isRight ? feedback.line : undefined,
     };
     if (asksAgain) return lesson.again(how);
-    const isNext = isRight && !isOver && teaches.intent !== guide(game).intent;
-    void lesson.begin({ line: driver, demo: isNext ? demoOf(teaches) : undefined, isLast: isOver }, how);
+    void lesson.begin({ line: driver, isLast: isOver }, how);
   }
 
   const playback = { speaking: voice.now?.text ?? null, play };
@@ -319,8 +314,7 @@ export default function Page() {
         sheet={sheet}
         onBack={isTalking && menuViews.some(([name]) => name === view) ? () => setView("menu") : undefined}
         onClose={() => {
-          // Picking a line there plays it.
-          if (view !== "choices") voice.stop();
+          voice.stop();
           // Closed views are taken away, so nothing in them counts as seen later.
           setView("menu");
         }}
@@ -355,8 +349,6 @@ export default function Page() {
                   onClick={() => {
                     setChosen(phrase);
                     sheet.current?.close();
-                    lesson.hush();
-                    if (demoOf(phrase)) void voice.say(phrase.kannada, "tutor");
                   }}
                 >
                   {explain(label, language)}

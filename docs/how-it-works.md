@@ -20,7 +20,7 @@ for what you meant and one for how you said it. The seller's lines are saved aud
 he answers right away.
 
 Each question is its own round, on one screen. He speaks, and your answer is right under his line, with what each
-word means below it. If it's new to you, you hear it once too. You tap to speak and tap to finish, and what he says
+word means below it. Nobody says it for you unless you tap "Hear it". You tap to speak and tap to finish, and what he says
 back starts the next round, with one short line on how it went. If the browser won't play his voice by itself, his
 line is still there to read, with a button to hear it. `lib/useLesson.ts` runs the rounds and
 `components/Conversation.tsx` draws them. Dotted words show what they mean when you tap them, and the words are in

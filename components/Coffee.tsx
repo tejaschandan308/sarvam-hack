@@ -2,11 +2,11 @@
 
 import { useContext, useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
-import { GOODBYE, ORDER_IDS, orderOf, REUSED, type OrderId } from "../lib/coffee.ts";
+import { GOODBYE, ORDER_IDS, orderOf, REUSED } from "../lib/coffee.ts";
 import { text } from "../lib/explain.ts";
 import { helpFor } from "../lib/help.ts";
-import { finish, progress as latest, say, useProgress } from "../lib/learning.ts";
-import { learned, type Event } from "../lib/progress.ts";
+import { finish, say, useProgress } from "../lib/learning.ts";
+import { learned } from "../lib/progress.ts";
 import type { Line } from "../lib/scene.ts";
 import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
@@ -39,9 +39,8 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   const id = ORDER_IDS[at];
   const { task, reply, hint, done: gained, missed } = orderOf(id);
   // The sugar line borrows its phrase, so it can start from memory even the first time.
-  const startOf = (events: Event[], id: OrderId) => helpFor(events, id === "sugar" && knowsPhrase ? [] : orderOf(id).hint);
   const progress = useProgress();
-  const { help, more } = useHelp(id, startOf(progress, id));
+  const { help, more } = useHelp(id, helpFor(progress, id === "sugar" && knowsPhrase ? [] : hint));
   const saidToManju = REUSED.every((id) => learned(progress).some(({ word, said }) => word === id && said.includes("auto")));
   const isNew = progress.every(({ kind }) => kind === "heard");
   const spell = useSpell();
@@ -49,11 +48,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
   const script = useContext(ScriptContext);
   const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, script }, onStart: lesson.hush, onAnswer });
 
-  /** Heard out loud first if it's new. */
-  function roundOf(at: number): Round {
-    const { says, reply } = orderOf(ORDER_IDS[at]);
-    return { line: says, demo: startOf(latest(), ORDER_IDS[at]) === 2 ? reply : undefined };
-  }
+  const roundOf = (at: number): Round => ({ line: orderOf(ORDER_IDS[at]).says });
 
   useEffect(() => {
     void lesson.begin(roundOf(0));

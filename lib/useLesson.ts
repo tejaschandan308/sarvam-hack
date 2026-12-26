@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Meaning } from "./explain.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line } from "./scene.ts";
-import { loadClip, type useVoice } from "./useVoice.ts";
+import type { useVoice } from "./useVoice.ts";
 
 /** One question, with your answer right under it. */
 export type Round = {
   line: Line;
-  /** Your line, said out loud once after theirs, because it's new to you. */
-  demo?: Line;
   /** They're only saying goodbye, so there's nothing to answer. */
   isLast?: boolean;
 };
@@ -27,7 +25,6 @@ export type Result = {
   line?: Line;
 };
 
-const DEMO_AFTER_MS = 400;
 /** Long enough to take in his last line before the scene changes. */
 const OVER_AFTER_MS = 1_200;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,12 +63,11 @@ export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onOver
     return mine === turn.current && now.current === null;
   }
 
+  /** They speak, and then nobody does until you tap something. */
   async function begin(to: Round, how: Result | null = null) {
     setRound(to);
     setResult(how);
-    if (to.demo) loadClip(to.demo.kannada, "tutor").catch(() => {});
     if (!(await say(to.line))) return;
-    if (to.demo && (await afterPause(DEMO_AFTER_MS))) void voice.say(to.demo.kannada, "tutor");
     if (to.isLast && onOver && (await afterPause(OVER_AFTER_MS))) onOver();
   }
 

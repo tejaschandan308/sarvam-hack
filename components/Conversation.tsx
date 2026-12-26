@@ -7,7 +7,7 @@ import { text, type Meaning as Explained, type TextId } from "../lib/explain.ts"
 import type { Line } from "../lib/scene.ts";
 import { hasSoftMarks } from "../lib/scripts.ts";
 import type { Result, useLesson } from "../lib/useLesson.ts";
-import type { useVoice } from "../lib/useVoice.ts";
+import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { idsIn, word } from "../lib/words.ts";
 import { Kannada } from "./Kannada.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
@@ -155,6 +155,11 @@ export function YourTurn({ status, mic, line, goal, hint, help, onHelp, reminder
   const fresh = newWords(line.roman);
   const shown = isLineShown ? [] : idsIn(line.roman).filter((id) => fresh.includes(id) || (help === 1 && hint.includes(id)));
   useSeen(shown);
+
+  // Ready for "Hear it", so it plays right away.
+  useEffect(() => {
+    if (isLineShown) loadClip(line.kannada, "tutor").catch(() => {});
+  }, [isLineShown, line.kannada]);
 
   async function hear() {
     if (isListening) return voice.stop();
