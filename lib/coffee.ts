@@ -19,8 +19,7 @@ type Miss = Exclude<Outcome, "right">;
 export type Order = {
   /** What he says to you. */
   says: Line;
-  /** His words to listen for, and the first hint. See Yours. */
-  listenFor: string[];
+  /** The first hint, by word. See Help. */
   hint: string[];
   /** What to do, while the line itself is still hidden. */
   task: Meaning;
@@ -29,7 +28,7 @@ export type Order = {
   /** What you got done. */
   done: Meaning;
   /** Why it isn't over yet, and what he says to that. */
-  missed: Partial<Record<Miss, { title: Meaning; answer: Line; /** The title already says what to do. */ saysTask?: boolean }>>;
+  missed: Partial<Record<Miss, { title: Meaning; answer: Line }>>;
   // "en" is a note for the judge here, wider than a translation, so other ways of saying it count too.
   replies: (Reply & { intent: Outcome })[];
 };
@@ -44,12 +43,11 @@ export const REUSED = ["swalpa", "kadime"];
 export const ORDERS = {
   coffee: {
     says: line("welcome"),
-    listenFor: ["beku"],
     hint: ["kodi"],
     task: meaningOf("tasks", "coffee"),
     reply: line("reply-order"),
     done: text("coffee-coming"),
-    missed: { other: { title: text("ask-for-coffee"), answer: line("famous"), saysTask: true }, unclear: UNCLEAR, english: ENGLISH },
+    missed: { other: { title: text("ask-for-coffee"), answer: line("famous") }, unclear: UNCLEAR, english: ENGLISH },
     replies: [
       { id: "order", intent: "right", kn: "ಒಂದು ಕಾಫಿ ಕೊಡಿ.", latin: "Ondu coffee kodi.", en: "orders coffee, however many. Just saying coffee, or one coffee, counts too. Not tea or food, and not asking the price" },
       { id: "want", intent: "right", kn: "ನನಗೆ ಕಾಫಿ ಬೇಕು.", latin: "Nanage coffee beku.", en: "wants a coffee" },
@@ -57,7 +55,6 @@ export const ORDERS = {
   },
   sugar: {
     says: line("ask"),
-    listenFor: ["eshtu"],
     hint: ["sakkare", ...REUSED],
     task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
@@ -79,12 +76,11 @@ export const ORDERS = {
   },
   pay: {
     says: line("less"),
-    listenFor: ["togolli"],
     hint: ["eshtaaytu"],
     task: meaningOf("tasks", "pay"),
     reply: line("reply-pay"),
     done: text("wants-to-pay"),
-    missed: { other: { title: text("ask-how-much"), answer: line("unpaid"), saysTask: true }, unclear: UNCLEAR, english: ENGLISH },
+    missed: { other: { title: text("ask-how-much"), answer: line("unpaid") }, unclear: UNCLEAR, english: ENGLISH },
     replies: [
       { id: "how-much", intent: "right", kn: "ಎಷ್ಟಾಯ್ತು?", latin: "Eshtaaytu?", en: "asks how much it is, what they owe, or for the bill. Not ordering something else" },
       { id: "short", intent: "right", kn: "ಎಷ್ಟು?", latin: "Eshtu?", en: "asks how much" },

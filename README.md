@@ -22,8 +22,8 @@ the grammar tables and puts you in two conversations you'd really have.
 
 It's made for someone who knows no Kannada at all:
 
-- **Words first, then the sentence.** Each round teaches two or three words, then asks you to use them.
-- **One question at a time.** You hear it, read it, answer it and find out how you did. Nothing moves on until you tap.
+- **Learn a line by saying it.** What you can say is right under the question, with the meaning of each word.
+- **Less help each time.** Once you've said a line, you get fewer words to lean on, and hints stay one tap away.
 - **Help is one tap away.** Any word with dots under it shows what it means.
 - **Mistakes are fine.** If Manju understood you, it counts, and you see a better way to say it.
 

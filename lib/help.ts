@@ -4,20 +4,11 @@
 import type { Event } from "./progress.ts";
 import { idsIn } from "./words.ts";
 
-/** 0 is only what to do, 1 adds the hint words, 2 shows the whole line. */
+/**
+ * 0 is only what to do, 1 adds the hint words, 2 shows the whole line. A line's hint words are enough of it to
+ * be understood, and not words the other person says first, or you could only repeat them.
+ */
 export type Help = 0 | 1 | 2;
-
-/** What you say in a round, and what helps you get there. */
-export type Yours = {
-  /** Words of theirs worth knowing before they speak. */
-  listenFor: string[];
-  /** The first hint: enough of your line to be understood. Not words they say first, or you could only repeat them. */
-  hint: string[];
-  roman: string;
-};
-
-/** More new words than this at once is too much to take in. */
-const MOST_NEW = 4;
 
 /**
  * Reading a word out once isn't knowing it, so it takes two goes with help before they try alone. If that's
@@ -47,14 +38,8 @@ function helpWith(word: string, events: Event[]): Help {
 export const helpFor = (events: Event[], hint: string[]): Help =>
   Math.max(0, ...hint.map((word) => helpWith(word, events))) as Help;
 
-/** Words to teach before a round, so nobody has to say one they've never seen. before is all they'd met by the last visit. */
-export function toTeach(events: Event[], before: Event[], { listenFor, hint, roman }: Yours): string[] {
-  const said = new Set(events.filter(({ kind }) => kind === "said").map(({ word }) => word));
-  const met = new Set(before.map(({ word }) => word));
-  const isNew = helpFor(events, hint) === 2
-    ? (word: string) => !said.has(word)
-    : (word: string) => !said.has(word) && !met.has(word);
-  const yours = idsIn(roman).filter(isNew);
-  const theirs = listenFor.filter((word) => !met.has(word));
-  return theirs.length + yours.length > MOST_NEW ? yours : [...theirs, ...yours];
+/** Words of a line they've never met, so they're shown with it even when the rest is up to them. before is all they'd met by the last visit. */
+export function untaught(events: Event[], before: Event[], roman: string): string[] {
+  const known = new Set([...before, ...events.filter(({ kind }) => kind === "said")].map(({ word }) => word));
+  return idsIn(roman).filter((word) => !known.has(word));
 }

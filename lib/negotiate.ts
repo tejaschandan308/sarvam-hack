@@ -1,7 +1,6 @@
 // The bargaining rules. Plain code decides the fare; the AI only voices it.
 
 import { meaningOf, text, type Meaning } from "./explain.ts";
-import type { Yours } from "./help.ts";
 import {
   fillFare,
   LOCAL_FARE,
@@ -130,19 +129,19 @@ export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3
 /** The rounds of a ride, in order: name the place, bring the price down three ways, then agree. */
 export const LESSON: Intent[] = ["destination", "too_costly", "ask_reduce", "meter", "accept"];
 
-/** For each line you can say to him: his words to listen for, and the first hint. See Yours. */
-const HELP: Partial<Record<Intent, { listenFor?: string[]; hint: string[] }>> = {
-  destination: { listenFor: ["ellige"], hint: ["koramangala-kke"] },
-  too_costly: { hint: ["tumba", "jaasti"] },
-  ask_reduce: { hint: ["swalpa", "kadime"] },
-  meter: { listenFor: ["kodi"], hint: ["haaki"] },
-  local: { hint: ["dina", "hogteeni"] },
-  offer: { hint: ["kodteeni"] },
-  walk_away: { hint: ["beda", "bere"] },
-  accept: { hint: ["hogona"] },
+/** The first hint for each line you can say to him. See Help. */
+const HINTS: Partial<Record<Intent, string[]>> = {
+  destination: ["koramangala-kke"],
+  too_costly: ["tumba", "jaasti"],
+  ask_reduce: ["swalpa", "kadime"],
+  meter: ["haaki"],
+  local: ["dina", "hogteeni"],
+  offer: ["kodteeni"],
+  walk_away: ["beda", "bere"],
+  accept: ["hogona"],
 };
 
-export const yoursFor = ({ intent, roman }: Phrase): Yours => ({ listenFor: [], hint: idsIn(roman), ...HELP[intent], roman });
+export const hintFor = ({ intent, roman }: Phrase): string[] => HINTS[intent] ?? idsIn(roman);
 
 /** What a line is for, in the learner's language, so they can say it without seeing it. */
 export function goalOf(intent: Intent, fare: number | null): Meaning {

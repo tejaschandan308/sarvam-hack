@@ -10,8 +10,8 @@ import { InScript } from "./Kannada.tsx";
 import { SPEAKER, Icon } from "./Play.tsx";
 import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
-/** Kannada in the letters you picked. Tap a dotted word to see what it means. */
-export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof useVoice> }) {
+/** Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one. */
+export function Sentence({ line, voice, withMeanings = false }: { line: Line; voice: ReturnType<typeof useVoice>; withMeanings?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
@@ -53,7 +53,7 @@ export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof
   }, [open]);
 
   return (
-    <p className="sentence" ref={box} lang={SCRIPTS[script].lang}>
+    <p className={withMeanings ? "sentence spaced" : "sentence"} ref={box} lang={SCRIPTS[script].lang}>
       {words.map(({ text, word }, i) => (
         <span key={i}>
           {i > 0 && " "}
@@ -69,6 +69,7 @@ export function Sentence({ line, voice }: { line: Line; voice: ReturnType<typeof
           ) : (
             spell({ roman: text, kannada: text })
           )}
+          {withMeanings && word && <small lang={language}>{explain(word.meaning)}</small>}
         </span>
       ))}
       {word && (

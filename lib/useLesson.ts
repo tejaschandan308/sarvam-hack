@@ -1,86 +1,79 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Meaning } from "./explain.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line } from "./scene.ts";
 import { loadClip, type useVoice } from "./useVoice.ts";
-import type { Word } from "./words.ts";
 
-/** One question: learn its words, hear it, answer it, see how you did. */
+/** One question, with your answer right under it. */
 export type Round = {
-  /** Taught before the question. */
-  words: Word[];
   line: Line;
-  /** They've heard the question already, and picked another line to answer it with. */
-  isHeard?: boolean;
+  /** Your line, said out loud once after theirs, because it's new to you. */
+  demo?: Line;
   /** They're only saying goodbye, so there's nothing to answer. */
   isLast?: boolean;
 };
 
+/** How your last answer went. It sits above what they say back, so nothing stops the conversation. */
 export type Result = {
   kind: "correct" | "better" | "wrong";
-  title: Meaning;
-  note?: Meaning;
-  /** What you were heard to say. */
-  said: Pick<Line, "roman" | "kannada">;
-  /** A better way to say it, or what to say next time. */
+  text: Meaning;
+  /** A shorter way to show it that needs no translating. */
+  tag?: string;
+  /** What you were heard to say, when it didn't work. */
+  said?: Pick<Line, "roman" | "kannada">;
+  /** A better way to say it. */
   line?: Line;
-  /** null asks the same question again. */
-  next: Round | null;
 };
 
-export type Step = "words" | "listen" | "speak" | "result" | "done";
+const DEMO_AFTER_MS = 400;
+/** Long enough to take in his last line before the scene changes. */
+const OVER_AFTER_MS = 1_200;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Takes you through a conversation a round at a time. Nothing moves on until you tap. */
-export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onDone: () => void = () => {}) {
-  const [step, setStep] = useState<Step>("words");
+/** Takes you through a conversation. They speak, you answer, and their reply is the next round. */
+export function useLesson(voice: ReturnType<typeof useVoice>, who: Voice, onOver?: () => void) {
   const [round, setRound] = useState<Round | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
+  // Goes up whenever something else takes over, so nothing planned before that still plays.
+  const turn = useRef(0);
+  const now = useRef(voice.now);
+  now.current = voice.now;
 
-  async function hear(line: Line) {
-    setFailed(false);
-    if ((await voice.say(line.kannada, who)) === "failed") setFailed(true);
-  }
+  useEffect(() => () => void turn.current++, []);
 
-  // Called straight from a tap, because phones only allow sound then.
-  function listen(to: Round) {
-    setStep("listen");
-    void hear(to.line);
-  }
-
-  function begin(to: Round) {
+  /** Before you speak or leave. */
+  function hush() {
+    turn.current++;
     voice.stop();
+  }
+
+  async function say(line: Line) {
+    setFailed(false);
+    const mine = ++turn.current;
+    const ending = await voice.say(line.kannada, who);
+    if (mine !== turn.current) return false;
+    if (ending === "failed") setFailed(true);
+    return ending === "ended";
+  }
+
+  /** True if nothing else has started in the meantime. */
+  async function afterPause(ms: number) {
+    const mine = turn.current;
+    await wait(ms);
+    return mine === turn.current && now.current === null;
+  }
+
+  async function begin(to: Round, how: Result | null = null) {
     setRound(to);
-    if (to.words.length === 0) return listen(to);
-    loadClip(to.line.kannada, who).catch(() => {});
-    setStep("words");
-  }
-
-  /** New words for a line they picked, before they say it. */
-  function teach(words: Word[]) {
-    setRound({ ...round!, words, isHeard: true });
-    setStep("words");
-  }
-
-  function next() {
-    if (step === "words" && !round!.isHeard) return listen(round!);
-    if (step === "result" && result!.next) return begin(result!.next);
-    voice.stop();
-    if (step === "listen" && round!.isLast) {
-      setStep("done");
-      return onDone();
-    }
-    setFailed(false);
-    setStep("speak");
-  }
-
-  function finish(how: Result) {
-    if (how.next) loadClip(how.next.line.kannada, who).catch(() => {});
     setResult(how);
-    setStep("result");
+    if (to.demo) loadClip(to.demo.kannada, "tutor").catch(() => {});
+    if (!(await say(to.line))) return;
+    if (to.demo && (await afterPause(DEMO_AFTER_MS))) void voice.say(to.demo.kannada, "tutor");
+    if (to.isLast && onOver && (await afterPause(OVER_AFTER_MS))) onOver();
   }
 
-  return { step, round, result, failed, begin, teach, next, finish, hear: () => void hear(round!.line) };
+  return { round, result, failed, begin, hush, again: setResult, hear: () => void say(round!.line) };
 }

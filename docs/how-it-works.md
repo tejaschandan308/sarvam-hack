@@ -11,7 +11,7 @@ Notes for anyone changing the code. The [README](../README.md) has the short ver
    It also catches phrases that were heard as nonsense, such as "Meter haaki" coming back as "Meet Rocky".
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
 4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
-   so that every word can be taught first and explained when you tap it.
+   so that every word can be explained when you tap it.
 
 The coffee stall has three rounds: order a coffee, ask for less sugar and ask what it costs. The sugar round
 reuses words from bargaining, so it hides the line until you need it. `/api/coffee` hears you
@@ -19,9 +19,12 @@ with `saaras:v4`, and `lib/judge.ts` decides what you said: two models read your
 for what you meant and one for how you said it. The seller's lines are saved audio, so
 he answers right away.
 
-Each question is its own round: learn two or three words, hear and read the question, answer it, and see
-whether you got it right. Nothing moves on until you tap. Dotted words show what they mean when you tap them,
-and the words are in `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
+Each question is its own round, on one screen. He speaks, and your answer is right under his line, with what each
+word means below it. If it's new to you, you hear it once too. You tap to speak and tap to finish, and what he says
+back starts the next round, with one short line on how it went. If the browser won't play his voice by itself, his
+line is still there to read, with a button to hear it. `lib/useLesson.ts` runs the rounds and
+`components/Conversation.tsx` draws them. Dotted words show what they mean when you tap them, and the words are in
+`lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
 look comes from `docs/learning` and `docs/clay`.
 
 The street is the way through the app: a check is a conversation you've finished, gold is the next one, and
@@ -90,9 +93,11 @@ never saved. Progress stays on one device and goes if the browser's site data is
 
 `lib/help.ts` decides how much help a line starts with, from the words in that saved progress:
 
-1. **The whole line**, after its new words are taught, until they've said it once.
+1. **The whole line**, with what each word means, until they've said it once.
 2. **What to do, and the words that matter most**, until they've said it again.
 3. **Only what to do.**
+
+A word they've never met is always shown, at any step.
 
 More help is always one tap away and never costs a reply, and a wrong answer brings the next step by itself.
 Needing help once doesn't change where a recalled word starts, but twice in a row brings its hint back. The

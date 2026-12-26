@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
 import { ORDER_IDS, orderOf } from "./coffee.ts";
-import { DRIVER_LINES, driverLine, yoursFor, type Move } from "./negotiate.ts";
+import { DRIVER_LINES, driverLine, hintFor, type Move } from "./negotiate.ts";
 import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
 import { idsHeard, idsIn, isWord, wordsIn } from "./words.ts";
 
@@ -30,15 +30,13 @@ test("a price is one word, and an unknown word has no meaning", () => {
   assert.equal(wordsIn("innooru rupaayi")[0].word?.meaning.en, "200");
 });
 
-test("a hint is part of your line, but never something they say first", () => {
-  const rides = PHRASES.map((phrase) => ({ says: phrase.intent === "destination" ? [OPENING_LINE] : FARES.flatMap((fare) => [driverLine("quote", fare), driverLine("drop", fare)]), ...yoursFor(phrase) }));
-  const orders = ORDER_IDS.map(orderOf).map(({ says, reply, listenFor, hint }) => ({ says: [says], listenFor, hint, roman: reply.roman }));
-  for (const { says, listenFor, hint, roman } of [...rides, ...orders]) {
-    const theirs = says.flatMap((line) => idsIn(line.roman));
+test("a hint is part of your line, but not something they've just said", () => {
+  const rides = PHRASES.map((phrase) => ({ says: phrase.intent === "destination" ? OPENING_LINE : driverLine("drop", 200), hint: hintFor(phrase), roman: phrase.roman }));
+  const orders = ORDER_IDS.map(orderOf).map(({ says, reply, hint }) => ({ says, hint, roman: reply.roman }));
+  for (const { says, hint, roman } of [...rides, ...orders]) {
     assert.ok(hint.length > 0, roman);
     for (const id of hint) assert.ok(idsIn(roman).includes(id), `${roman} ${id}`);
-    for (const id of listenFor) assert.ok(theirs.includes(id), `${roman} ${id}`);
     // He asks about the sugar, so that one can't be helped.
-    if (listenFor.length > 0 || roman.startsWith("Tumba")) assert.deepEqual(hint.filter((id) => theirs.includes(id) && id !== "sakkare"), [], roman);
+    assert.deepEqual(hint.filter((id) => idsIn(says.roman).includes(id) && id !== "sakkare"), [], roman);
   }
 });

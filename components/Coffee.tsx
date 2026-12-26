@@ -2,11 +2,11 @@
 
 import { useContext, useEffect, useState } from "react";
 import type { CoffeeResult } from "../app/api/coffee/route.ts";
-import { GOODBYE, ORDER_IDS, orderOf, REUSED } from "../lib/coffee.ts";
+import { GOODBYE, ORDER_IDS, orderOf, REUSED, type OrderId } from "../lib/coffee.ts";
 import { text } from "../lib/explain.ts";
 import { helpFor } from "../lib/help.ts";
-import { finish, newWords, say, useProgress } from "../lib/learning.ts";
-import { learned } from "../lib/progress.ts";
+import { finish, progress as latest, say, useProgress } from "../lib/learning.ts";
+import { learned, type Event } from "../lib/progress.ts";
 import type { Line } from "../lib/scene.ts";
 import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
@@ -18,11 +18,6 @@ import { Conversation, YourTurn } from "./Conversation.tsx";
 import { WHO, type Message } from "./Message.tsx";
 import { ScriptContext, useSpell, useText } from "./useExplain.ts";
 import { art } from "./World.tsx";
-
-const roundOf = (at: number): Round => {
-  const { says, reply, listenFor, hint } = orderOf(ORDER_IDS[at]);
-  return { words: newWords({ listenFor, hint, roman: reply.roman }), line: says };
-};
 
 /** Order a coffee, say how you like it, and pay. The sugar round uses a phrase you may know from bargaining. */
 export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, onBack, onMenu, onReview, onWords }: {
@@ -40,21 +35,28 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
 }) {
   const lesson = useLesson(voice, "seller");
   const [done, setDone] = useState(0);
-  // The next order starts once you've seen how this one went.
-  const at = lesson.step === "result" && lesson.result!.kind !== "wrong" ? done - 1 : Math.min(done, ORDER_IDS.length - 1);
+  const at = Math.min(done, ORDER_IDS.length - 1);
   const id = ORDER_IDS[at];
   const { task, reply, hint, done: gained, missed } = orderOf(id);
   // The sugar line borrows its phrase, so it can start from memory even the first time.
+  const startOf = (events: Event[], id: OrderId) => helpFor(events, id === "sugar" && knowsPhrase ? [] : orderOf(id).hint);
   const progress = useProgress();
-  const { help, more } = useHelp(id, helpFor(progress, id === "sugar" && knowsPhrase ? [] : hint));
+  const { help, more } = useHelp(id, startOf(progress, id));
   const saidToManju = REUSED.every((id) => learned(progress).some(({ word, said }) => word === id && said.includes("auto")));
+  const isNew = progress.every(({ kind }) => kind === "heard");
   const spell = useSpell();
   const t = useText();
   const script = useContext(ScriptContext);
-  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, script }, onStart: voice.stop, onAnswer });
+  const mic = useMic<CoffeeResult>({ url: "/api/coffee", fields: { order: id, script }, onStart: lesson.hush, onAnswer });
+
+  /** Heard out loud first if it's new. */
+  function roundOf(at: number): Round {
+    const { says, reply } = orderOf(ORDER_IDS[at]);
+    return { line: says, demo: startOf(latest(), ORDER_IDS[at]) === 2 ? reply : undefined };
+  }
 
   useEffect(() => {
-    lesson.begin(roundOf(0));
+    void lesson.begin(roundOf(0));
   }, []);
 
   useEffect(() => {
@@ -74,8 +76,8 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     const isOver = !miss && at === ORDER_IDS.length - 1;
     if (isOver) finish("coffee");
     const next: Round = miss
-      ? { words: [], line: miss.answer }
-      : isOver ? { words: [], line: GOODBYE, isLast: true } : roundOf(at + 1);
+      ? { line: miss.answer }
+      : isOver ? { line: GOODBYE, isLast: true } : roundOf(at + 1);
     // Don't give the line away while they're still working it out.
     const line = (miss ? help > 0 : result.mistake) ? reply : undefined;
     const title = miss ? miss.title : text(line ? "understood" : "correct");
@@ -90,13 +92,11 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       { from: "them", scene: "coffee", line: next.line, fare: null },
     ]);
     if (!miss) setDone(done + 1);
-    lesson.finish({
+    void lesson.begin(next, {
       kind: miss ? "wrong" : line ? "better" : "correct",
-      title,
-      note: miss ? (miss.saysTask || line ? undefined : task) : gained,
-      said,
-      line,
-      next,
+      text: miss ? miss.title : gained,
+      said: miss ? said : undefined,
+      line: miss ? undefined : line,
     });
   }
 
@@ -108,11 +108,12 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       voice={voice}
       done={done}
       total={ORDER_IDS.length}
-      busy={mic.state !== "idle"}
+      mic={mic}
+      isFirst={isNew}
       onBack={onBack}
       onMenu={onMenu}
     >
-      {lesson.step === "done" ? (
+      {lesson.round?.isLast ? (
         <>
           <p className="says">{t("stall-done")}</p>
           <Action tone="done" icon={ARROW} onClick={onBack}>{t("back-to-street")}</Action>
@@ -132,7 +133,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
           onHelp={more}
           reminder={id === "sugar" && saidToManju ? t("said-to-manju", { line: REUSED.map((each) => spell(word(each))).join(" ") }) : undefined}
           showEnglish={showEnglish}
-          isFirst={false}
+          isFirst={isNew}
         />
       )}
     </Conversation>

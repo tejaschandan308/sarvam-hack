@@ -2,10 +2,10 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { ORDER_IDS } from "./coffee.ts";
-import { toTeach, type Yours } from "./help.ts";
+import { untaught } from "./help.ts";
 import { add, dayOf, finishedBefore, finishing, parse, parseFinished, type Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
-import { idsHeard, idsIn, word, type Word } from "./words.ts";
+import { idsHeard, idsIn } from "./words.ts";
 
 /** Give this a new number if the events ever change shape. */
 const KEY = "swalpa:learning:v1";
@@ -75,8 +75,8 @@ export function visit(scene: Scene | null, justRead: string[] = []) {
   turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), before: progress() };
 }
 
-/** What to teach before they need it, now that they know what they know. */
-export const newWords = (yours: Yours): Word[] => toTeach(progress(), turn?.before ?? progress(), yours).map(word);
+/** The words of a line they're meeting for the first time in this visit. */
+export const newWords = (roman: string): string[] => untaught(progress(), turn?.before ?? progress(), roman);
 
 const note = <T extends object>(word: string, about: T) => {
   const time = Date.now();

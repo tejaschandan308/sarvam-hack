@@ -292,7 +292,8 @@ button.sign:active { filter: brightness(0.86); }
 /* Talking to someone: them above, one thought below */
 .stage.talk .hud, .stage.coffee .hud { position: absolute; inset: 0 0 auto; }
 .portrait { position: relative; flex: 1 1 0; min-height: min(8rem, 17cqh); background: var(--gold); overflow: hidden; }
-.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0; }
+/* As tall as it ever gets, so the picture stays still when the panel below grows. */
+.portrait img { position: absolute; inset: 0; width: 100%; height: calc(54cqh + 1.9rem); object-fit: cover; object-position: 50% 20%; opacity: 0; }
 .portrait .shown { opacity: 1; }
 .portrait .stall { object-position: 50% 40%; }
 
@@ -301,6 +302,7 @@ button.sign:active { filter: brightness(0.86); }
   z-index: 1;
   flex: none;
   min-height: 46cqh;
+  max-height: calc(83cqh + 1.9rem);
   margin-top: -1.9rem;
   padding: 1.4rem 1.25rem max(0.9rem, env(safe-area-inset-bottom));
   display: flex;
@@ -319,6 +321,13 @@ button.sign:active { filter: brightness(0.86); }
 .fine { color: var(--muted); font-size: 0.95rem; }
 /* The one button sits at the bottom of the panel, with the spare room above and below the words. */
 .panel .action { margin-top: auto; }
+/* With very large text the panel scrolls, and the button stays in reach. */
+.panel { overflow: hidden auto; }
+.panel > * { flex: none; }
+.panel .action { position: sticky; bottom: 0; z-index: 2; }
+/* So words scrolling past don't show under the button. */
+.panel .action::after { content: ""; position: absolute; z-index: -1; inset: 0 0 -4px; border-radius: inherit; box-shadow: 0 1.4rem var(--cream); }
+.panel .action ~ * { position: relative; z-index: 3; }
 .panel > :first-child { margin-top: auto; }
 .panel .link { padding: 0 1rem; }
 .panel .hear { margin: 0.2rem 0 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
@@ -355,33 +364,26 @@ button.sign:active { filter: brightness(0.86); }
 .tip button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
 .tip span span { display: block; color: #e8cfae; }
 
-/* What they said. It stays above your line while you answer. */
-.line { width: 100%; display: grid; justify-items: center; gap: 0.8rem; margin-top: 0.4rem; font-size: 1.75rem; font-weight: 750; line-height: 1.45; text-wrap: balance; }
-.line.asked { grid-template-columns: auto 1fr; align-items: center; gap: 0.7rem; margin-bottom: 0.7rem; padding: 0.5rem 0.9rem 0.5rem 0.5rem; border-radius: 1.2rem; background: #fff; font-size: min(1.15rem, 5.4vw); font-weight: 650; text-align: left; text-wrap: wrap; }
-.whole { min-height: 2.75rem; margin: 0.3rem 0 0.5rem; display: grid; place-items: center; }
+/* What they said, right above your answer */
+.asked { width: 100%; display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 0.7rem; margin-bottom: 0.6rem; padding: 0.55rem 0.9rem 0.2rem 0.55rem; border-radius: 1.2rem; background: #fff; font-size: min(1.2rem, 5.4vw); font-weight: 650; line-height: 1.45; text-align: left; animation: arrive 0.35s ease-out; }
+.asked .whole { min-height: 2.75rem; padding: 0; display: flex; align-items: center; color: var(--muted); font-size: 0.95rem; font-weight: 550; text-align: left; }
+.asked + .fine { margin: -0.2rem 0 0.5rem; }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.5rem); } }
 
-.new-words { width: 100%; margin: 0.4rem 0 1rem; display: grid; gap: 0.5rem; }
-.new-words button { width: 100%; min-height: 3.6rem; padding: 0.35rem 1rem 0.35rem 0.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.7rem; border-radius: 1.2rem; background: #fff; text-align: left; }
-.new-words b { display: block; font-size: min(1.3rem, 6vw); font-weight: 750; line-height: 1.2; }
-.new-words b:not(:lang(en)) { line-height: 1.45; }
-.new-words + .soft { margin: -0.4rem 0 0.8rem; }
-.new-words .script { color: var(--muted); font-size: 0.95rem; line-height: 1.2; }
-/* Beside the word, or under it when the two are too long for one row. */
-.new-words .english { flex: 1 0 auto; max-width: 100%; color: var(--ink); font-size: min(1.1rem, 5vw); text-align: right; }
+/* What each word means, under it, while the line is new */
+.spaced { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1rem; }
+.spaced > span { display: inline-flex; flex-direction: column; align-items: center; }
+.spaced small { max-width: 9rem; margin-top: 0.3rem; color: var(--muted); font-size: min(1rem, 4.4vw); font-weight: 550; line-height: 1.2; }
 
-/* How the round went. The whole panel changes colour, so you can't miss it. */
-.panel.correct { background: var(--mint); }
-.panel.better { background: var(--amber-tint); }
-.panel.wrong { background: var(--red-tint); }
-.verdict { text-wrap: balance; display: flex; align-items: center; gap: 0.5rem; font-size: min(1.75rem, 7.4vw); font-weight: 800; line-height: 1.15; }
-.verdict:not(:lang(en)) { line-height: 1.3; }
-.correct .verdict { color: var(--green); }
-.better .verdict { color: var(--amber); }
-.wrong .verdict { color: var(--red); }
-.note { margin-top: 0.5rem; font-size: 1.2rem; font-weight: 650; }
-.panel.correct .fine, .panel.better .fine, .panel.wrong .fine { color: var(--ink); }
-.verdict ~ .fine { margin-top: 0.5rem; }
-.fix { width: 100%; margin: 0.8rem 0; padding: 0.6rem 0.6rem 0.6rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border-radius: 1.2rem; background: rgb(255 255 255 / 0.65); text-align: left; }
+/* How your last answer went, in one line */
+.how-slot { width: 100%; }
+.how { width: 100%; margin-bottom: 0.6rem; padding: 0.45rem 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 1.2rem; font-weight: 750; line-height: 1.25; animation: arrive 0.35s ease-out; }
+.how .icon { flex: none; }
+.how.correct { background: var(--mint); color: var(--green); }
+.how.better { background: var(--amber-tint); color: var(--amber); }
+.how.wrong { background: var(--red-tint); color: var(--red); }
+.how .fine { color: var(--ink); font-weight: 500; }
+.how button { min-height: 2.75rem; color: var(--ink); text-align: left; }
 
 /* What to do, a little smaller once the hint is under it. */
 .says:has(+ .words-hint) { font-size: min(1.75rem, 6.6vw); }
@@ -468,7 +470,10 @@ button.sign:active { filter: brightness(0.86); }
 
 /* Short phones: shrink the picture before the words */
 @media (max-height: 700px) {
-  .panel { padding-top: 1.1rem; }
+  .panel { padding-top: 0.9rem; }
+  .how { margin-bottom: 0.4rem; padding-block: 0.3rem; font-size: 0.95rem; }
+  .asked { margin-bottom: 0.4rem; padding-block: 0.4rem 0; font-size: min(1.1rem, 5vw); line-height: 1.4; }
+  .panel .hear { margin: 0; }
   .says { margin-top: 0.25rem; font-size: min(1.85rem, 7.9vw); }
   .meaning { margin-top: 0.2rem; }
   .action { min-height: 3.5rem; }

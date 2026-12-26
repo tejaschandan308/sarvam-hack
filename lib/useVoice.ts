@@ -26,20 +26,31 @@ export function loadClip(text: string, voice: Voice): Promise<string> {
   return clip;
 }
 
+/** A moment of nothing. */
+const SILENCE = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA";
+
 /** One shared player, so voices never overlap and phones keep it unlocked after the first tap. */
 export function useVoice() {
   const [now, setNow] = useState<Now<Voice> | null>(null);
-  const [{ say, stop }] = useState(() => {
+  const [{ say, stop, unlock }] = useState(() => {
     let audio: HTMLAudioElement | null = null;
-    return createPlayer<Voice>({
-      speaker: () => (audio ??= new Audio()),
+    const speaker = () => (audio ??= new Audio());
+    /** Call straight from a tap, so phones let someone speak a moment later. */
+    const unlock = () => {
+      if (audio) return;
+      speaker().src = SILENCE;
+      speaker().play().catch(() => {});
+    };
+    const player = createPlayer<Voice>({
+      speaker,
       load: loadClip,
       onChange: (next) => {
         setNow(next);
         if (next?.state === "playing") hear(next.text);
       },
     });
+    return { ...player, unlock };
   });
   useEffect(() => stop, [stop]);
-  return { say, stop, now };
+  return { say, stop, unlock, now };
 }
