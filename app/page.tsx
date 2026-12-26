@@ -6,8 +6,8 @@ import { Coffee } from "../components/Coffee.tsx";
 import { Conversation, YourTurn } from "../components/Conversation.tsx";
 import { Explore } from "../components/Explore.tsx";
 import { Languages, Menu, Original, type MenuView } from "../components/Menu.tsx";
+import { Character, picturesOf } from "../components/Character.tsx";
 import { FareTag } from "../components/FareTag.tsx";
-import { Manju, MANJU } from "../components/Manju.tsx";
 import { WHO, type Message } from "../components/Message.tsx";
 import { Notebook } from "../components/Notebook.tsx";
 import { PhraseList } from "../components/PhraseList.tsx";
@@ -27,7 +27,7 @@ import { prefersStill } from "../lib/prefersStill.ts";
 import type { Voice } from "../lib/sarvam.ts";
 import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, OPENING_LINE, PHRASES, type Line, type Phrase, type Scene } from "../lib/scene.ts";
 import { isScript, type Script } from "../lib/scripts.ts";
-import { reactionTo, WAITING, type Face } from "../lib/reactions.ts";
+import { REACT_MS, reactionTo, WAITING, type Face } from "../lib/reactions.ts";
 import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Result } from "../lib/useLesson.ts";
 import { useMic } from "../lib/useMic.ts";
@@ -42,8 +42,6 @@ const PUSH_IN_MS = 450;
 
 type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "words";
 type View = "menu" | MenuView | "review";
-/** Long enough to see how he took it, before he answers. */
-const REACT_MS = 700;
 
 const TITLES: Record<View, TextId> = {
   menu: "menu",
@@ -89,7 +87,7 @@ export default function Page() {
   useEffect(() => {
     // Have his first line and his faces ready, so they show the moment you walk up.
     loadClip(OPENING_LINE.kannada, "driver").catch(() => {});
-    for (const name of [...MANJU, "ride", "depart", "coffee"]) new Image().src = art(name);
+    for (const name of [...picturesOf("manju"), ...picturesOf("seller"), "ride", "depart"]) new Image().src = art(name);
     if (localStorage.getItem(HIDE_ENGLISH)) setShowEnglish(false);
     const savedLanguage = localStorage.getItem(LANGUAGE);
     if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
@@ -271,7 +269,7 @@ export default function Page() {
           {...WHO.auto}
           portrait={
             <>
-              <Manju face={mic.state === "idle" ? face : "listen"} reaction={reaction} isListening={mic.state !== "idle"} isTalking={isManjuTalking} />
+              <Character who="manju" face={mic.state === "idle" ? face : "listen"} reaction={reaction} isListening={mic.state !== "idle"} isTalking={isManjuTalking} />
               {game.fare !== null && <FareTag fare={game.fare} isAgreed={game.status === "deal"} />}
             </>
           }

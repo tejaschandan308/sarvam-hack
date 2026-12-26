@@ -7,6 +7,7 @@ import { text } from "../lib/explain.ts";
 import { helpFor } from "../lib/help.ts";
 import { finish, say, useProgress } from "../lib/learning.ts";
 import { learned } from "../lib/progress.ts";
+import { gestureFor, REACT_MS, type Gesture } from "../lib/reactions.ts";
 import type { Line } from "../lib/scene.ts";
 import { useHelp } from "../lib/useHelp.ts";
 import { useLesson, type Round } from "../lib/useLesson.ts";
@@ -14,10 +15,10 @@ import { useMic } from "../lib/useMic.ts";
 import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { word } from "../lib/words.ts";
 import { Action, ARROW } from "./Action.tsx";
+import { Character } from "./Character.tsx";
 import { Conversation, YourTurn } from "./Conversation.tsx";
 import { WHO, type Message } from "./Message.tsx";
 import { ScriptContext, useSpell, useText } from "./useExplain.ts";
-import { art } from "./World.tsx";
 
 /** Order a coffee, say how you like it, and pay. The sugar round uses a phrase you may know from bargaining. */
 export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, onBack, onMenu, onReview, onWords }: {
@@ -35,6 +36,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
 }) {
   const lesson = useLesson(voice, "seller");
   const [done, setDone] = useState(0);
+  const [reaction, setReaction] = useState<{ gesture?: Gesture }>({});
   const at = Math.min(done, ORDER_IDS.length - 1);
   const id = ORDER_IDS[at];
   const { task, reply, hint, done: gained, missed } = orderOf(id);
@@ -65,6 +67,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     if (result.heard === null) return;
     const { heard, outcome } = result;
     const said = { roman: heard, kannada: result.spoken };
+    setReaction({ gesture: gestureFor(outcome) });
     if (outcome === "right") say(heard);
     const miss = outcome === "right" ? null : missed[outcome]!;
     if (miss) more();
@@ -92,13 +95,21 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
       text: miss ? miss.title : gained,
       said: miss ? said : undefined,
       line: miss ? undefined : line,
-    });
+    }, REACT_MS);
   }
 
   return (
     <Conversation
       {...WHO.coffee}
-      portrait={<img src={art("coffee")} alt="" className="stall" />}
+      portrait={
+        <Character
+          who="seller"
+          face="smile"
+          reaction={reaction}
+          isListening={mic.state !== "idle"}
+          isTalking={voice.now?.voice === "seller" && voice.now.state === "playing"}
+        />
+      }
       lesson={lesson}
       voice={voice}
       done={done}

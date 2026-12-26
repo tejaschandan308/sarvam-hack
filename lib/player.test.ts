@@ -38,7 +38,7 @@ test("a line is over when its clip ends, not when it starts", async () => {
 });
 
 test("an old clip that ends late can't end a newer line", async () => {
-  const { audio, states, say } = setup();
+  const { audio, states, say, stop } = setup();
   const first = say("one", "driver");
   await tick();
   const oldEnd = audio.onended!;
@@ -50,6 +50,8 @@ test("an old clip that ends late can't end a newer line", async () => {
   await tick();
   assert.equal(second, "");
   assert.equal(states.at(-1), "two playing");
+  // Otherwise its timer keeps the tests from finishing.
+  stop();
 });
 
 test("a clip that loads after it was stopped never plays", async () => {

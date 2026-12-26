@@ -37,16 +37,19 @@ design is in `docs/explore`.
 
 Manju shows how he took what you said before he answers: he nods when it worked, shakes his head when it didn't, and
 tilts it when he couldn't make you out. He laughs when you beat him to a better price or make a silly offer, never at
-a mistake. `lib/reactions.ts` picks the reaction from his move, and `components/Manju.tsx` plays it. The fare hangs
+a mistake. `lib/reactions.ts` picks the reaction from his move, and `components/Character.tsx` plays it. The fare hangs
 next to him and counts down when you win a round (`components/FareTag.tsx`), so the screen below doesn't repeat it.
 With reduced motion, only his face and the number change.
+
+The coffee seller nods, shakes his head and tilts it for the same reasons. He has one face, so it doesn't change.
 
 In Review, each reply has one of three marks: correct, understood but there's a better way to say it, or
 try again. It checks grammar, not pronunciation, and speech recognition can fix a mistake before the
 check sees it. Stars count both the fare and how many sentences were correct.
 
 The people and autos are in `public/art/clay`, from the design in `docs/clay`. The `manju` files are its `listen`,
-`quote` and `laugh` pictures with his head cut out, so it can move, and the auto painted in behind it. The street in
+`quote` and `laugh` pictures with his head cut out, so it can move, and the auto painted in behind it. The `seller`
+files are its `coffee` picture done the same way. The street in
 `public/art/explore` is the one from `docs/explore` with its shine and road reflections toned down. Explore
 shows all of it, and the drive after a ride shows the same street from closer up (`components/World.tsx`).
 

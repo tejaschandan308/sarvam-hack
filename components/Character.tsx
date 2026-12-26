@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { prefersStill } from "../lib/prefersStill.ts";
-import type { Face, Gesture, Reaction } from "../lib/reactions.ts";
+import type { Gesture } from "../lib/reactions.ts";
 import { art } from "./World.tsx";
 
-const FACES: Face[] = ["listen", "quote", "laugh"];
-export const MANJU = ["manju", ...FACES.map((face) => `manju-${face}`)];
+/** Each picture is the scene without the head, and then the head once for every face they have. */
+const FACES = { manju: ["listen", "quote", "laugh"], seller: ["smile"] };
+type Who = keyof typeof FACES;
+export const picturesOf = (who: Who) => [who, ...FACES[who].map((face) => `${who}-${face}`)];
 
 const still = { rotate: "0deg", translate: "0 0" };
 const GESTURES: Record<Gesture, { keys: Keyframe[]; ms: number }> = {
@@ -15,11 +17,12 @@ const GESTURES: Record<Gesture, { keys: Keyframe[]; ms: number }> = {
   tilt: { keys: [still, { rotate: "7deg", translate: "1% 1%", offset: 0.2 }, { rotate: "7deg", translate: "1% 1%", offset: 0.75 }, still], ms: 1_800 },
 };
 
-/** Manju in his auto. His head is a layer of its own, so it can move. */
-export function Manju({ face, reaction, isListening, isTalking }: {
-  face: Face;
+/** Who you're talking to. Their head is a layer of its own, so it can move. */
+export function Character({ who, face, reaction, isListening, isTalking }: {
+  who: Who;
+  face: string;
   /** Each new one is played once. */
-  reaction: Reaction;
+  reaction: { gesture?: Gesture };
   isListening: boolean;
   isTalking: boolean;
 }) {
@@ -33,12 +36,12 @@ export function Manju({ face, reaction, isListening, isTalking }: {
   }, [reaction]);
 
   return (
-    <div className="manju">
-      <img src={art("manju")} alt="" />
+    <div className={`character ${who}`}>
+      <img src={art(who)} alt="" />
       <div className="head" ref={head}>
         <div className={isListening ? "listening" : isTalking ? "talking" : undefined}>
-          {FACES.map((name) => (
-            <img key={name} src={art(`manju-${name}`)} alt="" hidden={name !== face} />
+          {FACES[who].map((name) => (
+            <img key={name} src={art(`${who}-${name}`)} alt="" hidden={name !== face} />
           ))}
         </div>
       </div>

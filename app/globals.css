@@ -294,12 +294,15 @@ button.sign:active { filter: brightness(0.86); }
 .portrait { position: relative; flex: 1 1 0; min-height: min(8rem, 17cqh); background: var(--gold); overflow: hidden; }
 /* As tall as it ever gets, so the picture stays still when the panel below grows. */
 .portrait { --tall: calc(54cqh + 1.9rem); }
-.portrait .stall { position: absolute; inset: 0; width: 100%; height: var(--tall); object-fit: cover; object-position: 50% 40%; }
-/* A square that covers the portrait. His head is placed on it in the picture's own proportions, and turns at the neck. */
-.manju { --side: max(100cqw, var(--tall)); position: absolute; top: calc((var(--tall) - var(--side)) * 0.2); left: calc((100cqw - var(--side)) / 2); width: var(--side); height: var(--side); }
-.manju img { width: 100%; height: 100%; }
-.head { position: absolute; left: 24.155%; top: 11.594%; width: 47.665%; height: 48.631%; }
-.head, .head > div { transform-origin: 46% 92%; }
+/* A square that covers the portrait. The head is placed on it in the picture's own proportions, and turns at the neck. */
+.character { --side: max(100cqw, var(--tall)); position: absolute; top: calc((var(--tall) - var(--side)) * var(--from-top)); left: calc((100cqw - var(--side)) / 2); width: var(--side); height: var(--side); }
+.character.manju { --from-top: 0.2; }
+.character.seller { --from-top: 0.4; }
+.character img { width: 100%; height: 100%; }
+.head { position: absolute; }
+.manju .head { left: 24.155%; top: 11.594%; width: 47.665%; height: 48.631%; }
+.seller .head { left: 48.309%; top: 10.306%; width: 38.647%; height: 39.936%; }
+.head, .head > div { transform-origin: 47% 92%; }
 .head > div { height: 100%; transition: transform 0.35s ease-out; }
 .head > .listening { transform: rotate(3deg) scale(1.04); }
 .head > .talking { animation: chat 0.42s ease-in-out infinite alternate; }

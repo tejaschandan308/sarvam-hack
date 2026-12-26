@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Move } from "./negotiate.ts";
-import { reactionTo } from "./reactions.ts";
+import { gestureFor, reactionTo } from "./reactions.ts";
 
 const MOVES: Move[] = ["quote", "drop", "hold", "repeat", "lowball", "last_price", "not_kannada", "unclear", "ask_destination", "deal", "leave"];
 
@@ -23,4 +23,10 @@ test("he nods when it worked, shakes his head when it didn't, and tilts it when 
   assert.equal(reactionTo("repeat", false, true).gesture, "shake");
   assert.equal(reactionTo("unclear", false, true).gesture, "tilt");
   assert.equal(reactionTo("not_kannada", false, true).gesture, "tilt");
+});
+
+test("the coffee seller nods at the right line, and tilts his head only when he didn't catch it", () => {
+  assert.equal(gestureFor("right"), "nod");
+  for (const outcome of ["unclear", "english"] as const) assert.equal(gestureFor(outcome), "tilt");
+  for (const outcome of ["none", "more", "other"] as const) assert.equal(gestureFor(outcome), "shake");
 });
