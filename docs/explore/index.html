@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Swalpa • An evening in Indiranagar</title>
+<style>
+@font-face{font-family:Nunito;src:url(assets/400Regular.woff)}@font-face{font-family:Nunito;font-weight:700;src:url(assets/700Bold.woff)}@font-face{font-family:Fraunces;font-weight:700;src:url(assets/title.woff)}
+*{box-sizing:border-box}body{margin:0;background:#0c1527;color:#fff9ee;font:16px Nunito,sans-serif;display:grid;justify-items:center}
+button{cursor:pointer;font:inherit;font-weight:700;color:inherit;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:focus-visible{outline:3px solid #31cbea;outline-offset:2px}
+main{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,57vh,500px);height:min(100vh,1080px);width:min(100vw,57dvh,500px);height:min(100dvh,1080px);min-height:590px;box-shadow:0 0 65px #0007;container-type:inline-size}
+#street{position:absolute;inset:0;transform-origin:var(--cx,50%) var(--cy,50%);transition:transform .65s cubic-bezier(.2,.65,.24,1);background:center/100% 100% no-repeat url(assets/street.webp)}
+#street:before{content:"";position:absolute;inset:0;background:linear-gradient(#071124da, #0a10287a 8%,transparent 18%, transparent 80%,#061026b5 92%,#061026fa)}
+header,nav{position:absolute;display:flex;align-items:center;justify-content:space-between;left:5.2%;right:5.2%;transition:opacity .25s}
+header{top:max(env(safe-area-inset-top),2.7%);align-items:flex-start;text-shadow:0 1px 8px #020827b8}
+small{font-size:clamp(10px,2.9cqw,14px);font-weight:700;letter-spacing:.17em}
+h1,h2,p{margin:0}h1,h2{font:700 9cqw/1.15 Fraunces,Georgia,serif;letter-spacing:-.035em}h1{margin-top:3px}
+.round,.pin,.chip{box-shadow:0 3px 12px #0a0c2345,0 2px 2px #08091352}
+.round{width:44px;height:44px;background:#101b32e8;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffff45}
+svg{flex-shrink:0;width:1.32em;height:1.32em;vertical-align:middle}
+.pin{position:absolute;width:max-content;display:flex;align-items:center;justify-content:center;gap:7px;transform:translate(-50%,-100%);border-radius:22px;white-space:nowrap;min-height:40px;padding:0 14px;border:1.5px solid #fff9;font-size:clamp(14px,4cqw,19px);background:#0e1c32ed;color:#fffbef;transition:opacity .22s;letter-spacing:-.02em}
+.pin::before{content:"";position:absolute;inset:-6px}
+.pin:after{content:"";position:absolute;top:100%;border:7px solid transparent;border-top-color:#122038}
+.pin.done{color:#142a29;background:#fffaee}.pin.done:after{border-top-color:#fffaee}.done svg{background:#138361;color:white;border-radius:50%;padding:3px}
+.pin.next{min-height:48px;color:#27170a;background:linear-gradient(#ffe280,#ffbd30);font-size:clamp(15px,4.55cqw,22px);border-color:#fff3be;box-shadow:0 3px 0 #b96616,0 6px 16px #34180366,0 0 18px #ffbe3452}
+.next:after{border-top-color:#ffbe30;border-width:10px}.pin.locked svg{width:1.1em}.pin:active{filter:brightness(.84)}
+nav{bottom:max(3.2%,env(safe-area-inset-bottom));background:#0b1834f5;border-radius:35px;box-shadow:0 4px 20px #0004;padding:6px;border:1px solid #ffffff47}
+nav button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:46px;flex:1;border-radius:30px;font-size:clamp(14px,4.1cqw,18px)}
+nav button:first-child{background:#ffdb81;color:#28201b}
+.track{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pup{position:absolute;width:16%;transform:translate(-50%,-92%);filter:drop-shadow(1px 4px 3px #120908aa);transition:top 1s ease-in-out,left 1s ease-in-out;pointer-events:none}
+#pup img{width:100%;display:block}
+#street:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 49% 28%,#ffbd4736,transparent 6%),radial-gradient(ellipse at 74% 51%,#ffae342d,transparent 16%);pointer-events:none;animation:glow 3.9s infinite alternate}
+@keyframes glow{0%{opacity:.3}100%{opacity:1}}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#070d1c33,#080c22a6);opacity:0;transition:opacity .3s}
+.zoom #street{transform:scale(1.48)}.zoom #shade{opacity:1}.zoom header,.zoom nav,.zoom .pin,.zoom #pup,.zoom .track{opacity:0;pointer-events:none}
+dialog{position:absolute;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:85%;background:#fff8e9;color:#242238;border:0;border-radius:30px 30px 0 0;padding:6.2cqw 6.2cqw max(6.2cqw,env(safe-area-inset-bottom));box-shadow:0 -5px 25px #0c0c2533;z-index:4}
+dialog[open]{animation:up .34s ease-out both}dialog::backdrop{background:none}@keyframes up{from{transform:translateY(100%)}}
+dialog .round{position:absolute;right:4%;top:12px;background:#f3e9d6;color:#30293a;box-shadow:none}
+dialog small{display:block;color:#246354;max-width:82%;line-height:1.45;margin:3px 0 15px}
+h2{font-size:7.1cqw;margin-bottom:12px}
+p{font-size:clamp(15px,4.35cqw,20px);line-height:1.4}
+.answer,.action{width:100%;border-radius:17px;min-height:50px;padding:10px;margin-top:11px;font-size:clamp(16px,4.6cqw,22px);box-shadow:0 3px 0 #d6c9ad;background:#fffefd;border:1px solid #dfd3b8}
+.action{color:white;background:#13604f;box-shadow:0 3px 0 #093f36;border:0;margin-top:20px}.hint{color:#89410f;min-height:44px;margin:5px auto 0;display:block}
+#hear{display:flex;align-items:center;gap:8px;min-height:44px;color:#126250}
+#note{margin-top:12px;color:#8e401d;font-weight:700}
+.list{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eadac0;padding:13px 0}
+.list span{color:#63594b;text-align:right}#toast{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);border-radius:22px;padding:10px 16px;background:#11273e;color:#ffedb4;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px #0005;pointer-events:none}
+#toast:empty,#note:empty{display:none}
+@media (prefers-reduced-motion:reduce){*,:before,:after{transition:none!important;animation:none!important}}
+</style>
+<main>
+<div id="street">
+<svg class="track" viewBox="0 0 890 1780" preserveAspectRatio="none" aria-hidden="true"><g id="paws"></g></svg>
+<div id="pup"><img src="assets/recall.webp" alt=""></div>
+<div id="pins"></div>
+</div>
+<header><div><small id="progress"></small><h1>Indiranagar</h1></div><button class="round" id="info" aria-label="View chapter and reset preview"></button></header>
+<nav><button id="explore" aria-current="page"></button><button id="book"></button></nav>
+<div id="shade"></div>
+<div role="status" id="toast"></div>
+<dialog aria-labelledby="heading"><button aria-label="Close" class="round" id="close"></button><section></section></dialog>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const icons={book:'M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21',pin:'M20 10C20 15 12 22 12 22S4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10Z',menu:'M4 8H20M4 16H17',lock:'M7 10V7A5 5 0 0 1 17 7V10M5 10H19V21H5ZM12 14V17',check:'M3 12L9 18L21 5',next:'M4 12H20M13 5L20 12L13 19',x:'M6 6L18 18M18 6L6 18',sound:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(k==='check'?3.5:2)+'"><path d="'+icons[k]+'"/></svg>';
+$('#info').innerHTML=icon('menu');$('#close').innerHTML=icon('x');$('#explore').innerHTML=icon('pin')+'Explore';$('#book').innerHTML=icon('book')+'My Kannada';
+const stops=[
+{label:'Get an auto',name:'Manju',pos:[27,66],pup:[43,76],q:'The fare is too high.',task:'Ask Manju to lower it a little.',answers:['Swalpa kadime maadi.','Sari, hogona.'],yes:0,why:'Kadime means less. You can use it again when you order coffee.',no:'That means “Okay, let’s go.” Try asking for less.',words:[['Swalpa','A little'],['Kadime','Less']]},
+{label:'Order coffee',name:'Darshini',pos:[71,46.4],pup:[52,61],q:'How much sugar?',task:'You asked Manju for a lower fare. Which words would you use for less sugar?',answers:['Sakkare beda.','Sakkare swalpa kadime haaki.'],yes:1,why:'You used kadime for a lower fare and now for less sugar. Try asking the fruit seller for a price.',no:'That means no sugar at all. Try asking for a little less.',words:[['Sakkare','Sugar'],['Haaki','Add']]},
+{label:'Buy fruit',name:'Fruit stall',pos:[23,28.2],pup:[39,42],q:'A kilo of bananas',task:'You’ve picked out the fruit. Ask how much it costs.',answers:['Eshtu?','Beda.'],yes:0,why:'Eshtu means “how much?” It works for a bus fare too.',no:'Beda means you don’t want it. Look for the question.',words:[['Eshtu','How much?']]},
+{label:'Catch a bus',name:'Bus stop',pos:[73,16],pup:[69,27],q:'You’ve boarded the bus.',task:'Ask the conductor how much the ticket costs.',answers:['Ticket beda.','Ticket eshtu?'],yes:1,why:'You asked for a price at the fruit stall and again on the bus. Your evening in Indiranagar is complete.',no:'That means you don’t want a ticket. Think of the fruit stall.',words:[['Beda','Don’t want']]}];
+const lines=[[[388,1345],[450,1318],[481,1274],[496,1222],[480,1164],[445,1125]],[[382,1064],[343,1014],[335,950],[351,889],[379,821],[420,764]],[[470,715],[496,665],[496,602],[498,541],[550,499],[609,466]]];
+const key='swalpa:district-preview:v1';let n=1,last,player,timer;
+try{let saved=localStorage.getItem(key);if(/^[0-4]$/.test(saved))n=Number(saved)}catch{}
+function paint(){
+ try{localStorage.setItem(key,String(n))}catch{}
+ $('#progress').textContent='BENGALURU   ·   '+n+' OF 4';
+ const dest=stops[Math.min(3,n)];$('#pup').style.left=dest.pup[0]+'%';$('#pup').style.top=dest.pup[1]+'%';
+ $('#pins').replaceChildren();stops.forEach((s,i)=>{
+ let b=document.createElement('button'),state=i<n?'done':i===n?'next':'locked';
+ b.className='pin '+state;b.style.left=s.pos[0]+'%';b.style.top=s.pos[1]+'%';
+ b.innerHTML=(i===n?'':icon(i<n?'check':'lock'))+s.label+(i===n?icon('next'):'');
+ b.setAttribute('aria-label',s.label+' · '+(i<n?'Replay':i===n?'Next':'Locked'));b.onclick=()=>start(i);$('#pins').append(b);
+ });
+ $('#paws').innerHTML=lines.map((line,i)=>line.map(([x,y],j)=>'<g fill="'+(i<n?'#ffce53':'#fff9df')+'" opacity="'+(i<n?1:.55)+'" transform="translate('+x+' '+y+') rotate('+(j%2?18:-12)+')"><ellipse cy="4" rx="9" ry="7"/><circle cx="-10" cy="-3" r="3.5"/><circle cx="-4" cy="-10" r="3.5"/><circle cx="4" cy="-10" r="3.5"/><circle cx="10" cy="-3" r="3.5"/></g>').join('')).join('');
+}
+const main=$('main'),dlg=$('dialog'),street=$('#street');
+function show(k,h,content,focus){
+ $('#toast').textContent='';player?.pause();last??=document.activeElement;
+ $('section').innerHTML='<small>'+k+'</small><h2 id="heading" tabindex="-1">'+h+'</h2>'+content;
+ if(focus){street.style.setProperty('--cx',focus.pos[0]+'%');street.style.setProperty('--cy',(focus.pos[1]+8)+'%')}
+ main.classList.add('zoom');if(!dlg.open)dlg.show();street.inert=true;$('header').inert=true;$('nav').inert=true;$('#heading').focus({preventScroll:true})
+}
+function back(){player?.pause();dlg.close();main.classList.remove('zoom');street.inert=false;$('header').inert=false;$('nav').inert=false;last?.focus({preventScroll:true});last=null}
+$('#close').onclick=back;document.onkeydown=e=>{if(e.key==='Escape'&&dlg.open)back()};
+function action(label,fn){let b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;$('section').append(b)}
+function listen(file){let b=document.createElement('button');b.id='hear';b.innerHTML=icon('sound')+'Listen in Kannada';b.onclick=()=>{player?.pause();player=new Audio(file);player.play().catch(()=>b.textContent='Audio unavailable')};$('section').append(b)}
+function start(i){
+ const s=stops[i];if(i>n){show('UP AHEAD',s.label,'<p>Finish “'+stops[i-1].label+'” to open this conversation.</p>',s);action('Continue · '+stops[n].label,()=>start(n));return}
+ show(s.name.toUpperCase()+'  /  QUICK PRACTICE',s.q,'<p>'+s.task+'</p>',s);
+ if(i===1)listen('assets/ask.mp3');
+ s.answers.forEach((ans,j)=>{let b=document.createElement('button');b.className='answer';b.textContent=ans;b.onclick=()=>{
+ if(j!==s.yes){$('#note').textContent=s.no;return}
+ const next=i===n;if(next){n++;paint()}
+ show(next?'STOP COMPLETE':'REPLAY COMPLETE',ans,'<p>'+s.why+'</p>',s);
+ if(i===1)listen('assets/reply-less-slow.mp3');
+ action(next&&n<4?'Unlock · '+stops[n].label:'Back to the street',()=>{back();if(next)flash(n===4?'All four stops complete':stops[n].label+' unlocked')})
+ };$('section').append(b)});
+ $('section').insertAdjacentHTML('beforeend','<p role="status" id="note"></p>')
+}
+function flash(msg){clearTimeout(timer);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',2200)}
+$('#info').onclick=()=>{
+ show('SWALPA   /   DESIGN PREVIEW','An evening in Indiranagar','<p>Follow Biscuit’s pawprints. Tap the yellow stop and choose a reply. The preview starts after the ride and uses sample progress. No microphone needed.</p>');
+ action('Start from the auto',()=>{n=0;paint();back()});action('Back to the street',back)
+};
+$('#book').onclick=()=>{
+ let words=stops.slice(0,n).flatMap(x=>x.words);
+ show('SAMPLE NOTEBOOK','My Kannada',words.length?words.map(([w,m])=>'<div class="list"><b>'+w+'</b><span>'+m+'</span></div>').join(''):'<p>Meet Manju to collect your first words.</p>');
+ action('Back to the street',back)
+};
+$('#explore').onclick=()=>flash(n===4?'Tap any stop to replay':'Next · '+stops[n].label);
+paint()
+</script>
+</html>
