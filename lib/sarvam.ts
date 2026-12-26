@@ -206,7 +206,7 @@ Pick one intent:
 - greeting: only a greeting or small talk
 - other: anything else
 
-If they name an amount they will pay, the intent is offer. "offer" is null unless they named an amount in rupees.
+If they name an amount they will pay, the intent is offer. "offer" is null unless they named an amount in rupees. "Rupaayi kodteeni" or "ishtu kodteeni" without a number means the number was misheard: the intent is offer and "offer" is null, so never fill in his price. Agreeing first, as in "sari, kodteeni", is accept.
 "roman" is the transcript in simple English letters, the way people type Kannada on WhatsApp. "meaning" is a short plain translation into {language}.`;
 
 export async function understand(
