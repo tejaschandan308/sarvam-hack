@@ -4,11 +4,12 @@ import { useEffect } from "react";
 import { Action, ARROW } from "../components/Action.tsx";
 import { Character, picturesOf } from "../components/Character.tsx";
 import { Conversation } from "../components/Conversation.tsx";
-import { Ending, Links } from "../components/Ending.tsx";
+import { Ending } from "../components/Ending.tsx";
 import { Explore } from "../components/Explore.tsx";
 import { FareTag } from "../components/FareTag.tsx";
 import { MenuSheet } from "../components/MenuSheet.tsx";
 import { Notebook } from "../components/Notebook.tsx";
+import { Links, NextPlace, Recap } from "../components/Stage.tsx";
 import { art } from "../components/World.tsx";
 import { LanguageContext, ScriptContext } from "../components/useExplain.ts";
 import { explain, text } from "../lib/explain.ts";
@@ -18,12 +19,11 @@ import { useApp } from "../lib/useApp.ts";
 /** Which screen to draw. What happens on them is in lib/useApp.ts. */
 export default function Page() {
   const app = useApp();
-  const { screen, settings, playback, street, ride, coffee, ending, words, sheet, go, openTab } = app;
+  const { screen, settings, playback, street, ride, coffee, ending, next, words, sheet, go, openTab } = app;
   const { language, script, showEnglish } = settings;
   const t = (...what: Parameters<typeof text>) => explain(text(...what), language);
   const toStreet = () => openTab("explore");
-  const openReview = () => sheet.open("review");
-  const openWords = () => openTab("words");
+  const links = { onStreet: toStreet, onWords: () => openTab("words"), onReview: () => sheet.open("review") };
   const again = () => go("auto");
 
   useEffect(markReady, []);
@@ -58,7 +58,7 @@ export default function Page() {
         </Conversation>
       )}
       {screen === "ending" && (
-        <Ending {...ending} onAgain={again} onCoffee={ending.getCoffee} onReview={openReview} onWords={openWords} />
+        <Ending {...ending} next={<NextPlace {...next} />} onAgain={again} {...links} />
       )}
       {screen === "coffee" && (
         <Conversation
@@ -69,8 +69,9 @@ export default function Page() {
           onMenu={() => sheet.open("menu")}
         >
           <p className="says">{t("stall-done")}</p>
-          <Action tone="done" icon={ARROW} onClick={toStreet}>{t("back-to-street")}</Action>
-          <Links onWords={openWords} onReview={openReview} />
+          <Recap {...coffee.recap} />
+          <NextPlace {...next} />
+          <Links {...links} />
         </Conversation>
       )}
       <MenuSheet sheet={sheet} settings={settings} playback={playback} onAgain={again} />

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { Recap as Said } from "../lib/journey.ts";
 import type { Outcome } from "../lib/ride.ts";
 import { Action, ARROW } from "./Action.tsx";
 import { CHECK, Icon } from "./Play.tsx";
+import { Links, Recap } from "./Stage.tsx";
 import { Biscuit, DrivingAuto, World } from "./World.tsx";
 import { useText } from "./useExplain.ts";
 
@@ -18,13 +20,13 @@ function Card({ title, note, children }: { title: string; note?: string; childre
   );
 }
 
-/** You drive off together, or he leaves without you. */
-export function Ending({ fare, saved, exit, onAgain, onCoffee, onReview, onWords }: Outcome & {
+/** You drive off together, or he leaves without you. Then what you did, what you said, and what's next. */
+export function Ending({ fare, saved, exit, recap, next, onAgain, ...links }: Outcome & {
+  recap: Said;
+  /** The way on to the next place. */
+  next: ReactNode;
   onAgain: () => void;
-  onCoffee: () => void;
-  onReview: () => void;
-  onWords: () => void;
-}) {
+} & Parameters<typeof Links>[0]) {
   const t = useText();
   const [skip, setSkip] = useState(false);
   const [arrived, setArrived] = useState(false);
@@ -51,31 +53,19 @@ export function Ending({ fare, saved, exit, onAgain, onCoffee, onReview, onWords
           title={t(exit === "bluff" ? "bluff" : "out-of-replies")}
           note={t(exit === "bluff" ? "bluff-why" : "out-of-replies-why")}
         >
+          <Recap {...recap} />
           <Action icon={ARROW} onClick={onAgain}>{t("try-again")}</Action>
-          <Links onWords={onWords} onReview={onReview} />
+          <Links {...links} />
         </Card>
       ) : arrived ? (
-        <Card
-          title={saved > 0 ? t("you-saved", { fare: `₹${saved}` }) : t("you-paid", { fare: `₹${fare}` })}
-          note={saved > 0 ? undefined : t("next-time")}
-        >
-          <Action icon={ARROW} onClick={onCoffee}>{t("get-a-coffee")}</Action>
-          <Links onWords={onWords} onReview={onReview} />
+        <Card title={saved > 0 ? t("you-saved", { fare: `₹${saved}` }) : t("you-paid", { fare: `₹${fare}` })}>
+          <Recap {...recap} />
+          {next}
+          <Links {...links} />
         </Card>
       ) : (
         <button className="clay pill skip" onClick={() => setSkip(true)}>{t("skip")}</button>
       )}
     </>
-  );
-}
-
-/** After a conversation: the words they met, and how each reply went. */
-export function Links({ onWords, onReview }: { onWords: () => void; onReview: () => void }) {
-  const t = useText();
-  return (
-    <p className="links">
-      <button className="link" onClick={onWords}>{t("my-words")}</button>
-      <button className="link" onClick={onReview}>{t("review")}</button>
-    </p>
   );
 }

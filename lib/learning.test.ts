@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { examplesOf, placeFor } from "./examples.ts";
-import { finish, finishedScenes, hear, progress, say, see, visit } from "./learning.ts";
-import { finishedBefore, finishing, learned, nextScene, parse, parseFinished } from "./progress.ts";
+import { achieve, bestSoFar, hear, progress, say, see, visit } from "./learning.ts";
+import { learned, parse, parseFinished } from "./progress.ts";
 import { idsIn } from "./words.ts";
 
 const KEY = "swalpa:learning:v1";
+const LINES = "swalpa:lines:v1";
 const store = new Map<string, string>();
 let isBlocked = false;
 const guard = () => {
@@ -93,54 +94,11 @@ test("examples only come from places they've met the word, and never give an ans
   assert.deepEqual([placeFor("kadime"), placeFor("maadi")], ["coffee", "auto"]);
 });
 
-test("the street starts at the auto, then the coffee, then whichever was longest ago", () => {
-  assert.equal(nextScene([]), "auto");
-  assert.equal(nextScene(["auto"]), "coffee");
-  assert.equal(nextScene(["coffee"]), "auto");
-  assert.equal(nextScene(["auto", "coffee"]), "auto");
-  assert.deepEqual(finishing(["auto", "coffee"], "auto"), ["coffee", "auto"]);
-  assert.deepEqual(finishing(["auto"], "auto"), ["auto"]);
-});
-
-test("damaged progress on the street never breaks it", () => {
+test("damaged progress from before lines were saved never breaks it", () => {
   assert.equal(parseFinished(null), null);
   assert.deepEqual(parseFinished('["coffee","auto"]'), ["coffee", "auto"]);
   assert.deepEqual(parseFinished('["bus","coffee","coffee",3]'), ["coffee"]);
   for (const damaged of ["{", "{}", "null", ""]) assert.deepEqual(parseFinished(damaged), []);
-});
-
-test("a ride or an order finished before this was saved still counts, and half of one doesn't", () => {
-  const orders = 3;
-  visit("auto");
-  say("Koramangalakke hogbeku.");
-  say("Swalpa kadime maadi.");
-  visit("coffee");
-  say("Ondu coffee kodi.");
-  say("Sakkare swalpa kadime haaki.");
-  assert.deepEqual(finishedBefore(progress(), orders), []);
-  say("Eshtaaytu?");
-  assert.deepEqual(finishedBefore(progress(), orders), ["coffee"]);
-  visit("auto");
-  say("Sari, hogona.");
-  assert.deepEqual(finishedBefore(progress(), orders), ["auto", "coffee"]);
-});
-
-test("half a visit is never taken for a finished one", () => {
-  visit("coffee");
-  say("Ondu coffee kodi.");
-  say("Sakkare swalpa kadime haaki.");
-  say("Swalpa.", { isDone: false });
-  assert.deepEqual(finishedScenes(), []);
-});
-
-test("finishing is saved once, and carries on when the browser won't save", () => {
-  store.set("swalpa:finished:v1", "[]");
-  finish("coffee");
-  finish("coffee");
-  assert.equal(store.get("swalpa:finished:v1"), '["coffee"]');
-  isBlocked = true;
-  finish("auto");
-  assert.deepEqual(finishedScenes(), ["coffee", "auto"]);
 });
 
 test("a reply that got nowhere is noted, and what was on screen still counts afterwards", () => {
@@ -150,4 +108,31 @@ test("a reply that got nowhere is noted, and what was on screen still counts aft
   assert.deepEqual(levels(), { sakkare: "practised", beda: "recalled" });
   say("Sakkare swalpa kadime haaki.");
   assert.equal(levels().swalpa, "practised");
+});
+
+test("how a line was said follows what was on the screen, and other words for it count too", () => {
+  visit("coffee");
+  const go = { isShown: false, isGuess: false };
+  assert.equal(achieve("coffee", { ...go, isShown: true }), "read");
+  say("Ondu coffee kodi.");
+  see(idsIn("Sakkare eshtu haakli?"));
+  // His own word is always there, so it isn't a hint.
+  assert.equal(achieve("sugar", go), "memory");
+  say("Sakkare kammi maadi.");
+  see(["eshtaaytu"]);
+  assert.equal(achieve("pay", go), "hint");
+  assert.deepEqual(Object.values(JSON.parse(store.get(LINES)!)).map(({ how }: any) => how), ["read", "memory", "hint"]);
+});
+
+test("a guess, or a word read in My Kannada a moment ago, isn't from memory", () => {
+  visit("auto", ["haaki"]);
+  assert.equal(achieve("meter", { isShown: false, isGuess: false }), "hint");
+  assert.equal(achieve("accept", { isShown: false, isGuess: true }), "hint");
+});
+
+test("lines are remembered until you leave when the browser won't save", () => {
+  visit("auto");
+  isBlocked = true;
+  achieve("accept", { isShown: false, isGuess: false });
+  assert.equal(bestSoFar()["auto/accept"].how, "memory");
 });

@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { prefersStill } from "../lib/prefersStill.ts";
+import type { Journey } from "../lib/journey.ts";
 import type { Scene } from "../lib/scene.ts";
 import type { Tab } from "../lib/useApp.ts";
 import { ARROW } from "./Action.tsx";
 import { CHECK, Icon } from "./Play.tsx";
+import { PLACE, StageName } from "./Stage.tsx";
 import { Tabs } from "./Tabs.tsx";
 import { useText } from "./useExplain.ts";
 
 /** Where things are on the street, in shares of the picture. The signs' heights are in globals.css. */
 const STOPS = {
-  auto: { label: "get-an-auto", biscuit: [47, 74.2], door: [23, 73] },
-  coffee: { label: "order-coffee", biscuit: [52, 61], door: [68, 52] },
+  auto: { biscuit: [47, 74.2], door: [23, 73] },
+  coffee: { biscuit: [52, 61], door: [68, 52] },
 } as const;
 
 /** Drawn on the street, with no conversation yet. */
@@ -31,15 +33,15 @@ const spot = ([x, y]: readonly number[]) => ({ left: `${x}%`, top: `${y}%` });
 /** Where Biscuit was waiting the last time you saw the street, so you can watch him walk on from there. */
 let wasAt: Scene | null = null;
 
-/** The street is the way through the app: a check is done, gold is next, and the rest is on its way. */
-export function Explore({ toward, finished, next, total, onGo, onTab, language, onLanguage }: {
+/**
+ * The street is the way through the app. Every sign says what you'd do there now, gold is what to do next, and a
+ * check is a place where you've said it all from memory. You can always go to either.
+ */
+export function Explore({ toward, journey, onGo, onTab, language, onLanguage }: {
   /** The door you're walking up to. */
   toward: Scene;
-  /** Conversations they've got to the end of, and the one to do now. */
-  finished: readonly Scene[];
-  next: Scene;
-  /** How many there are. */
-  total: number;
+  /** How far they've got with each place, and which one is next. */
+  journey: Journey;
   onGo: (scene: Scene) => void;
   onTab: (tab: Tab) => void;
   /** The name of the one they read. */
@@ -47,7 +49,7 @@ export function Explore({ toward, finished, next, total, onGo, onTab, language, 
   onLanguage: () => void;
 }) {
   const t = useText();
-  const isAllDone = finished.length === total;
+  const { places, next, done, total } = journey;
   const sign = useRef<HTMLButtonElement>(null);
   const biscuit = useRef<HTMLImageElement>(null);
   const [x, y] = STOPS[toward].door;
@@ -77,18 +79,19 @@ export function Explore({ toward, finished, next, total, onGo, onTab, language, 
       <div className="backdrop">
         <div className="district" style={{ "--x": `${x}%`, "--y": `${y}%` } as CSSProperties}>
           <img src="/art/explore/street.webp" width={887} height={1774} alt="" fetchPriority="high" />
-          <Paws trail={TRAIL} isWalked={finished.includes("auto")} />
+          <Paws trail={TRAIL} isWalked={next === "coffee" || places.auto.number > 1} />
           <Paws trail={ONWARDS} />
           <img
             className="biscuit"
             ref={biscuit}
-            src={`/art/learning/${isAllDone ? "joy" : "recall"}.webp`}
+            src={`/art/learning/${done === total ? "joy" : "recall"}.webp`}
             alt=""
             style={spot(STOPS[next].biscuit)}
           />
           {(["auto", "coffee"] as const).map((scene) => {
             const isNext = scene === next;
-            const isDone = finished.includes(scene);
+            const place = places[scene];
+            const { isDone } = place;
             return (
               <button
                 key={scene}
@@ -98,10 +101,9 @@ export function Explore({ toward, finished, next, total, onGo, onTab, language, 
               >
                 {isDone && !isNext && <Icon path={CHECK} />}
                 <span>
-                  {t(STOPS[scene].label)}
-                  {isNext && isDone && <small>{t("practise-again")}</small>}
+                  {t(PLACE[scene])} <StageName place={place} />
                   {" "}
-                  {isNext !== isDone && <span className="sr-only">{t(isNext ? "next" : "done")}</span>}
+                  {(isNext || isDone) && <span className="sr-only">{t(isNext ? "next" : "done")}</span>}
                 </span>
                 {(isNext || !isDone) && <Icon path={ARROW} />}
               </button>
@@ -114,7 +116,7 @@ export function Explore({ toward, finished, next, total, onGo, onTab, language, 
           ))}
         </div>
         <header className="chapter">
-          <p>{t("street-progress", { count: finished.length, total })}</p>
+          <p>{t("street-progress", { count: done, total })}</p>
           <h2>{t("koramangala")}</h2>
         </header>
       </div>

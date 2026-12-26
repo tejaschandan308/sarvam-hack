@@ -166,7 +166,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .skip { position: absolute; z-index: 2; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom)); translate: -50%; padding-inline: 2rem; }
 
 .links { display: flex; flex-wrap: wrap; justify-content: center; }
-.card .links .link { padding: 0 1rem; font-size: min(1rem, 4.6vw); }
+.card .links .link { padding: 0 0.7rem; font-size: min(1rem, 4.6vw); }
+.action small { display: block; font-size: 0.75em; font-weight: 600; line-height: 1.2; }
+/* What they said in a conversation, and how. */
+.recap { width: 100%; margin-top: 0.4rem; text-align: left; }
+.recap li { padding: 0.25rem 0; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: min(1.05rem, 4.8vw); line-height: 1.3; }
+.recap li + li { border-top: 1px solid var(--line); }
+.recap .level { flex: none; font-size: min(0.85rem, 3.9vw); }
+.ahead { margin-top: 0.4rem; color: var(--muted); font-weight: 600; }
 /* The street at blue hour, which is the way through the app. Wider than the screen or taller, never smaller. */
 .stage.home, .stage.pushing-in, .stage.words { --night: #0c1a33; background: var(--night); }
 .stage.home, .stage.pushing-in { --district: max(100cqw, 50cqh); }
@@ -408,6 +415,7 @@ button.sign:active { filter: brightness(0.86); }
 .how button { min-height: 2.75rem; color: var(--ink); text-align: left; }
 
 /* What to do, a little smaller once the hint is under it. */
+.says:has(+ .recap) { margin-top: 0; font-size: min(1.35rem, 5.8vw); line-height: 1.3; }
 .says:has(+ .words-hint) { font-size: min(1.75rem, 6.6vw); }
 .words-hint { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding-top: 0.6rem; }
 .words-hint div { padding: 0.3rem 0.9rem; border-radius: 0.9rem; background: var(--amber-tint); }

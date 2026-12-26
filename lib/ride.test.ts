@@ -32,14 +32,14 @@ test("a whole ride: every line moves it on, and accepting finishes it", () => {
   for (const intent of ["destination", "too_costly", "ask_reduce", "meter"] as const) {
     assert.equal(rideTask(ride).id, intent);
     const answer = say(ride, intent);
-    assert.deepEqual([answer.isDone, answer.isFinished, answer.needsHelp, answer.result.kind], [true, false, false, "correct"]);
+    assert.deepEqual([answer.isDone, answer.did, answer.needsHelp, answer.result.kind], [true, intent, false, "correct"]);
     messages.push(...answer.messages);
     ride = answer.ride;
   }
   assert.equal(ride.game.fare, 180);
   const last = say(ride, "accept");
   messages.push(...last.messages);
-  assert.deepEqual([last.isDone, last.isFinished, last.next?.isLast], [true, true, true]);
+  assert.deepEqual([last.isDone, last.did, last.next?.isLast], [true, "accept", true]);
   assert.deepEqual(outcomeOfRide(last.ride), { fare: 180, saved: 70, exit: null });
   assert.deepEqual(scoreOf(last.ride.game, messages), { fare: 180, stars: 2, correct: 5, checked: 5, moneyLeft: 320, target: 140 });
 });
@@ -57,7 +57,7 @@ test("a reply that got nowhere still counts for the words in it, but doesn't end
   const { ride } = say(say(NEW_RIDE, "destination").ride, "too_costly");
   const again = say(ride, "too_costly");
   assert.equal(again.result.kind, "wrong");
-  assert.equal(again.isDone, false);
+  assert.deepEqual([again.isDone, again.did], [false, null]);
   assert.match(again.understood!.transcript, /jaasti/);
 });
 
@@ -78,4 +78,11 @@ test("a line they picked stays until it works, unless only agreeing helps", () =
   assert.equal(rideTask(say(chosen, "other").ride).id, "local");
   assert.equal(say(chosen, "local").ride.chosen, null);
   assert.equal(rideTask({ ...chosen, game: { ...chosen.game, repliesLeft: 1 } }).id, "accept");
+});
+
+test("saying something else that works counts as that line, not the one you were given", () => {
+  const { ride } = say(NEW_RIDE, "destination");
+  assert.equal(rideTask(ride).id, "too_costly");
+  assert.equal(say(ride, "meter").did, "meter");
+  assert.equal(say(ride, "accept").did, "accept");
 });

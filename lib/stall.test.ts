@@ -9,15 +9,15 @@ const reply = (heard: string, outcome = "right", mistake = false) => ({ heard, s
 
 test("three orders, and paying is the end of it", () => {
   const first = answerStall(0, reply("Ondu coffee kodi"), 2, []);
-  assert.deepEqual([first.done, first.isDone, first.isFinished, first.result.kind], [1, true, false, "correct"]);
+  assert.deepEqual([first.done, first.isDone, first.did, first.result.kind], [1, true, "coffee", "correct"]);
   assert.ok(first.result.pattern);
   const last = answerStall(2, reply("Eshtaaytu"), 2, []);
-  assert.deepEqual([last.done, last.isFinished, last.next?.isLast], [3, true, true]);
+  assert.deepEqual([last.done, last.did, last.next?.isLast], [3, "pay", true]);
 });
 
 test("the wrong amount of sugar is understood, but the round goes on", () => {
   const miss = answerStall(1, reply("Sakkare beda", "none"), 0, []);
-  assert.deepEqual([miss.done, miss.isDone, miss.needsHelp, miss.result.kind], [1, false, true, "wrong"]);
+  assert.deepEqual([miss.done, miss.isDone, miss.did, miss.needsHelp, miss.result.kind], [1, false, null, true, "wrong"]);
   assert.equal(miss.understood!.transcript, "Sakkare beda");
   // Without the line in the conversation, because they're still working it out.
   assert.deepEqual(miss.messages[0].from === "you" && miss.messages[0].feedback, { kind: "unchecked" });

@@ -33,7 +33,7 @@ look comes from `docs/learning` and `docs/clay`.
 ## Where things are
 
 - **Rules**: `lib/ride.ts` and `lib/stall.ts` say what each answer does, on top of `lib/negotiate.ts` and
-  `lib/coffee.ts`. They are plain functions that never touch the browser, so the tests play whole conversations.
+  `lib/coffee.ts`. `lib/journey.ts` says how far you've got. They are plain functions that never touch the browser, so the tests play whole conversations.
 - **Running them**: `lib/useTalk.ts` runs either conversation: the voices, the microphone, the help, the reactions and
   what gets noted. `lib/useRide.ts` and `lib/useCoffee.ts` give it the rules. `lib/useApp.ts` puts them together with
   the street, the menu, My Kannada and the settings.
@@ -42,11 +42,25 @@ look comes from `docs/learning` and `docs/clay`.
 
 ## The street
 
-The street is the way through the app: a check is a conversation you've finished, gold is the next one, and
-Biscuit waits beside it. Only a fare you agreed on or a coffee you paid for counts as finished, and it's saved
-in the browser. The coffee stall is always open, so you can practise there first. The fruit stall and the bus
-stop have no conversation yet, so they say "Coming soon". The screen is `components/Explore.tsx`, and its
-design is in `docs/explore`.
+The street is the way through the app. Each place has three stages, and its sign says which one is next:
+
+1. **Learn the lines**: the whole line is there to say.
+2. **With hints**: only the words that matter most.
+3. **On your own**: only what to do. A hint is still one tap away.
+
+A stage ends when every line there has been said that way or better, not when a conversation does. Agreeing to ₹250 at
+once finishes the ride with two of five lines learned, and asking to see a line in stage 2 leaves that line there. A
+line said from memory counts at once, whatever stage it's in, and nothing is ever taken away. A check means every line
+has been said from memory.
+
+Gold is the suggested next step: both places at stage 1, then both at stage 2, then both at stage 3. That's the "steps" at
+the top. Both places are always open, and Biscuit waits by the next one. Each conversation starts with a line on what's
+different this time, and ends with what you got done, how you said each line, and what comes next.
+
+The rules are in `lib/journey.ts`. For each line it keeps the best way it was ever said and when, in the browser under
+`swalpa:lines:v1`. For anyone who played before that was saved, it's worked out from the words they'd said and the
+conversations they'd finished, and the old progress stays as it was. The fruit stall and the bus stop have no
+conversation yet, so they say "Coming soon". The screen is `components/Explore.tsx`, and its design is in `docs/explore`.
 
 ## Feedback
 
@@ -131,18 +145,15 @@ never saved. Progress stays on one device and goes if the browser's site data is
 
 ## Help that fades
 
-`lib/help.ts` decides how much help a line starts with, from the words in that saved progress:
+The stages above decide how much help a line starts with. A line that's further along than its place gets less, so
+nobody has to read out what they already know.
 
-1. **The whole line**, with what each word means, until they've said it once.
-2. **What to do, and the words that matter most**, until they've said it again.
-3. **Only what to do.**
-
-A word they've never met is always shown, at any step.
-
-More help is always one tap away and never costs a reply, and a wrong answer brings the next step by itself.
-Needing help once doesn't change where a recalled word starts, but twice in a row brings its hint back. The
-level in My Kannada never goes down. The sugar line can start at step 3 the first time, because most of it
-was already said to Manju.
+- **A line they've never said here** starts whole, unless they know its words from somewhere else. `lib/help.ts` works
+  that out from their words, so the sugar line can start from memory the first time, because most of it was already said
+  to Manju.
+- **A word they've never met** is always shown, at any stage.
+- **More help** is always one tap away and never costs a reply, and a wrong answer brings the next step by itself. It
+  only means that line wasn't said from memory this time.
 
 ## When something goes wrong
 

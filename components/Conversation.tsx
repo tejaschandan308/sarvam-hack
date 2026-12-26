@@ -26,6 +26,7 @@ export function Conversation({ talk, portrait, showEnglish, onBack, onMenu, chil
   const { round, result, mic, done, total, speaking, play } = talk;
   const { place, speaker } = WHO[talk.scene];
   const t = useText();
+  const explain = useExplain();
   const panel = useRef<HTMLElement>(null);
   const isSpeaking = speaking === round?.line.kannada;
 
@@ -72,7 +73,7 @@ export function Conversation({ talk, portrait, showEnglish, onBack, onMenu, chil
           </div>
         </div>
         {talk.isSilent && <p className="fine" role="status">{t("sound-failed-read")}</p>}
-        {talk.isNew && !talk.isSilent && <p className="fine">{t("tap-dotted")}</p>}
+        {talk.intro && !talk.isSilent && <p className="fine">{explain(talk.intro)}</p>}
         {round.isLast ? children : <YourTurn talk={talk} showEnglish={showEnglish} />}
       </section>
     </>

@@ -18,13 +18,27 @@ pass it in, instead of working it out in a component. `npm test` fails if a comp
 
 | Screen | Component | Its props |
 | --- | --- | --- |
-| `home`, `pushing-in` | `Explore` | `app.street`: finished conversations, the next one, how many there are |
+| `home`, `pushing-in` | `Explore` | `app.street`: `journey` is the stage of each place, the next one, and the steps done |
 | `talk` | `Conversation` with Manju | `app.ride.talk`, plus the fare for `FareTag` |
-| `coffee` | `Conversation` with the seller | `app.coffee.talk` |
-| `ending` | `Ending` | `app.ending`: the fare, what they saved, why he left |
+| `coffee` | `Conversation` with the seller | `app.coffee.talk`, and `app.coffee.recap` once he's said goodbye |
+| `ending` | `Ending` | `app.ending`: the fare, what they saved, why he left, and the `recap` |
 | `words` | `Notebook` | `app.words`: every word, today's words, the counts and a word's page |
 
 `MenuSheet` is the sheet over any screen. `app.sheet.view` says what's in it, and null means closed.
+
+## Stages
+
+Each place has three: learn the lines, use hints, then on your own. `lib/journey.ts` works them out and the screens only
+show them. `components/Stage.tsx` has every piece, so they can be redesigned in one file:
+
+- **`StageName`**: a `Place`. `number` is 1 to 3, `stage` is `learn`, `hints` or `alone`, and `count` of `total` lines are
+  through it. `isDone` means every line has been said from memory, so only then does a sign get a check. It's on both
+  signs on the street and on the button at the end, so people know what they're walking into.
+- **`Recap`**: what they said, how (`read`, `hint` or `memory`), and `ahead`, one line on what changes next time.
+- **`NextPlace`**: `app.next`, straight on to the next place. It's a suggestion. Both signs always work.
+- **`Links`**: the street, their words and the review.
+
+`talk.intro` is one line on what's different this time. It's there until the first reply, then null.
 
 ## A conversation
 

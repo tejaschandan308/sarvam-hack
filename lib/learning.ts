@@ -1,20 +1,23 @@
 // Keeps the learner's progress on their device, and notes what happens during a conversation.
 
 import { useEffect, useSyncExternalStore } from "react";
-import { ORDER_IDS } from "./coffee.ts";
 import { untaught } from "./help.ts";
-import { add, dayOf, finishedBefore, finishing, parse, parseFinished, type Event } from "./progress.ts";
+import { bestBefore, cluesOf, merged, parseBest, withGo, type Best, type How } from "./journey.ts";
+import { add, dayOf, parse, parseFinished, type Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
+import { read, write } from "./store.ts";
 import { idsHeard, idsIn } from "./words.ts";
 
 /** Give this a new number if the events ever change shape. */
 const KEY = "swalpa:learning:v1";
+const LINES = "swalpa:lines:v1";
+/** From before lines were saved. It's only ever read. */
 const FINISHED = "swalpa:finished:v1";
 const NOTHING: Event[] = [];
-const NONE: Scene[] = [];
+const NONE: Best = {};
 
 let events: Event[] | null = null;
-let finished: Scene[] | null = null;
+let best: Best | null = null;
 const listeners = new Set<() => void>();
 const tellAll = () => listeners.forEach((listener) => listener());
 
@@ -41,31 +44,26 @@ function save(more: Event[]) {
   tellAll();
 }
 
-function savedFinished(): Scene[] | null {
-  try {
-    return parseFinished(localStorage.getItem(FINISHED));
-  } catch {
-    return null;
-  }
+/** The best way they've said each line. For earlier learners it starts from what they'd already done. */
+export const bestSoFar = (): Best =>
+  (best ??= parseBest(read(LINES)) ?? bestBefore(progress(), parseFinished(read(FINISHED)) ?? []));
+
+function keepBest(next: Best) {
+  best = next;
+  write(LINES, JSON.stringify(best));
 }
 
-/** The conversations they've got to the end of, the one finished longest ago first. */
-export const finishedScenes = (): Scene[] =>
-  (finished ??= savedFinished() ?? finishedBefore(progress(), ORDER_IDS.length));
-
-/** They got what they came for. Leaving early, or a ride that drove off, never gets here. */
-export function finish(scene: Scene) {
-  keepFinished(finishing(savedFinished() ?? finishedScenes(), scene));
+/**
+ * They got a line's job done, in whatever words. Call it before say(), which starts the next round. isShown: the
+ * whole line was on the screen. A guess at what they said is never called remembered. Returns how they said it.
+ */
+export function achieve(id: string, { isShown, isGuess }: { isShown: boolean; isGuess: boolean }): How {
+  const { scene, seen } = turn!;
+  const how = isShown ? "read" : isGuess || cluesOf(scene, id).some((word) => seen.has(word)) ? "hint" : "memory";
+  // Read again first, in case another tab has saved something since.
+  keepBest(withGo(merged(bestSoFar(), parseBest(read(LINES)) ?? {}), scene, id, how, Date.now()));
   tellAll();
-}
-
-function keepFinished(scenes: Scene[]) {
-  finished = scenes;
-  try {
-    localStorage.setItem(FINISHED, JSON.stringify(finished));
-  } catch {
-    // As above.
-  }
+  return how;
 }
 
 /** The round being played: where, which one, and every word that has been on screen in it. before is what they came with. */
@@ -76,8 +74,8 @@ let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen
  * Words in justRead were on screen right before, so they can't be recalled in this visit.
  */
 export function visit(scene: Scene | null, justRead: string[] = []) {
-  // Settle what counts as finished from before this was saved, so half of this visit can't be taken for it.
-  if (scene && savedFinished() === null) keepFinished(finishedScenes());
+  // Settle what they'd done before lines were saved, so this visit isn't counted twice.
+  if (scene && read(LINES) === null) keepBest(bestSoFar());
   turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), before: progress() };
 }
 
@@ -121,11 +119,11 @@ export function useSeen(words: string[], again?: unknown) {
 function subscribe(listener: () => void) {
   const refresh = () => {
     events = null;
-    finished = null;
+    best = null;
     tellAll();
   };
   const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY || event.key === FINISHED || event.key === null) refresh();
+    if (event.key === KEY || event.key === LINES || event.key === null) refresh();
   };
   listeners.add(listener);
   window.addEventListener("storage", onStorage);
@@ -136,4 +134,4 @@ function subscribe(listener: () => void) {
 }
 
 export const useProgress = (): Event[] => useSyncExternalStore(subscribe, progress, () => NOTHING);
-export const useFinished = (): Scene[] => useSyncExternalStore(subscribe, finishedScenes, () => NONE);
+export const useBest = (): Best => useSyncExternalStore(subscribe, bestSoFar, () => NONE);

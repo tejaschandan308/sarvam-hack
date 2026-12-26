@@ -20,7 +20,7 @@ export function useRide({ voice, language, onMessages, onOver }: {
 }) {
   const [ride, setRide] = useState(NEW_RIDE);
   const { game } = ride;
-  const { talk, begin, end } = useTalk<TurnResult & { heard: object }>({
+  const { talk, recap, begin, end } = useTalk<TurnResult & { heard: object }>({
     scene: "auto",
     voice,
     url: "/api/turn",
@@ -39,6 +39,7 @@ export function useRide({ voice, language, onMessages, onOver }: {
 
   return {
     talk,
+    recap,
     ride,
     /** Other things to say, once he has named a price. */
     choices: talk.round?.isLast ? [] : choices(game),

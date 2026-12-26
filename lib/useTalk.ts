@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { text } from "./explain.ts";
 import { helpFor } from "./help.ts";
-import { finish, newWords, say, useProgress, useSeen, visit } from "./learning.ts";
+import { introTo, placeOf, recapOf, startingHelp, type Go } from "./journey.ts";
+import { achieve, bestSoFar, newWords, say, useBest, useProgress, useSeen, visit } from "./learning.ts";
 import { REACT_MS, WAITING, type Face } from "./reactions.ts";
 import { WHO, type Message } from "./results.ts";
 import type { Scene } from "./scene.ts";
@@ -34,10 +35,14 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
 }) {
   const who = WHO[scene].voice;
   const events = useProgress();
+  const best = useBest();
   const lesson = useLesson(voice, who, onOver);
   const [reaction, setReaction] = useState(WAITING);
   const [face, setFace] = useState<Face>(WAITING.first);
-  const { help, more, reset: resetHelp } = useHelp(task.id, helpFor(events, task.unsure ?? task.hint));
+  /** The place as it was when they walked up, and what they've said since. */
+  const [start, setStart] = useState(() => placeOf({}, scene));
+  const [goes, setGoes] = useState<Go[]>([]);
+  const { help, more, reset: resetHelp } = useHelp(task.id, startingHelp(best, scene, task.id, helpFor(events, task.unsure ?? task.hint)));
   const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const { round, result } = lesson;
   const isOn = round !== null;
@@ -64,8 +69,12 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }, [isYourTurn, line?.kannada]);
 
   function take(answer: T) {
-    const { next, result, reaction, messages, isDone, isFinished, understood, needsHelp } = onAnswer(answer, help);
-    if (isFinished) finish(scene);
+    const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, help);
+    if (did) {
+      const isShown = help === 2 && did === task.id;
+      const how = achieve(did, { isShown, isGuess: understood?.isGuess ?? false });
+      setGoes((all) => [...all.filter(({ id }) => id !== did), { id: did, how }]);
+    }
     if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
     onMessages(messages);
     setReaction(reaction);
@@ -89,7 +98,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     isSilent: lesson.failed,
     done,
     total,
-    isNew: !events.some(({ kind }) => kind === "said"),
+    intro: isOn && done === 0 && !result ? introTo(start, !events.some(({ kind }) => kind === "said")) : null,
     task: { goal: task.goal, status: task.status, isFirst: task.isFirst, help, line, words: words.map(word), reminder: reminder && reminder.map(word) },
     mic,
     face: mic.state === "idle" ? face : "listen",
@@ -105,8 +114,12 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
 
   return {
     talk,
+    /** How it went. It stays after they leave, for the ending. */
+    recap: recapOf(scene, goes, start, placeOf(best, scene)),
     /** Starts from the first round. */
     begin(first: Round) {
+      setStart(placeOf(bestSoFar(), scene));
+      setGoes([]);
       setReaction(WAITING);
       setFace(WAITING.first);
       resetHelp();

@@ -8,7 +8,7 @@ import { patternFor } from "./patterns.ts";
 import type { Event } from "./progress.ts";
 import { reactionTo } from "./reactions.ts";
 import type { Message, TurnResult } from "./results.ts";
-import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, START_MONEY, type Phrase } from "./scene.ts";
+import { LOCAL_FARE, MAX_REPLIES, OPENING_FARE, START_MONEY, type Intent, type Phrase } from "./scene.ts";
 import type { Answer, Task } from "./talk.ts";
 import { idsHeard } from "./words.ts";
 
@@ -56,7 +56,7 @@ export function answerRide(ride: Ride, turn: Turn, before: Event[]): Answer & { 
   const better = isRight && feedback.kind === "better" ? feedback.line : undefined;
   const transcript = `${turn.heard.kannada} ${heard.roman}`;
   const next: Ride = { game: state, exit, chosen: isRight ? null : ride.chosen };
-  const did = game.fare === null ? "destination" : state.used.find((intent) => !game.used.includes(intent));
+  const did = isRight ? whatWorked(game, state) : null;
   const title = text(!isRight ? missed(turn) : better ? "understood" : "correct");
   const messages: Message[] = [
     {
@@ -82,16 +82,23 @@ export function answerRide(ride: Ride, turn: Turn, before: Event[]): Answer & { 
       said: isRight ? undefined : heard,
       line: better,
       fix: better && fixFor(spoken, better),
-      pattern: isRight && !better && did ? patternFor(did, idsHeard(transcript), "auto", before) : null,
+      pattern: did && !better ? patternFor(did, idsHeard(transcript), "auto", before) : null,
     },
     reaction: reactionTo(move, isRight, feedback.kind !== "better"),
     messages,
     isDone: isRight,
-    isFinished: state.status === "deal",
+    did,
     // A reply that got them nowhere still shows which words they can say.
     understood: driver && inKannada ? { transcript, isGuess } : null,
     needsHelp: !isRight && lineFor(next).intent === lineFor(ride).intent,
   };
+}
+
+function whatWorked(before: GameState, after: GameState): Intent {
+  if (before.fare === null) return "destination";
+  // He agrees to your price, or you to his.
+  if (after.status === "deal") return after.fare === before.fare ? "accept" : "offer";
+  return after.used.find((intent) => !before.used.includes(intent))!;
 }
 
 /** Why the round isn't over yet. */

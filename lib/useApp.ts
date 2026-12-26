@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { ORDERS } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
-import { useFinished, useProgress, useSeen, visit } from "./learning.ts";
+import { journeyOf } from "./journey.ts";
+import { useBest, useProgress, useSeen, visit } from "./learning.ts";
 import type { Choice } from "./negotiate.ts";
 import { countsOf, detailOf, notebookOf } from "./notebook.ts";
 import { prefersStill } from "./prefersStill.ts";
-import { nextScene, SCENES } from "./progress.ts";
 import { romansIn, WHO, type Message } from "./results.ts";
 import { outcomeOfRide, scoreOf } from "./ride.ts";
 import { MAX_REPLIES, OPENING_LINE, PHRASES, type Scene } from "./scene.ts";
@@ -41,7 +41,7 @@ export function useApp() {
   const settings = useSettings();
   const voice = useVoice();
   const events = useProgress();
-  const finished = useFinished();
+  const journey = journeyOf(useBest());
   const onMessages = (more: Message[]) => setMessages((all) => [...all, ...more]);
   const ride = useRide({ voice, language: settings.language, onMessages, onOver: leaveRide });
   const coffee = useCoffee({ voice, script: settings.script, onMessages });
@@ -80,8 +80,10 @@ export function useApp() {
     leaveTo("ending");
   }
 
-  /** Straight after a ride, so the review still has it. */
-  function getCoffee() {
+  /** On to whatever is next, straight from the end of a conversation. */
+  function carryOn() {
+    if (screen !== "ending" || journey.next !== "coffee") return go(journey.next);
+    // Straight after a ride, the review still has it.
     leaveTo("coffee");
     onMessages([openingOf("coffee")]);
     visit("coffee");
@@ -122,19 +124,19 @@ export function useApp() {
     /** The street. */
     street: {
       toward,
-      finished,
-      next: nextScene(finished),
-      total: SCENES.length,
+      journey,
       language: LANGUAGES[settings.language].name,
     },
     go,
+    /** At the end of a conversation: where to go next, and at which stage. */
+    next: { scene: journey.next, place: journey.places[journey.next], go: carryOn },
     openTab: (tab: Tab) => leaveTo(tab === "words" ? "words" : "home"),
     /** With Manju. */
     ride: { talk: ride.talk, fare: game.fare, isAgreed: game.status === "deal", leave: leaveRide },
     /** At the stall. */
-    coffee: { talk: coffee.talk },
+    coffee: { talk: coffee.talk, recap: coffee.recap },
     /** After the ride. */
-    ending: { ...outcomeOfRide(ride.ride), getCoffee },
+    ending: { ...outcomeOfRide(ride.ride), recap: ride.recap },
     /** My Kannada. */
     words: { ...notebookOf(events), countsOf, detailOf: (id: string) => detailOf(id, events) },
     /** The sheet. view is null while it's closed. */

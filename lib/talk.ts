@@ -77,8 +77,8 @@ export type Answer = {
   messages: Message[];
   /** The round is over. */
   isDone: boolean;
-  /** They got what they came for. */
-  isFinished: boolean;
+  /** Which line's job they got done, by the id of its task. Null if none. */
+  did: string | null;
   /** What was understood, to note the words in it. Null if nothing was. */
   understood: { transcript: string; isGuess: boolean } | null;
   /** The same thing is up next, so show a bit more of it. */
@@ -105,8 +105,8 @@ export type Talk = Playback & {
   /** Rounds behind you, out of how many. */
   done: number;
   total: number;
-  /** They've never said anything yet, so say how the dotted words work. */
-  isNew: boolean;
+  /** What's different this time. Only there until their first reply. */
+  intro: Meaning | null;
   task: ShownTask;
   mic: Mic;
   face: Face;

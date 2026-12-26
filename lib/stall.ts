@@ -77,7 +77,7 @@ export function answerStall(
       { from: "them", scene: "coffee", line: next.line, fare: null },
     ],
     isDone: !miss,
-    isFinished: isLast,
+    did: miss ? null : id,
     understood: isUnheard ? null : { transcript: heard, isGuess: false },
     needsHelp: miss !== null,
   };

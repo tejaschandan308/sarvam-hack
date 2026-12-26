@@ -18,7 +18,7 @@ export function useCoffee({ voice, script, onMessages }: {
 }) {
   const [done, setDone] = useState(0);
   const id = orderAt(done);
-  const { talk, begin, end } = useTalk<CoffeeResult & { heard: string }>({
+  const { talk, recap, begin, end } = useTalk<CoffeeResult & { heard: string }>({
     scene: "coffee",
     voice,
     url: "/api/coffee",
@@ -43,6 +43,7 @@ export function useCoffee({ voice, script, onMessages }: {
 
   return {
     talk,
+    recap,
     begin() {
       setDone(0);
       begin(roundAt(0));
