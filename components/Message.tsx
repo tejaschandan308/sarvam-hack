@@ -24,6 +24,8 @@ export type Message =
       feedback: Feedback;
       /** Why it didn't work, if it didn't. */
       reason?: Meaning;
+      /** It didn't use up a reply, so it isn't scored either. */
+      isFree?: boolean;
     };
 
 export function MessageView({ message, showEnglish, ...playback }: {

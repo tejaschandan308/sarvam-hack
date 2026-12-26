@@ -3,7 +3,7 @@ import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
 import { inDevanagari } from "./devanagari.ts";
 import { LANGUAGES } from "./explain.ts";
-import { DRIVER_LINES, driverLine, type Move } from "./negotiate.ts";
+import { DRIVER_LINES, driverLine, type Said } from "./negotiate.ts";
 import { spelled } from "./scripts.ts";
 import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
 import { word, wordsIn } from "./words.ts";
@@ -34,7 +34,7 @@ test("every line has the same words in both spellings, so each one can be tapped
   const lines = [
     OPENING_LINE,
     ...PHRASES,
-    ...(Object.keys(DRIVER_LINES) as Move[]).flatMap((move) => FARES.map((fare) => driverLine(move, fare))),
+    ...(Object.keys(DRIVER_LINES) as Said[]).flatMap((move) => FARES.map((fare) => driverLine(move, fare))),
     ...coffee.map(({ text, roman }) => ({ kannada: text, roman })),
   ];
   const ids = (text: string) => wordsIn(text).map(({ word }) => word && (word.id ?? "price"));

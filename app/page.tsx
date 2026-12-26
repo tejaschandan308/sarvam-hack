@@ -197,8 +197,6 @@ export default function Page() {
     if (state.status === "deal") finish("auto");
     if (isRight) say(`${result.heard.kannada} ${heard.roman}`, result.isGuess);
     const title = text(!isRight ? missed(result) : feedback.kind === "better" ? "understood" : "correct");
-    // Asked again after English, the question is still the same one.
-    const asksAgain = move === "not_kannada";
     setMessages((all) => [
       ...all,
       {
@@ -208,24 +206,25 @@ export default function Page() {
         line: inKannada ? heard : { ...heard, meaning: {} },
         feedback,
         reason: title,
+        isFree: !driver,
       },
-      ...(asksAgain ? [] : [{ from: "them", scene: "auto", line: driver, fare: state.fare } as const]),
+      ...(driver ? [{ from: "them", scene: "auto", line: driver, fare: state.fare } as const] : []),
     ]);
     // He laughs at a low offer, never at a mistake.
-    setPose(move === "lowball" ? "laugh" : asksAgain || move === "ask_destination" ? "listen" : "quote");
+    setPose(move === "lowball" ? "laugh" : !driver || move === "ask_destination" ? "listen" : "quote");
     setGame(state);
     setExit(result.exit);
     if (isRight) setChosen(null);
     // Another go comes with more help, unless it's now a different line.
     if (!isRight && lineFor(state).intent === next.intent) more();
     const how: Result = {
-      kind: !isRight ? "wrong" : feedback.kind === "better" ? "better" : "correct",
+      kind: !driver ? "unheard" : !isRight ? "wrong" : feedback.kind === "better" ? "better" : "correct",
       text: isRight ? gained(game, state) : title,
       tag: isRight && game.fare !== null && state.status === "playing" ? `₹${game.fare} → ₹${state.fare}` : undefined,
       said: isRight ? undefined : heard,
       line: feedback.kind === "better" && isRight ? feedback.line : undefined,
     };
-    if (asksAgain) return lesson.again(how);
+    if (!driver) return lesson.again(how);
     void lesson.begin({ line: driver, isLast: isOver }, how);
   }
 
@@ -371,6 +370,7 @@ export default function Page() {
 /** Why the round isn't over yet. */
 function missed({ move, inKannada }: Extract<TurnResult, { move: Move }>): TextId {
   if (!inKannada) return "not-kannada";
+  if (move === "unclear") return "no-catch";
   if (move === "ask_destination") return "needs-destination";
   if (move === "repeat") return "already-tried";
   if (move === "lowball") return "too-low";

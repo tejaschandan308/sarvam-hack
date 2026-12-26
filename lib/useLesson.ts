@@ -15,11 +15,12 @@ export type Round = {
 
 /** How your last answer went. It sits above what they say back, so nothing stops the conversation. */
 export type Result = {
-  kind: "correct" | "better" | "wrong";
+  /** unheard: English, or nothing they could make out. It may not be your mistake, so it doesn't look like one. */
+  kind: "correct" | "better" | "wrong" | "unheard";
   text: Meaning;
   /** A shorter way to show it that needs no translating. */
   tag?: string;
-  /** What you were heard to say, when it didn't work. */
+  /** What it heard you say, when it didn't work. */
   said?: Pick<Line, "roman" | "kannada">;
   /** A better way to say it. */
   line?: Line;

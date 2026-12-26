@@ -1,7 +1,7 @@
 // Where a word turns up in the conversations, for My Kannada.
 
 import { GOODBYE, ORDER_IDS, orderOf } from "./coffee.ts";
-import { DRIVER_LINES, driverLine, type Move } from "./negotiate.ts";
+import { DRIVER_LINES, driverLine, type Said } from "./negotiate.ts";
 import type { Learned } from "./progress.ts";
 import type { Voice } from "./sarvam.ts";
 import { OPENING_LINE, PHRASES, type Line, type Scene } from "./scene.ts";
@@ -22,7 +22,7 @@ const YOURS = [
 const THEIRS = [
   ...lines("auto", "driver", [
     OPENING_LINE,
-    ...(Object.keys(DRIVER_LINES) as Move[]).map((move) => driverLine(move, SAMPLE_FARE)),
+    ...(Object.keys(DRIVER_LINES) as Said[]).map((move) => driverLine(move, SAMPLE_FARE)),
   ]),
   ...lines("coffee", "seller", [
     ...orders.map(({ says }) => says),

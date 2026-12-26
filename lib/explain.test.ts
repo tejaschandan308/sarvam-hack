@@ -4,7 +4,7 @@ import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
 import { problems } from "./draft.ts";
 import { explain, LANGUAGES, text } from "./explain.ts";
-import { DRIVER_LINES, driverLine, type Move } from "./negotiate.ts";
+import { DRIVER_LINES, driverLine, type Said } from "./negotiate.ts";
 import { OPENING_LINE, PHRASES } from "./scene.ts";
 import { word } from "./words.ts";
 
@@ -56,7 +56,7 @@ test("a price is filled in, and English covers a language's gaps", () => {
 });
 
 test("a deal at 170 says 170 in every language, from his last offer to the receipt", () => {
-  const moves = (Object.keys(DRIVER_LINES) as Move[]).filter((move) => DRIVER_LINES[move].meaning.en!.includes("{fare}"));
+  const moves = (Object.keys(DRIVER_LINES) as Said[]).filter((move) => DRIVER_LINES[move].meaning.en!.includes("{fare}"));
   assert.ok(moves.includes("drop") && moves.includes("deal"));
   const shown = [
     ...moves.map((move) => driverLine(move, 170).meaning),

@@ -23,7 +23,7 @@ export function Review({ game, messages, showEnglish, onAgain, ...playback }: {
 } & Playback) {
   const t = useText();
   const checked = messages.flatMap((m) =>
-    m.from === "you" && m.scene === "auto" && m.feedback.kind !== "unchecked" ? [m.feedback.kind] : [],
+    m.from === "you" && m.scene === "auto" && !m.isFree && m.feedback.kind !== "unchecked" ? [m.feedback.kind] : [],
   );
   const correct = checked.filter((kind) => kind === "correct").length;
   const fare = game.status === "deal" ? game.fare : null;

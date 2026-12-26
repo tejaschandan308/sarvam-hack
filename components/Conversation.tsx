@@ -11,7 +11,7 @@ import { loadClip, type useVoice } from "../lib/useVoice.ts";
 import { idsIn, word } from "../lib/words.ts";
 import { Kannada } from "./Kannada.tsx";
 import { Bars, MicButton, type Mic } from "./MicButton.tsx";
-import { CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
+import { AGAIN, CHECK, CROSS, Icon, SPEAKER } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
@@ -112,10 +112,10 @@ function HowItWent({ result, voice }: { result: Result; voice: VoicePlayer }) {
   useSeen(line ? idsIn(line.roman) : []);
   return (
     <div className={`how ${kind}`}>
-      <Icon path={kind === "wrong" ? CROSS : CHECK} />
+      <Icon path={kind === "wrong" ? CROSS : kind === "unheard" ? AGAIN : CHECK} />
       <div>
         <p>{tag ? <><span aria-hidden="true">{tag}</span><span className="sr-only">{explain(result.text)}</span></> : explain(result.text)}</p>
-        {said && <p className="fine">{t("you-said", { line: spell(said) })}</p>}
+        {said && <p className="fine">{t("it-heard", { line: spell(said) })}</p>}
         {line && (
           <button onClick={() => void voice.say(line.kannada, "tutor")} aria-label={t("hear-line", { line: spell(line) })}>
             {t("even-better")}: <Kannada as="b" line={line} /> <Icon path={SPEAKER} />

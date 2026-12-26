@@ -30,9 +30,13 @@ export type Move =
   | "lowball"
   | "last_price"
   | "not_kannada"
+  | "unclear"
   | "ask_destination"
   | "deal"
   | "leave";
+
+/** The ones he has something to say to. */
+export type Said = Exclude<Move, "unclear">;
 
 export type Heard = { intent: Intent; offer: number | null; inKannada: boolean };
 
@@ -42,6 +46,9 @@ export const NEW_GAME: GameState = {
   repliesLeft: MAX_REPLIES,
   status: "playing",
 };
+
+/** He's still waiting for an answer, so these don't use up a reply. It may be the microphone's fault, not theirs. */
+export const isFree = (move: Move): move is "not_kannada" | "unclear" => move === "not_kannada" || move === "unclear";
 
 const DROPS: Partial<Record<Intent, number>> = {
   too_costly: 30,
@@ -76,10 +83,11 @@ export function negotiate(state: GameState, heard: Heard): { state: GameState; m
     };
   };
 
-  if (!heard.inKannada) return stay("not_kannada");
+  if (!heard.inKannada) return { state, move: "not_kannada" };
+  if (heard.intent === "other" || (heard.intent === "offer" && heard.offer === null)) return { state, move: "unclear" };
 
   if (fare === null) {
-    if (heard.intent === "greeting" || heard.intent === "other") return stay("ask_destination");
+    if (heard.intent === "greeting") return stay("ask_destination");
     return { state: { ...state, fare: OPENING_FARE, repliesLeft }, move: "quote" };
   }
 
@@ -114,7 +122,7 @@ export type Exit = "bluff" | "replies";
 export function whyHeLeft(before: GameState, heard: Heard, after: GameState): Exit | null {
   if (after.status !== "left") return null;
   const bluffedAgain =
-    before.fare !== null && heard.inKannada && heard.intent === "walk_away" && before.used.includes("walk_away");
+    before.fare !== null && heard.intent === "walk_away" && before.used.includes("walk_away");
   return bluffedAgain ? "bluff" : "replies";
 }
 
@@ -192,7 +200,7 @@ export function choices({ fare, used }: GameState): Choice[] {
 }
 
 /** All he ever says. Written by hand, so every word can be taught first and explained when you tap it. */
-export const DRIVER_LINES: Record<Move, Line> = {
+export const DRIVER_LINES: Record<Said, Line> = {
   quote: {
     kannada: "ಕೋರಮಂಗಲಕ್ಕಾ? {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
     roman: "Koramangala-kka? {fare} rupaayi aagutte.",
@@ -245,6 +253,6 @@ export const DRIVER_LINES: Record<Move, Line> = {
   },
 };
 
-export function driverLine(move: Move, fare: number | null): Line {
+export function driverLine(move: Said, fare: number | null): Line {
   return fare === null ? DRIVER_LINES[move] : fillFare(DRIVER_LINES[move], fare);
 }

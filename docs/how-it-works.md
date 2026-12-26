@@ -10,6 +10,8 @@ Notes for anyone changing the code. The [README](../README.md) has the short ver
    At the same time `gemma4`, on the same Sarvam key, checks the word-for-word version for mistakes.
    It also catches phrases that were heard as nonsense, such as "Meter haaki" coming back as "Meet Rocky".
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
+   A ride has eight replies, and only Kannada he understands uses one up. English, silence, a failed request or
+   something he can't make out are free and aren't scored. He keeps waiting for an answer to the same question.
 4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
    so that every word can be explained when you tap it.
 
@@ -107,7 +109,7 @@ was already said to Manju.
 ## Limits
 
 Every reply spends Sarvam credits, so `lib/limits.ts` caps how much one visitor and everyone together can
-play in a day. The counts live in Vercel's runtime cache, which can lose one now and then, so treat the caps
+play in a day. This has nothing to do with the eight replies in a ride, so the free ones count here too. The counts live in Vercel's runtime cache, which can lose one now and then, so treat the caps
 as close, not exact. On the production site, `/test` and the routes only it uses return 404.
 
 ## Saved audio

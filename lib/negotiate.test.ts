@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { choices, DRIVER_LINES, driverLine, guide, LESSON, NEW_GAME, negotiate, roundsDone, stars, whyHeLeft, type GameState, type Move } from "./negotiate.ts";
+import { choices, DRIVER_LINES, driverLine, guide, LESSON, NEW_GAME, negotiate, roundsDone, stars, whyHeLeft, type GameState, type Said } from "./negotiate.ts";
 import { isFare, type Intent } from "./scene.ts";
 
 const say = (state: GameState, intent: Intent, offer: number | null = null, inKannada = true) =>
@@ -33,11 +33,21 @@ test("a tactic used before he quotes still works afterwards", () => {
   assert.equal(say(early, "too_costly").state.fare, 220);
 });
 
-test("English costs a reply and never moves the fare", () => {
-  const { state, move } = say(quoted, "too_costly", null, false);
-  assert.equal(move, "not_kannada");
-  assert.equal(state.fare, 250);
-  assert.equal(state.repliesLeft, quoted.repliesLeft - 1);
+test("English, or something he can't make out, is free, even on the last reply", () => {
+  for (const before of [NEW_GAME, quoted, { ...quoted, repliesLeft: 1 }]) {
+    assert.deepEqual(say(before, "too_costly", null, false), { state: before, move: "not_kannada" });
+    assert.deepEqual(say(before, "other"), { state: before, move: "unclear" });
+    // He heard an offer, but not how much.
+    assert.deepEqual(say(before, "offer"), { state: before, move: "unclear" });
+  }
+});
+
+test("Kannada he understands uses up a reply, whether it works or not", () => {
+  const tried = say(quoted, "too_costly").state;
+  const replies: [Intent, number | null][] = [["meter", null], ["too_costly", null], ["offer", 50], ["greeting", null], ["ask_price", null]];
+  for (const [intent, offer] of replies) {
+    assert.equal(say(tried, intent, offer).state.repliesLeft, tried.repliesLeft - 1, intent);
+  }
 });
 
 test("offers: silly ones get laughed at, fair ones meet halfway, close ones seal it", () => {
@@ -128,16 +138,16 @@ test("he only calls your bluff the second time you say you'll leave", () => {
   assert.equal(exit(quoted, "walk_away"), null);
   assert.equal(exit(bluffed, "walk_away"), "bluff");
   assert.equal(exit({ ...bluffed, repliesLeft: 1 }, "walk_away"), "bluff");
-  // A first bluff on the last reply just runs out of replies, and so does one in English.
+  // A first bluff on the last reply just runs out of replies. In English it does nothing.
   assert.equal(exit({ ...quoted, repliesLeft: 1 }, "walk_away"), "replies");
-  assert.equal(exit({ ...bluffed, repliesLeft: 1 }, "walk_away", false), "replies");
+  assert.equal(exit({ ...bluffed, repliesLeft: 1 }, "walk_away", false), null);
   assert.equal(exit({ ...quoted, repliesLeft: 1 }, "accept"), null);
 });
 
 test("he drives off when you run out of replies, unless you agree", () => {
   const last = { ...quoted, repliesLeft: 1 };
   assert.equal(say(last, "ask_reduce").state.status, "left");
-  assert.equal(say(last, "other").state.status, "left");
+  assert.equal(say(last, "greeting").state.status, "left");
   assert.equal(say(last, "accept").state.status, "deal");
 });
 
@@ -164,7 +174,7 @@ test("no sequence of replies reaches a fare he cannot say", () => {
 });
 
 test("every line with a fare fills in completely", () => {
-  for (const move of Object.keys(DRIVER_LINES) as Move[]) {
+  for (const move of Object.keys(DRIVER_LINES) as Said[]) {
     const { kannada, roman, meaning } = driverLine(move, 150);
     assert.ok(![kannada, roman, meaning.en].join().includes("{fare}"));
   }

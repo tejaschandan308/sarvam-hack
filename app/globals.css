@@ -382,6 +382,7 @@ button.sign:active { filter: brightness(0.86); }
 .how.correct { background: var(--mint); color: var(--green); }
 .how.better { background: var(--amber-tint); color: var(--amber); }
 .how.wrong { background: var(--red-tint); color: var(--red); }
+.how.unheard { background: #f0dfc0; color: var(--ink); }
 .how .fine { color: var(--ink); font-weight: 500; }
 .how button { min-height: 2.75rem; color: var(--ink); text-align: left; }
 

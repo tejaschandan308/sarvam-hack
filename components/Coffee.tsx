@@ -88,7 +88,7 @@ export function Coffee({ knowsPhrase, showEnglish, voice, onMessages, onLine, on
     ]);
     if (!miss) setDone(done + 1);
     void lesson.begin(next, {
-      kind: miss ? "wrong" : line ? "better" : "correct",
+      kind: outcome === "unclear" || outcome === "english" ? "unheard" : miss ? "wrong" : line ? "better" : "correct",
       text: miss ? miss.title : gained,
       said: miss ? said : undefined,
       line: miss ? undefined : line,

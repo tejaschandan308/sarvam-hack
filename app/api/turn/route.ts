@@ -1,5 +1,5 @@
 import { isLanguage } from "../../../lib/explain.ts";
-import { driverLine, guide, negotiate, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
+import { driverLine, guide, isFree, negotiate, whyHeLeft, type Exit, type GameState, type Move } from "../../../lib/negotiate.ts";
 import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
 import { check, misheard, transcribe, understand } from "../../../lib/sarvam.ts";
@@ -24,7 +24,8 @@ export type TurnResult =
       isGuess: boolean;
       inKannada: boolean;
       feedback: Feedback;
-      driver: Line;
+      /** Null if he's still waiting for an answer to his last line. */
+      driver: Line | null;
       state: GameState;
       /** What he did, so the screen can show the right face. */
       move: Move;
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     ]);
     // Small talk is a fair start, but once he has named a price it gets them nowhere.
     const isStuck = ({ heard }: typeof understood) =>
-      !heard.inKannada || heard.intent === "other" || (heard.intent === "greeting" && state.fare !== null);
+      isFree(negotiate(state, heard).move) || (heard.intent === "greeting" && state.fare !== null);
     // Only guess when stuck, so a real sentence is never swapped for a phrase.
     const guessed = guess !== null && isStuck(understood);
     const { heard, line } = guessed
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       isGuess: guessed,
       inKannada: heard.inKannada,
       feedback,
-      driver: driverLine(next.move, next.state.fare),
+      driver: isFree(next.move) ? null : driverLine(next.move, next.state.fare),
       state: next.state,
       move: next.move,
       exit: whyHeLeft(state, heard, next.state),
