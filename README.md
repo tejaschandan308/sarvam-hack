@@ -79,8 +79,9 @@ To add a language:
 
 1. Run `npm run draft-meanings ta` with its code. Sarvam Translate drafts everything from `en.json`.
 2. Correct the draft. Single words are often wrong: "sala", meaning "times", came back as "sugar" in Hindi, Tamil and
-   Telugu. The script names any line that lost a blank such as `{speaker}` or a Kannada quote such as
-   `[Meter haaki]`. Running it again only fills in what's missing, so corrections stay.
+   Telugu. A line that lost a blank such as `{fare}`, or a Kannada quote such as `[Meter haaki]`, is not saved and
+   the script fails, because its sample price would show instead of the real one. Running it again only fills in
+   what's missing, so corrections stay.
 3. Run `npm run check-meanings ta`. It puts every line back into English next to the original, one word at a time.
 4. Add the language to `LANGUAGES` in `lib/explain.ts`, and its letters to `SCRIPTS` in `lib/scripts.ts`.
 5. Have someone who reads the language check it. So far no native reader has checked any of the four.

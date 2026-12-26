@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
+import { problems } from "./draft.ts";
 import { explain, LANGUAGES, text } from "./explain.ts";
-import { DRIVER_LINES, driverLine } from "./negotiate.ts";
+import { DRIVER_LINES, driverLine, type Move } from "./negotiate.ts";
 import { OPENING_LINE, PHRASES } from "./scene.ts";
 import { word } from "./words.ts";
 
@@ -17,14 +18,12 @@ test("every line and word has an English meaning, and none is left over", () => 
   for (const id of Object.keys(en.meanings.notes)) assert.ok(word(id).kannada, id);
 });
 
-const blanks = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
-
-test("other languages use the same ids and keep the same blanks", () => {
+test("other languages use the same ids, and keep every blank and no sample price", () => {
   for (const { name, meanings } of Object.values(LANGUAGES)) {
     for (const kind of ["words", "lines", "tasks", "notes", "screen"] as const) {
       for (const [id, text] of Object.entries(meanings[kind])) {
         assert.ok(Object.hasOwn(en.meanings[kind], id), `${name} ${id}`);
-        assert.deepEqual(blanks(text), blanks(en.meanings[kind][id]), `${name} ${id}`);
+        assert.deepEqual(problems(en.meanings[kind][id], text), [], `${name} ${id}`);
       }
     }
   }
@@ -54,6 +53,20 @@ test("a price is filled in, and English covers a language's gaps", () => {
   assert.equal(explain({ en: "less" }, "hi"), "less");
   assert.equal(explain({ hi: "कम", en: "less" }, "hi"), "कम");
   assert.equal(explain({}, "en"), "");
+});
+
+test("a deal at 170 says 170 in every language, from his last offer to the receipt", () => {
+  const moves = (Object.keys(DRIVER_LINES) as Move[]).filter((move) => DRIVER_LINES[move].meaning.en!.includes("{fare}"));
+  assert.ok(moves.includes("drop") && moves.includes("deal"));
+  const shown = [
+    ...moves.map((move) => driverLine(move, 170).meaning),
+    ...(["agreed", "deal-at", "you-paid", "choice-accept", "last-chance"] as const).map((id) => text(id, { fare: "₹170" })),
+  ];
+  for (const meaning of shown) {
+    for (const language of Object.keys(LANGUAGES)) {
+      assert.deepEqual(meaning[language as keyof typeof meaning]?.match(/₹?\d+/g), ["₹170"], `${language}: ${meaning.en}`);
+    }
+  }
 });
 
 test("the app's own words are filled in, in every language", () => {
