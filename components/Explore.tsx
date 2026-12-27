@@ -8,8 +8,10 @@ import type { Scene } from "../lib/scene.ts";
 import type { Tab } from "../lib/useApp.ts";
 import { Icon } from "./Icon.tsx";
 import { LessonSheet } from "./LessonSheet.tsx";
+import { StreetPreview, UnlockProgress } from "./StreetPreview.tsx";
 import { Tabs } from "./Tabs.tsx";
 import { PLACES } from "./places.ts";
+import { hoodAt, hoodIndex, streetView } from "./street.ts";
 import { useText } from "./useExplain.ts";
 
 /**
@@ -65,7 +67,7 @@ function walk(dog: HTMLImageElement, from: Spot, to: Spot) {
 /** Where Biscuit was waiting the last time you saw the street, so you can watch him walk on from there. */
 let wasAt: Spot | null = null;
 
-/** The street is the way through the app. The gold marker is what to do next, and you can always go to any of them. */
+/** The street is the way through the app. The gold marker is what to do next, and locked stops open a preview. */
 export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, onGo, onTab, language, onLanguage }: {
   /** The door you're walking up to. */
   toward: Spot;
@@ -87,7 +89,8 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
   /** The one on the screen. It starts with the next thing to do, and after that it's wherever they scroll. */
   const [hood, setHood] = useState<NeighbourhoodId>(hoodOf(next));
   const streets = useRef<HTMLDivElement>(null);
-  const opened = NEIGHBOURHOODS.filter(({ id }) => hoods.includes(id));
+  const { canPlay, done, total } = streetView({ hoods, places, isErrandOpen });
+  const previewing = !hoods.includes(hood);
   const biscuit = useRef<HTMLImageElement>(null);
   const [previous] = useState(() => wasAt);
   const [x, y] = STOPS[toward].door;
@@ -98,21 +101,22 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
     return walk(biscuit.current, previous, next);
   }, [previous, next]);
 
-  // Their progress can arrive after the first look, and more of the city with it.
-  useEffect(() => showHood(hoodOf(next), "instant"), [hoodOf(next), hoods.length]);
+  // Progress may arrive after the first render. A swipe alone never changes next.
+  useEffect(() => showHood(hoodOf(next), "instant"), [hoodOf(next)]);
 
   function showHood(id: NeighbourhoodId, behavior: ScrollBehavior) {
     const all = streets.current!;
-    all.scrollTo({ top: Math.max(0, hoods.indexOf(id)) * all.clientHeight, behavior });
-    setHood(hoods.includes(id) ? id : hoods[0]);
+    all.scrollTo({ top: hoodIndex(id) * all.clientHeight, behavior });
+    if (behavior === "instant") setHood(id);
   }
 
   /** Whichever fills more of the screen. */
   function onScroll({ currentTarget: { scrollTop, clientHeight } }: UIEvent<HTMLDivElement>) {
-    setHood(hoods[Math.round(scrollTop / clientHeight)] ?? hood);
+    setHood(hoodAt(scrollTop, clientHeight));
   }
 
   function start(spot: Spot, level?: Level) {
+    if (!canPlay(spot)) return;
     wasAt = next;
     setOpen(null);
     onGo(spot, { level });
@@ -121,7 +125,7 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
   return (
     <>
       <div className="streets" ref={streets} onScroll={onScroll}>
-        {opened.map(({ id, scenes }) => (
+        {NEIGHBOURHOODS.map(({ id, scenes }) => (
           <section key={id} className={`hood ${id}`} aria-label={t(id)}>
             <div className="district" style={{ "--x": `${x}%`, "--y": `${y}%` } as CSSProperties}>
               <img src={`/art/explore/${STREETS[id].picture}.webp`} width={887} height={1774} alt="" fetchPriority={id === hood ? "high" : "low"} />
@@ -135,13 +139,23 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
                   style={spot(STOPS[next].biscuit)}
                 />
               )}
-              {[...scenes, ...(isErrandOpen && hoodOf("errand") === id ? ["errand" as const] : [])].map((scene) => (
-                <button key={scene} className={`marker ${scene} ${scene === next ? "next" : ""}`} onClick={() => setOpen(scene)} aria-haspopup="dialog">
-                  <i><Icon name={PLACES[scene].icon} /></i>
-                  <span>{t(PLACES[scene].go)} {scene !== "errand" && <small>{t("level", { n: places[scene].number })}</small>}</span>
-                  {scene === next && <span className="sr-only">{t("next")}</span>}
-                </button>
-              ))}
+              {[...scenes, ...(isErrandOpen && hoodOf("errand") === id ? ["errand" as const] : [])].map((scene) => {
+                const playable = canPlay(scene);
+                return (
+                  <button
+                    key={scene}
+                    className={`marker ${scene} ${scene === next ? "next" : ""}`}
+                    data-locked={!playable || undefined}
+                    onClick={() => setOpen(scene)}
+                    aria-haspopup="dialog"
+                  >
+                    <i><Icon name={playable ? PLACES[scene].icon : "lock"} /></i>
+                    <span>{t(PLACES[scene].go)} {playable && scene !== "errand" && <small>{t("level", { n: places[scene].number })}</small>}</span>
+                    {!playable && <span className="sr-only">{t("locked")}</span>}
+                    {scene === next && <span className="sr-only">{t("next")}</span>}
+                  </button>
+                );
+              })}
             </div>
             {id === "koramangala" && <i className="rain" aria-hidden="true" />}
           </section>
@@ -156,13 +170,23 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
           <Icon name="globe" /> {language}
         </button>
       </header>
-      {hoods.filter((id) => id !== hood).map((id) => (
-        <button key={id} className="other-hood" onClick={() => showHood(id, prefersStill() ? "instant" : "smooth")}>
-          <Icon name={id === "jayanagar" ? "sun" : "moon"} /> {t(id)}
+      {NEIGHBOURHOODS.filter(({ id }) => id !== hood).map(({ id }) => (
+        <button key={id} className={`other-hood ${previewing ? "unlock-rule" : ""}`} onClick={() => showHood(id, prefersStill() ? "instant" : "smooth")}>
+          {previewing ? <UnlockProgress done={done} total={total} /> : <><Icon name={id === "jayanagar" ? "sun" : "moon"} /> {t(id)}</>}
+          <span className={id === "jayanagar" ? "down" : "up"}><Icon name="next" /></span>
         </button>
       ))}
       <Tabs on="explore" onOpen={onTab} />
-      <LessonSheet scene={open} places={places} onStart={start} onClose={() => setOpen(null)} />
+      {open && !canPlay(open) ? (
+        <StreetPreview
+          scene={open} next={next} done={done} total={total}
+          onClose={() => setOpen(null)}
+          onNext={() => {
+            showHood(hoodOf(next), "instant");
+            setOpen(next);
+          }}
+        />
+      ) : <LessonSheet scene={open} places={places} onStart={start} onClose={() => setOpen(null)} />}
     </>
   );
 }

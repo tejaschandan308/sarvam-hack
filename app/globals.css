@@ -151,6 +151,22 @@ button:disabled { cursor: default; }
 .topbar h2 { font-size: min(2.05rem, 8.2vw); }
 .other-hood { position: absolute; z-index: 2; left: 50%; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.35rem); translate: -50%; min-height: 2.75rem; padding: 0 1.1rem; display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--rim); border-radius: 2rem; background: #15233ae6; color: var(--on-navy); font-size: min(1.02rem, 4.4vw); font-weight: 700; white-space: nowrap; }
 .other-hood .icon { width: 1.15em; height: 1.15em; color: var(--gold); }
+.other-hood :is(.up, .down) { display: grid; flex: none; }
+.other-hood .down { rotate: 90deg; }
+.other-hood .up { rotate: -90deg; }
+.unlock-rule {
+  --track: #ffffff45;
+  width: calc(100% - 2 * var(--side)); padding: 0.7rem 0.95rem;
+  display: flex; gap: 0.8rem; align-items: center; border-radius: var(--round);
+  font-size: min(1rem, 4.15vw); font-weight: 700; line-height: 1.35;
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+.other-hood.unlock-rule { background: #15233af5; box-shadow: var(--lift); }
+.lesson .unlock-rule { --track: #15233a26; width: 100%; margin: 1rem 0 1.2rem; color: var(--ink); background: var(--sand); }
+.stop-count { position: relative; display: grid; place-items: center; flex: none; width: 2.8rem; aspect-ratio: 1; font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stop-count svg { position: absolute; inset: 0; width: 100%; rotate: -90deg; fill: none; stroke: var(--track); stroke-width: 3; }
+.stop-count circle + circle { stroke: var(--gold); }
+.lesson .stop-count circle + circle { stroke: var(--forest); }
 .topbar h2:lang(en) { letter-spacing: -0.02em; }
 .topbar h2:not(:lang(en)) { font-size: min(1.9rem, 7.4vw); }
 .language { min-height: 2.75rem; padding: 0 min(0.95rem, 3.8vw); display: flex; align-items: center; gap: 0.45rem; border: 1px solid var(--rim); border-radius: 2rem; background: #15233ae6; font-size: min(1.05rem, 4.5vw); font-weight: 700; }
@@ -182,6 +198,12 @@ button:disabled { cursor: default; }
 .marker.next { --face: var(--gold); box-shadow: 0 var(--edge) 0 var(--gold-edge), 0 8px 18px #0a142966; }
 .marker.next i { background: var(--navy); color: var(--gold); }
 .marker.next::after { border-top-color: var(--gold-edge); }
+.marker[data-locked] {
+  --face: #15233aeb;
+  color: var(--on-navy); border: 1px solid var(--rim); box-shadow: 0 var(--edge) 0 var(--navy-deep), var(--lift);
+}
+.marker[data-locked] i { background: #ffffff1a; color: var(--gold-soft); }
+.marker[data-locked]::after { border-top-color: var(--navy-deep); }
 .marker.auto { top: 65.5%; left: var(--near); }
 .marker.auto::after { left: 5.4rem; }
 .marker.coffee { top: 45.5%; right: var(--near); }
@@ -201,6 +223,20 @@ button:disabled { cursor: default; }
 .marker.errand::after { right: 7rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
 .marker:active { filter: brightness(0.92); }
+
+/* On short screens the street is cropped. Keep the four rows between the header and the neighbourhood switch. */
+@container (height < 42rem) {
+  .district {
+    --first-row: calc(var(--above) + 9rem);
+    --row-gap: calc((100cqh - 17.8rem - max(1rem, env(safe-area-inset-bottom))) / 3);
+  }
+  .marker:is(.house, .bus) { top: var(--first-row); }
+  .marker:is(.coffee, .shop) { top: calc(var(--first-row) + var(--row-gap)); }
+  .marker:is(.auto, .fruit) { top: calc(var(--first-row) + 2 * var(--row-gap)); }
+  .marker:is(.way, .errand) { top: calc(var(--first-row) + 3 * var(--row-gap)); }
+  .marker { font-size: min(1rem, 4.4vw); }
+  .other-hood.unlock-rule { padding: 0.5rem 0.75rem; font-size: 0.87rem; }
+}
 
 .tabs { position: absolute; z-index: 3; inset: auto var(--side) max(1rem, env(safe-area-inset-bottom)); padding: 0.35rem; display: flex; gap: 0.25rem; border: 1px solid var(--rim); border-radius: 2rem; background: var(--navy); box-shadow: var(--lift); }
 /* Words fade out before they reach it. */
