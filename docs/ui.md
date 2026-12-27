@@ -34,13 +34,13 @@ Getting around should take almost no thought. One objective, one gold button, an
 | `home`, `pushing-in` | `Explore` | `app.street`: which place is next. Tapping a marker opens a `LessonSheet` |
 | `talk` | `Conversation` with Manju | `app.ride.talk`, plus the fare for `FareTag` |
 | `coffee` | `Conversation` with the seller | `app.coffee.talk` |
-| `ending` | `Ending` | `app.ending`: which place, how the ride went, the `takeaway`, and the next lesson |
+| `ending` | `Ending` | `app.ending`: which place, how the ride went, what it did for the `level`, the `takeaway`, and what's next |
 | `words` | `Notebook` | `app.words`: every word, today's words and a word's page |
 
 `MenuSheet` is the sheet over any screen. `app.sheet.view` says what's in it, and null means closed.
 
-A lesson is a `Place` from `lib/journey.ts`, with a stage, and `preview`: one plain sentence on how much of it is up to
-them this time. Never show the names of the stages. The gold marker is a suggestion, and both always work.
+Each place is a `Place` from `lib/journey.ts`, with three `levels`: done, now or locked. The marker shows the one they're at,
+and the sheet lists all three. Done ones can be played again. The gold marker is a suggestion, and both places always work.
 
 ## A conversation
 
@@ -49,9 +49,9 @@ the line between. These are the states to design for:
 
 - **`round`**: what they say. With `isLast` it's goodbye, and nothing is left to answer. `isStuck` means it won't go on
   by itself, usually because the sound is blocked. Only then is there a Continue button.
-- **`task`**: `line` is the whole line, `parts` is the line with a gap in it, and with neither it's all up to them. A gap with a
-  `clue` shows how its words start, through `clueOf`. `showLine` shows the whole line and says it.
-- **`bank`**: the missing words to pick from, and `send` for anyone who can't talk right now.
+- **`task`**: `line` is the whole line, `cards` is the line with blanks and the words to fill them, and with neither it's all
+  up to them. `level` is how this line is played, and `needsTip` says when to mention that words can be tapped.
+- **`getHelp`** is null once the line is there, and **`goOn`** while there's a line to put together first. Null means no button.
 - **`mic.state`**: `idle`, `starting`, `recording`, `thinking`. `mic.notice` is why nothing came of it.
 - **`result`**: null, or how the last answer went.
 
@@ -67,15 +67,14 @@ the line between. These are the states to design for:
   `listen`, `quote` or `laugh`, and he uses it by himself.
 - **`isSilent`**: the sound didn't play, so say that the line can be read.
 
-What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `bank.toggle`, and `play(line, voice)` for any other line.
+What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `goOn`, `task.cards.pick` and `takeBack`, and `play(line, voice)` for any other line.
 
 ## Keep these
 
 They look like details, but the learning depends on them.
 
 1. **Show only what `task` gives you.** What's on the screen decides whether a word counts as remembered or read. If
-   `task.line` is null, don't show the line anywhere, and never show what goes in a gap,
-   beyond its clue.
+   `task.line` is null, don't show the line anywhere, or which card goes where.
 2. **Never play a voice by yourself.** They speak, and then it's quiet until the learner taps something.
 3. **Always show the text of what they say**, with dotted words that explain themselves. `Sentence` does this.
 4. **All text goes through `useText()` or `useExplain()`, and all Kannada through `<Kannada>`, `<Sentence>` or

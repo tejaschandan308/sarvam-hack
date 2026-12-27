@@ -110,29 +110,36 @@ test("a reply that got nowhere is noted, and what was on screen still counts aft
   assert.equal(levels().swalpa, "practised");
 });
 
-test("how a line was said follows what was on the screen, and other words for it count too", () => {
+test("a line counts for the level it was said at, and the last one takes saying it without reading it", () => {
   visit("coffee");
-  const go = { isShown: false, isGuess: false };
-  assert.equal(achieve("coffee", { ...go, isShown: true }), "read");
+  assert.equal(achieve("coffee", { level: 1, isOwn: true }), "read");
   say("Ondu coffee kodi.");
   see(idsIn("Sakkare eshtu haakli?"));
-  // His own word is always there, so it isn't a hint.
-  assert.equal(achieve("sugar", go), "memory");
+  // His own word is always there, so it doesn't give the line away.
+  assert.equal(achieve("sugar", { level: 3, isOwn: true }), "memory");
   say("Sakkare kammi maadi.");
+  // Read in the menu.
   see(["eshtaaytu"]);
-  assert.equal(achieve("pay", go), "hint");
+  assert.equal(achieve("pay", { level: 3, isOwn: true }), "hint");
   assert.deepEqual(Object.values(JSON.parse(store.get(LINES)!)).map(({ how }: any) => how), ["read", "memory", "hint"]);
 });
 
-test("a guess, or a word read in My Kannada a moment ago, isn't from memory", () => {
-  visit("auto", ["haaki"]);
-  assert.equal(achieve("meter", { isShown: false, isGuess: false }), "hint");
-  assert.equal(achieve("accept", { isShown: false, isGuess: true }), "hint");
+test("cards are fine at the last level, but the words were still on the screen", () => {
+  visit("auto");
+  see(["swalpa", "kadime", "maadi", "rupaayi"], true);
+  assert.equal(achieve("ask_reduce", { level: 3, isOwn: true }), "memory");
+  say("Swalpa kadime maadi.");
+  assert.equal(levels().kadime, "practised");
+});
+
+test("going on without speaking gets a line through the first two levels, and not the last", () => {
+  visit("auto");
+  assert.deepEqual(([1, 2, 3] as const).map((level) => achieve("meter", { level, isOwn: false })), ["read", "hint", "hint"]);
 });
 
 test("lines are remembered until you leave when the browser won't save", () => {
   visit("auto");
   isBlocked = true;
-  achieve("accept", { isShown: false, isGuess: false });
+  achieve("accept", { level: 3, isOwn: true });
   assert.equal(bestSoFar()["auto/accept"].how, "memory");
 });

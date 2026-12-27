@@ -6,12 +6,12 @@ import type { Mic } from "../lib/useMic.ts";
 import { Action } from "./Action.tsx";
 import { useText } from "./useExplain.ts";
 
-export function MicButton({ mic }: { mic: Mic }) {
+export function MicButton({ mic, tone }: { mic: Mic; tone?: "go" | "soft" }) {
   const t = useText();
   if (mic.state === "recording") {
     return <Action tone="stop" onClick={mic.press}><Bars recording={mic.recording} /> {t("tap-to-finish")}</Action>;
   }
-  if (mic.state === "idle") return <Action icon="mic" onClick={mic.press}>{t("tap-to-speak")}</Action>;
+  if (mic.state === "idle") return <Action icon="mic" tone={tone} onClick={mic.press}>{t("tap-to-speak")}</Action>;
   return (
     <Action tone="quiet" onClick={mic.press} disabled>
       {mic.state === "starting" ? t("one-second") : <><Bars /> {t("one-moment")}</>}

@@ -20,7 +20,6 @@ export default function Page() {
   const { screen, settings, playback, street, ride, coffee, ending, words, sheet, go, openTab } = app;
   const { language, script } = settings;
   const onStreet = () => openTab("explore");
-  const again = () => go("auto");
   const around = { showMeanings: settings.showMeanings, onBack: onStreet, onMenu: () => sheet.open("menu"), onOver: app.finish };
 
   useEffect(markReady, []);
@@ -49,9 +48,9 @@ export default function Page() {
       )}
       {screen === "coffee" && <Conversation talk={coffee.talk} portrait={<Character who="seller" {...coffee.talk} />} {...around} />}
       {screen === "ending" && (
-        <Ending {...ending} playback={playback} onStreet={onStreet} onReview={() => sheet.open("review")} onAgain={again} />
+        <Ending {...ending} playback={playback} onStreet={onStreet} onReview={() => sheet.open("review")} />
       )}
-      <MenuSheet sheet={sheet} settings={settings} playback={playback} onAgain={again} />
+      <MenuSheet sheet={sheet} settings={settings} playback={playback} onAgain={ending.again} />
     </main>
     </ScriptContext>
     </LanguageContext>

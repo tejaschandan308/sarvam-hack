@@ -1,8 +1,7 @@
 // Keeps the learner's progress on their device, and notes what happens during a conversation.
 
 import { useEffect, useSyncExternalStore } from "react";
-import { untaught } from "./help.ts";
-import { bestBefore, cluesOf, merged, parseBest, withGo, type Best, type How } from "./journey.ts";
+import { bestBefore, cluesOf, HOWS, merged, parseBest, withGo, type Best, type How, type Level } from "./journey.ts";
 import { add, dayOf, parse, parseFinished, type Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
 import { read, write } from "./store.ts";
@@ -44,7 +43,7 @@ function save(more: Event[]) {
   tellAll();
 }
 
-/** The best way they've said each line. For earlier learners it starts from what they'd already done. */
+/** How far they've got with each line. For earlier learners it starts from what they'd already done. */
 export const bestSoFar = (): Best =>
   (best ??= parseBest(read(LINES)) ?? bestBefore(progress(), parseFinished(read(FINISHED)) ?? []));
 
@@ -54,21 +53,22 @@ function keepBest(next: Best) {
 }
 
 /**
- * They got a line's job done, in whatever words. Call it before say() or pass(), which start the next round. isShown:
- * the whole line was on the screen. isHelped: part of it was. A guess at what they said is never called remembered.
- * Returns how they said it.
+ * They got a line's job done, in whatever words. Call it before say() or pass(), which start the next round. isOwn: they
+ * said it, without being shown the whole line. The last level needs that, and cards are fine there. The others only
+ * need the line to be done. Returns how that counts.
  */
-export function achieve(id: string, { isShown, isHelped = false, isGuess }: { isShown: boolean; isHelped?: boolean; isGuess: boolean }): How {
-  const { scene, seen } = turn!;
-  const how = isShown ? "read" : isHelped || isGuess || cluesOf(scene, id).some((word) => seen.has(word)) ? "hint" : "memory";
+export function achieve(id: string, { level, isOwn }: { level: Level; isOwn: boolean }): How {
+  const { scene, read: shown } = turn!;
+  const isAlone = isOwn && !cluesOf(scene, id).every((word) => shown.has(word));
+  const how = HOWS[(level === 3 && !isAlone ? 2 : level) - 1];
   // Read again first, in case another tab has saved something since.
   keepBest(withGo(merged(bestSoFar(), parseBest(read(LINES)) ?? {}), scene, id, how, Date.now()));
   tellAll();
   return how;
 }
 
-/** The round being played: where, which one, and every word that has been on screen in it. before is what they came with. */
-let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen: Set<string>; before: Event[] } | null = null;
+/** The round being played: where, which one, and every word that has been on screen in it. read is those that weren't on a card. */
+let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen: Set<string>; read: Set<string> } | null = null;
 
 /**
  * Call when a conversation starts, and with null when it's over. Nothing is noted in between.
@@ -77,20 +77,20 @@ let turn: { scene: Scene; visit: string; round: number; justRead: string[]; seen
 export function visit(scene: Scene | null, justRead: string[] = []) {
   // Settle what they'd done before lines were saved, so this visit isn't counted twice.
   if (scene && read(LINES) === null) keepBest(bestSoFar());
-  turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), before: progress() };
+  turn = scene && { scene, visit: Date.now().toString(36), round: 1, justRead, seen: new Set(justRead), read: new Set() };
 }
-
-/** The words of a line they're meeting for the first time in this visit. */
-export const newWords = (roman: string): string[] => untaught(progress(), turn?.before ?? progress(), roman);
 
 const note = <T extends object>(word: string, about: T) => {
   const time = Date.now();
   return { word, scene: turn!.scene, turn: `${turn!.visit}-${turn!.round}`, date: dayOf(time), time, ...about };
 };
 
-/** These words are on screen, so saying them now isn't remembering them. */
-export function see(words: string[]) {
-  for (const word of words) turn?.seen.add(word);
+/** These words are on screen, so saying them now isn't remembering them. On cards, they still have to be put in order. */
+export function see(words: string[], isOnCards = false) {
+  for (const word of words) {
+    turn?.seen.add(word);
+    if (!isOnCards) turn?.read.add(word);
+  }
 }
 
 /** A line started playing. Loading one ahead of time doesn't count. */
@@ -114,12 +114,12 @@ export function say(transcript: string, { isGuess = false, isDone = true } = {})
 
 /** On to the next round, with nothing on screen yet. By itself, it's for an answer they didn't say out loud. */
 export function pass() {
-  if (turn) turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead) };
+  if (turn) turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead), read: new Set() };
 }
 
 /** For the words on the screen during a conversation. again: something that changes when they should count anew. */
-export function useSeen(words: string[], again?: unknown) {
-  useEffect(() => see(words), [words.join(), again]);
+export function useSeen(words: string[], again?: unknown, isOnCards = false) {
+  useEffect(() => see(words, isOnCards), [words.join(), again]);
 }
 
 function subscribe(listener: () => void) {

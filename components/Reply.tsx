@@ -1,42 +1,38 @@
 "use client";
 
-import { useContext, useState } from "react";
-import { prefersStill } from "../lib/prefersStill.ts";
+import { useContext } from "react";
 import { hasSoftMarks } from "../lib/scripts.ts";
-import type { Bank, Talk } from "../lib/talk.ts";
+import type { Cards, Talk } from "../lib/talk.ts";
 import { Icon } from "./Icon.tsx";
 import { Kannada } from "./Kannada.tsx";
 import { Bars, MicButton } from "./MicButton.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
-/** Your side of the round: what to do, as much of the line as you need, and the microphone. */
+/** Your side of the round: what to do, the line or its words as cards, and the microphone. */
 export function Reply({ talk, showMeanings }: {
   talk: Talk;
   /** What each word means, under your line. */
   showMeanings: boolean;
 }) {
-  const { task, bank, mic, speaking, play } = talk;
-  const { goal, status, line, parts, isFamiliar, isFirst } = task;
+  const { task, mic, speaking, play, getHelp, goOn } = talk;
+  const { level, goal, status, line, cards, isFirst, needsTip } = task;
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
   const script = useContext(ScriptContext);
   const isListening = line !== null && speaking === line.kannada;
   const isIdle = mic.state === "idle";
-  // With nothing else to read, what to do is the headline.
-  const isBare = !line && !parts;
 
   return (
     <>
-      <p className={isBare ? "goal alone" : "goal"}>
-        {explain(goal)}
-        {status && <small> · {explain(status)}</small>}
-      </p>
-      <p className="sr-only" role="status">{mic.state === "recording" && t("recording")}</p>
-      {line && (
-        <div className="mine" key={line.kannada}>
-          <Sentence line={line} play={play} withMeanings={showMeanings} />
+      <div className="aim">
+        {/* With nothing else to read, what to do is the headline. */}
+        <p className={line || cards ? "goal" : "goal alone"}>
+          {explain(goal)}
+          {status && <small> · {explain(status)}</small>}
+        </p>
+        {line && (
           <button
             className={isListening ? "play on" : "play"}
             onClick={talk.hearLine}
@@ -45,57 +41,56 @@ export function Reply({ talk, showMeanings }: {
           >
             {isListening ? <Bars /> : <Icon name="speaker" />}
           </button>
+        )}
+        {getHelp && <button className="hint" onClick={getHelp} disabled={!isIdle}><Icon name="bulb" /> {t("hint")}</button>}
+      </div>
+      <p className="sr-only" role="status">{mic.state === "recording" && t("recording")}</p>
+      {line && (
+        <div className="mine" key={line.kannada}>
+          <Sentence line={line} play={play} onWord={talk.onWord} withMeanings={showMeanings} />
         </div>
       )}
-      {parts && (
-        <div className="mine">
-          <Sentence parts={parts} onReveal={talk.getHelp} play={play} withMeanings={showMeanings} />
-          <button className="show" onClick={talk.showLine} disabled={!isIdle}><Icon name="speaker" /> {t("show-me")}</button>
-        </div>
-      )}
-      {isBare && <p className="mine"><button className="gap" onClick={talk.getHelp}><Icon name="bulb" /> {t("give-hint")}</button></p>}
-      {isFamiliar && <p className="fine">{t("used-with-manju")}</p>}
-      {bank.words && <WordBank words={bank.words} pick={bank.pick} />}
+      {line && needsTip && !showMeanings && <p className="fine">{t("tap-a-word")}</p>}
+      {cards && <Build cards={cards} isIdle={isIdle} />}
       {isFirst && line && hasSoftMarks([line], script) && <p className="fine">{t("soft-letters")}</p>}
       <div className="answer">
-        <MicButton mic={mic} />
-        {bank.isReady ? (
-          <button className="other" onClick={bank.send} disabled={!isIdle}><Icon name="arrow" /> {t("send")}</button>
-        ) : (
-          <button className="other" onClick={bank.toggle} disabled={!isIdle} aria-expanded={bank.words !== null} aria-label={t("pick-words")}>
-            <Icon name={bank.words ? "close" : "keyboard"} /> {t("words")}
-          </button>
-        )}
+        {/* Speaking is one way to do it while there are cards, and the thing to do once they're in. */}
+        <MicButton mic={mic} tone={cards && level === 2 ? "soft" : "go"} />
+        {goOn && <button className="later" onClick={goOn} disabled={!isIdle}>{t("cant-speak")}</button>}
       </div>
       {isFirst && <p className="fine note">{t(mic.state === "starting" ? "allow-mic" : "privacy")}</p>}
     </>
   );
 }
 
-const NO = [{ translate: "0" }, { translate: "-6px" }, { translate: "5px" }, { translate: "-3px" }, { translate: "0" }];
-
-/** The missing words, among a few others. Picking the wrong one costs nothing. */
-function WordBank({ words, pick }: { words: NonNullable<Bank["words"]>; pick: Bank["pick"] }) {
-  const [isWrong, setIsWrong] = useState(false);
+/** The line with its blanks, and the words to fill them from. Tap one to put it in, and again to take it out. */
+function Build({ cards: { slots, words, placed, isWrong, pick, takeBack }, isIdle }: { cards: Cards; isIdle: boolean }) {
   const t = useText();
+  const spell = useSpell();
   return (
-    <div className="bank">
-      <ul>
+    <>
+      <p className={isWrong ? "slots wrong" : "slots"}>
+        {slots.map(({ piece, blank }, i) => {
+          if (blank === null) return <Kannada key={i} line={piece} />;
+          const word = words.find(({ id }) => id !== null && id === placed[blank]);
+          if (!word) return <span key={i} className="blank"><span className="sr-only">{t("missing-word")}</span></span>;
+          return (
+            <button key={i} onClick={() => takeBack(blank)} disabled={!isIdle} aria-label={t("put-back", { word: spell(word) })}>
+              <Kannada line={i === 0 ? { ...word, roman: word.roman[0].toUpperCase() + word.roman.slice(1) } : word} />
+            </button>
+          );
+        })}
+      </p>
+      <p className="sr-only" role="status">{isWrong && t("try-another")}</p>
+      <ul className="cards">
         {words.map((word) => (
           <li key={word.id}>
-            <button
-              onClick={({ currentTarget }) => {
-                const isRight = pick(word.id!);
-                setIsWrong(!isRight);
-                if (!isRight && !prefersStill()) currentTarget.animate(NO, 300);
-              }}
-            >
+            <button onClick={() => pick(word.id!)} disabled={!isIdle || placed.includes(word.id)} data-used={placed.includes(word.id) || undefined}>
               <Kannada line={word} />
             </button>
           </li>
         ))}
       </ul>
-      <p className="fine" role="status">{isWrong && t("try-another")}</p>
-    </div>
+    </>
   );
 }

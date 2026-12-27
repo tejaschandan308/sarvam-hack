@@ -25,7 +25,7 @@ export function Bubble({ talk, line }: { talk: Talk; line: Round["line"] }) {
       </button>
       <div>
         <span className="sr-only">{t("speaker-says", { speaker })}</span>
-        <Sentence line={line} play={talk.play} />
+        <Sentence line={line} play={talk.play} onWord={talk.onWord} />
         {isShown && <p className="whole">{explain(line.meaning)}</p>}
         {talk.isSilent && <p className="whole" role="status">{t("sound-failed-read")}</p>}
       </div>

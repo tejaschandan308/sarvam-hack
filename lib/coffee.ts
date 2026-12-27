@@ -19,7 +19,7 @@ type Miss = Exclude<Outcome, "right">;
 export type Order = {
   /** What he says to you. */
   says: Line;
-  /** The words that give the line away, which are left out of it once they've said it. See Help. */
+  /** The words that give the line away. */
   hint: string[];
   /** What to do, while the line itself is still hidden. */
   task: Meaning;
@@ -35,9 +35,6 @@ export type Order = {
 
 const UNCLEAR = { title: text("no-catch"), answer: line("unclear") };
 const ENGLISH = { title: text("not-kannada"), answer: line("english") };
-
-/** What the sugar line borrows from bargaining with Manju. */
-export const REUSED = ["swalpa", "kadime"];
 
 /** The rounds, in the order they're played. */
 export const ORDERS = {
@@ -56,7 +53,7 @@ export const ORDERS = {
   sugar: {
     says: line("ask"),
     // He asks about the sugar himself, so that word is never a hint.
-    hint: REUSED,
+    hint: ["swalpa", "kadime"],
     task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
     done: text("less-sugar"),

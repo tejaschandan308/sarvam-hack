@@ -149,6 +149,12 @@ export function wordsIn(line: string): { text: string; word: Word | null }[] {
   return found;
 }
 
+/** Words that are best learned together. */
+const TOGETHER = [["swalpa", "kadime"], ["tumba", "jaasti"]];
+
+/** The words that belong with this one, itself included. */
+export const partnersOf = (id: string): string[] => TOGETHER.find((ids) => ids.includes(id)) ?? [id];
+
 /** One word of a line as it's written there, in both spellings. */
 export type Piece = { roman: string; kannada: string; word: Word | null };
 

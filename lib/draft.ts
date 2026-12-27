@@ -4,7 +4,7 @@
 const SAMPLES: Record<string, string> = {
   fare: "₹150", before: "₹250", left: "₹380", count: "7", total: "8",
   line: "Meter haaki", meaning: "less", reason: "That was English", language: "English",
-  speaker: "Manju", word: "Hogteeni", alone: "3", practise: "2", place: "Darshini", hear: "Hear it", speak: "Tap to speak", finish: "Tap to finish",
+  speaker: "Manju", word: "Hogteeni", alone: "3", practise: "2", place: "Darshini", hear: "Hear it", speak: "Tap to speak", finish: "Tap to finish", button: "Can't speak now", n: "1", next: "2",
 };
 const BLANKS = /\{(\w+)\}/g;
 /** Kannada quoted in a note, such as [Meter haaki]. It has to come back as it was. */

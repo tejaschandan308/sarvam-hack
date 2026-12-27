@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ORDERS, REUSED } from "./coffee.ts";
+import { ORDERS } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
-import { journeyOf, previewOf } from "./journey.ts";
+import { journeyOf, type Level } from "./journey.ts";
 import { useBest, useProgress, useSeen, visit } from "./learning.ts";
 import type { Choice } from "./negotiate.ts";
 import { detailOf, notebookOf } from "./notebook.ts";
@@ -11,7 +11,6 @@ import { prefersStill } from "./prefersStill.ts";
 import { romansIn, WHO, type Message } from "./results.ts";
 import { outcomeOfRide, scoreOf } from "./ride.ts";
 import { MAX_REPLIES, OPENING_LINE, PHRASES, type Scene } from "./scene.ts";
-import { stallTask } from "./stall.ts";
 import { useCoffee } from "./useCoffee.ts";
 import { useRide } from "./useRide.ts";
 import { useSettings } from "./useSettings.ts";
@@ -36,7 +35,7 @@ const openingOf = (scene: Scene): Message =>
 export function useApp() {
   const [screen, setScreen] = useState<Screen>("home");
   /** Who you're walking up to. */
-  const [toward, setToward] = useState<Scene>("auto");
+  const [toward, setToward] = useState<{ scene: Scene; level: Level }>({ scene: "auto", level: 1 });
   const [messages, setMessages] = useState<Message[]>([]);
   const [view, setView] = useState<View | null>(null);
   const settings = useSettings();
@@ -53,8 +52,8 @@ export function useApp() {
   useEffect(() => {
     if (screen !== "pushing-in") return;
     const timer = setTimeout(() => {
-      setScreen(toward === "auto" ? "talk" : "coffee");
-      (toward === "auto" ? ride : coffee).begin();
+      setScreen(toward.scene === "auto" ? "talk" : "coffee");
+      (toward.scene === "auto" ? ride : coffee).begin(toward.level);
     }, prefersStill() ? 0 : PUSH_IN_MS);
     return () => clearTimeout(timer);
   }, [screen]);
@@ -66,11 +65,14 @@ export function useApp() {
     setScreen(to);
   }
 
-  /** From the street or My Kannada. justRead is what they were looking at, which they can't recall a moment later. */
-  function go(to: Scene, justRead?: string[]) {
+  /**
+   * From the street or My Kannada. Without a level, it's the one they're at. justRead is what they were looking at,
+   * which they can't recall a moment later.
+   */
+  function go(to: Scene, { level = journey.places[to].number, justRead }: { level?: Level; justRead?: string[] } = {}) {
     leaveTo("pushing-in");
     ride.reset();
-    setToward(to);
+    setToward({ scene: to, level });
     setMessages([openingOf(to)]);
     visit(to, justRead);
     voice.unlock();
@@ -83,24 +85,12 @@ export function useApp() {
 
   /** On to whatever is next, straight from the end of a conversation. */
   function carryOn() {
-    if (scene === "coffee" || journey.next === "auto") return go(journey.next, justRead);
+    if (scene === "coffee" || journey.next === "auto") return go(journey.next, { justRead });
     // Straight after a ride, the review still has it.
     leaveTo("coffee");
     onMessages([openingOf("coffee")]);
     visit("coffee", justRead);
-    coffee.begin();
-  }
-
-  /** Before you walk up: how far along you are, and what it will be like this time. */
-  function lessonAt(scene: Scene) {
-    const place = journey.places[scene];
-    return {
-      scene,
-      place,
-      preview: previewOf(place),
-      /** Something they said to Manju comes up here for the first time: the words, by id. */
-      reused: scene === "coffee" && place.stage === "learn" && stallTask(1, events).isFamiliar ? REUSED : null,
-    };
+    coffee.begin(journey.places.coffee.number);
   }
 
   // The menu is about whoever you're with, and after a ride, about him.
@@ -138,10 +128,10 @@ export function useApp() {
     playback: { speaking: voice.speaking, play: voice.play, stop: voice.stop },
     /** The street. */
     street: {
-      toward,
+      toward: toward.scene,
       next: journey.next,
       isAllDone: journey.done === journey.total,
-      lessons: { auto: lessonAt("auto"), coffee: lessonAt("coffee") },
+      places: journey.places,
       language: LANGUAGES[settings.language].name,
     },
     go,
@@ -157,7 +147,9 @@ export function useApp() {
       scene,
       ride: isRide ? outcomeOfRide(ride.ride) : null,
       ...summary,
-      next: { ...lessonAt(journey.next), go: carryOn },
+      next: { scene: journey.next, level: journey.places[journey.next].number, go: carryOn },
+      /** The same level once more. */
+      again: () => go(scene, { level: summary.level.number }),
     },
     /** My Kannada. */
     words: { ...notebookOf(events), detailOf: (id: string) => detailOf(id, events) },
@@ -180,7 +172,13 @@ export function useApp() {
         ride.choose(phrase);
         setView(null);
       },
-      help: { scene, repliesLeft: game.repliesLeft, replies: MAX_REPLIES, isLineHidden: talk.task.line === null },
+      help: {
+        scene,
+        hasHint: talk.getHelp !== null,
+        canGoOn: talk.goOn !== null,
+        /** Only at the last level can a reply be wasted. */
+        replies: isRide && summary.level.number === 3 ? { left: game.repliesLeft, total: MAX_REPLIES } : null,
+      },
       review: { score: scoreOf(game, messages), messages },
       pickLanguage(next: Language) {
         settings.pickLanguage(next);
@@ -189,5 +187,4 @@ export function useApp() {
     },
   };
 }
-export type Lesson = App["street"]["lessons"]["auto"];
 export type App = ReturnType<typeof useApp>;

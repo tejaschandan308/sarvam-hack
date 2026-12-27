@@ -1,9 +1,8 @@
 // The coffee stall: what each answer does, and what to say next. The orders themselves are in coffee.ts.
 // Nothing here touches the browser, so all of it can be tested.
 
-import { GOODBYE, ORDER_IDS, orderOf, REUSED, type OrderId } from "./coffee.ts";
+import { GOODBYE, ORDER_IDS, orderOf, type OrderId } from "./coffee.ts";
 import { text } from "./explain.ts";
-import type { Help } from "./help.ts";
 import { fixFor } from "./mistakes.ts";
 import { patternFor } from "./patterns.ts";
 import type { Event } from "./progress.ts";
@@ -25,7 +24,6 @@ export function stallTask(done: number, events: Event[]): Task {
     status: null,
     line: reply,
     hint,
-    isFamiliar: id === "sugar" && REUSED.every((word) => events.some((event) => event.kind === "said" && event.word === word && event.scene === "auto")),
     isFirst: !events.some(({ kind }) => kind === "said"),
   };
 }
@@ -36,11 +34,11 @@ export const pickedAt = (done: number): Exclude<CoffeeResult, { heard: null }> =
   return { heard: reply.roman, spoken: reply.kannada, outcome: "right", mistake: false };
 };
 
-/** help is how much of the line they could see. before is what they'd said up to now. */
+/** isShown: the line was on the screen. before is what they'd said up to now. */
 export function answerStall(
   done: number,
   { heard, spoken, outcome, mistake }: Exclude<CoffeeResult, { heard: null }>,
-  help: Help,
+  isShown: boolean,
   before: Event[],
 ): Answer & { done: number } {
   const id = orderAt(done);
@@ -52,7 +50,7 @@ export function answerStall(
   const next: Round = miss ? { line: miss.answer } : isLast ? { line: GOODBYE, isLast } : roundAt(done + 1);
   const better = !miss && mistake ? reply : undefined;
   // Don't give the line away while they're still working it out.
-  const shown = miss && help > 0 ? reply : better;
+  const shown = miss && isShown ? reply : better;
   const gesture = gestureFor(outcome);
 
   return {

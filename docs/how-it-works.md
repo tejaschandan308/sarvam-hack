@@ -12,19 +12,19 @@ looks, start with [ui.md](ui.md).
    It also catches phrases that were heard as nonsense, such as "Meter haaki" coming back as "Meet Rocky".
 3. `lib/negotiate.ts` decides the new fare. This is plain code, so the AI can't give away a free ride.
    A ride has eight replies, and only Kannada he understands uses one up. English, silence, a failed request or
-   something he can't make out are free and aren't scored. He keeps waiting for an answer to the same question.
+   something he can't make out are free and aren't scored. In Levels 1 and 2 a reply that got you nowhere is free too. He keeps waiting for an answer to the same question.
    If the first model sends back something broken, a second one is asked, so a reply isn't lost over it.
 4. Manju answers with one of the lines written in that file, and `bulbul:v4-flash` speaks it. His lines are fixed
    so that every word can be explained when you tap it.
 
 The coffee stall has three rounds: order a coffee, ask for less sugar and ask what it costs. The sugar round
-reuses words from bargaining, so if you've said them to Manju it leaves them out: "Sakkare [a little less] haaki". `/api/coffee` hears you
+reuses words from bargaining, so in Level 2 only those two have cards: "Sakkare ____ ____ haaki". `/api/coffee` hears you
 with `saaras:v4`, and `lib/judge.ts` decides what you said: two models read your reply side by side, one
 for what you meant and one for how you said it. The seller's lines are saved audio, so
 he answers right away.
 
 Each question is its own round, on one screen. He speaks, and your answer is right under his line. Tap a
-word to see what it means. Nobody says it for you unless you tap "Hear it". You tap to speak and tap to finish, and what he says
+word to see what it means. Nobody says it for you unless you tap the speaker. You tap to speak and tap to finish, and what he says
 back starts the next round, with one short line on how it went. If the browser won't play his voice by itself, his
 line is still there to read, with a button to hear it. Dotted words show what they mean when you tap them, and the words are in
 `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
@@ -42,35 +42,34 @@ look comes from `docs/learning` and `docs/clay`.
 
 ## The street
 
-The street is the way through the app. Tapping a place opens a sheet with what you'll do there, how far along you are and
-a start button. Each place has three stages, and the sheet says in plain words what to expect:
+The street is the way through the app. Tapping a place opens a sheet with what you'll do there and its three levels. A
+level is one activity for every line in the conversation:
 
-1. **Learning the lines**: the whole line is there to say.
-2. **With gaps**: the words that matter most are left out, and the gap has how they start and what they mean. "Show
-   me" brings back the whole line and says it, or you can pick the words from a few.
-3. **On your own**: only what to do. A hint is still one tap away, and it's only what the words mean.
+1. **Learn the lines**: the whole line is there to say.
+2. **Build the sentences**: the line is blank, and its words are on cards with one or two others. Tap a card to put it in, and
+   tap it in the line to take it out. A hint puts in the next right one. You can also just say the line.
+3. **Talk on your own**: only what to do. The first hint shows the cards, and the second shows the whole line and says it.
 
-A stage ends when every line there has been said that way or better, not when a conversation does. Agreeing to ₹250 at
-once finishes the ride with two of five lines learned, and asking to see a line in stage 2 leaves that line there. A
-line said from memory counts at once, whatever stage it's in, and nothing is ever taken away.
+Levels 1 and 2 are done once every line has been got through, however many hints it took. Level 3 also needs every line
+said without seeing the whole of it, and cards are fine. A conversation can end before its level does: agreeing to ₹250 at
+once leaves three of the five lines, and the ending says what's left. A level opens once the one before it is done, and
+nothing is ever taken away. A line from the menu that they've never said is shown first, whatever the level.
 
-The gold marker is the suggested next step: both places at stage 1, then both at stage 2, then both at stage 3. Both
-places are always open, and Biscuit waits by the next one. A conversation ends with what you got done, one thing to take
-with you, and what comes next. The thing to take away is never a line you're about to say from memory.
+"Can't speak now" goes on without talking. It counts for Levels 1 and 2, not for Level 3, and no word counts as said. It
+follows the same bargaining rules and uses no Sarvam credits.
 
-The rules are in `lib/journey.ts`. For each line it keeps the best way it was ever said and when, in the browser under
-`swalpa:lines:v1`. For anyone who played before that was saved, it's worked out from the words they'd said and the
-conversations they'd finished, and the old progress stays as it was. The screen is `components/Explore.tsx`, and how
-everything looks is in [ui.md](ui.md).
+The gold marker is the suggested next step: both places at Level 1, then both at Level 2, then both at Level 3. Biscuit
+waits by it. A conversation ends with what you got done, one thing to take with you, and what comes next. The thing to take
+away is never a line you're about to say on your own.
 
-### What counts as what
+The rules are in `lib/journey.ts`, and the cards are in `lib/build.ts`. For each line it keeps the furthest level it's been
+through and when it was last said, in the browser under `swalpa:lines:v1`. The saved names are older than the levels: `read`
+is Level 1, `hint` is Level 2 and `memory` is Level 3, so earlier progress carries over. For anyone who played before that was
+saved, it's worked out from the words they'd said and the conversations they'd finished. The screen is
+`components/Explore.tsx`, and how everything looks is in [ui.md](ui.md).
 
-- The whole line was on screen, or they tapped a gap or "Show me" to see it: **read**.
-- They saw the line with a gap, or opened the words to pick from, then said it: **with a hint**. The words
-  they saw the start of count as said with help.
-- Nothing but what to do was on screen: **from memory**.
-- They picked the words and sent them without speaking: the conversation goes on, but it only counts as read, and no word
-  counts as said. This follows the same bargaining rules and uses no Sarvam credits.
+Words are tracked apart from levels. A word only counts as recalled if it wasn't on the screen at all, so saying a line with
+the cards out gets it through Level 3, but its words are still saved as said with help.
 
 ## Feedback
 
@@ -146,25 +145,21 @@ The notebook lists every word a learner has met, today or ever, with a level:
 
 A reply he understood counts for the words in it even if it didn't bring the price down. The level never goes down.
 If you've recalled a word but then needed help with it twice in a row, it's marked for revision. None of
-this is on the page. It has only the words and what they mean, starting with the ones you've said. The levels decide how
-much help a line starts with.
+this is on the page. It has only the words and what they mean, starting with the ones you've said. These are
+separate from the three levels on the street.
 
 Only words Sarvam really heard count. Asking for less sugar with "kammi" finishes the round, but says nothing
 about "kadime". `lib/progress.ts` has the rules, and `lib/learning.ts` saves small events in the browser under
 `swalpa:learning:v1`: word id, place, round, date and whether there was help. Recordings and transcripts are
 never saved. Progress stays on one device and goes if the browser's site data is cleared.
 
-## Help that fades
+## Help
 
-The stages above decide how much help a line starts with. A line that's further along than its place gets less, so
-nobody has to read out what they already know.
-
-- **A line they've never said here** starts whole, unless they know its words from somewhere else. The sugar line starts
-  with a gap, because the missing words were already said to Manju. `lib/help.ts` works that out from their words, and
-  there's always something to go on the first time.
-- **A word they've never met** is always shown, at any stage.
-- **More help** is always one tap away and never costs a reply, and a wrong answer brings the next step by itself. It
-  only means that line wasn't said from memory this time.
+- **The level decides how a line starts**: whole, on cards, or only what to do.
+- **A hint** is always one tap away and never costs a reply. A wrong answer never takes help away, and wrong cards go back
+  by themselves.
+- **"Tap a word to see what it means"** is on the first line until they've tapped any word, then never again on that device
+  (`lib/useTip.ts`).
 
 ## When something goes wrong
 

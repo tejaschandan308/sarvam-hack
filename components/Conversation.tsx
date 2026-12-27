@@ -23,7 +23,7 @@ export function Conversation({ talk, portrait, beside, showMeanings, onBack, onM
   /** Once they've said goodbye. It happens by itself, unless something got in the way. */
   onOver: () => void;
 }) {
-  const { round, result, mic, done, total, bank } = talk;
+  const { round, result, mic, done, total, task } = talk;
   const { place } = WHO[talk.scene];
   const t = useText();
   const explain = useExplain();
@@ -32,9 +32,9 @@ export function Conversation({ talk, portrait, beside, showMeanings, onBack, onM
   // The button you pressed was swapped for another, so carry on from the next thing to press.
   useEffect(() => {
     if (document.activeElement === document.body) {
-      panel.current?.querySelector<HTMLElement>(".action")?.focus({ preventScroll: true });
+      panel.current?.querySelector<HTMLElement>(".cards :enabled, .action")?.focus({ preventScroll: true });
     }
-  }, [round, result, bank.words?.length]);
+  }, [round, result, task.line, task.cards?.placed.join()]);
 
   if (!round) return null;
   return (

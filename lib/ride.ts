@@ -34,7 +34,6 @@ export function rideTask(ride: Ride): Task {
     status: repliesLeft <= 2 ? text(repliesLeft === 1 ? "reply-left" : "replies-left", { count: repliesLeft }) : null,
     line,
     hint: hintFor(line),
-    isFamiliar: false,
     isFirst: repliesLeft === MAX_REPLIES,
   };
 }
@@ -62,6 +61,10 @@ export function pickedIn(ride: Ride): Turn {
     exit: whyHeLeft(game, heard, state),
   };
 }
+
+/** While they're still learning the lines, a reply that got them nowhere doesn't use one up. */
+export const forgiven = ({ game }: Ride, turn: Turn): Turn =>
+  turn.state.status === "playing" && turn.state.fare === game.fare ? { ...turn, state: { ...turn.state, repliesLeft: game.repliesLeft } } : turn;
 
 /** before is what they'd said up to now. */
 export function answerRide(ride: Ride, turn: Turn, before: Event[]): Answer & { ride: Ride } {

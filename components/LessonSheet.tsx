@@ -1,47 +1,43 @@
 "use client";
 
-import { useContext } from "react";
+import type { Level, Place } from "../lib/journey.ts";
 import type { Scene } from "../lib/scene.ts";
-import type { Lesson } from "../lib/useApp.ts";
-import { quoting } from "../lib/words.ts";
 import { Action } from "./Action.tsx";
+import { Icon } from "./Icon.tsx";
 import { Sheet } from "./Sheet.tsx";
-import { Steps } from "./Steps.tsx";
 import { PLACES } from "./places.ts";
-import { ScriptContext, useExplain, useText } from "./useExplain.ts";
+import { useText } from "./useExplain.ts";
 
-const STAGES = 3;
+const NAMES = { 1: "level-1", 2: "level-2", 3: "level-3" } as const;
 
-/** What you're about to do, how far along you are, and what it will be like this time. */
-export function LessonSheet({ lesson, onStart, onClose }: {
+/** What you're about to do, and its three levels: the ones behind you, the one you're at, and what's still locked. */
+export function LessonSheet({ scene, places, onStart, onClose }: {
   /** Null while it's closed. */
-  lesson: Lesson | null;
-  onStart: (scene: Scene, justRead?: string[]) => void;
+  scene: Scene | null;
+  places: Record<Scene, Place>;
+  onStart: (scene: Scene, level: Level) => void;
   onClose: () => void;
 }) {
   const t = useText();
-  const explain = useExplain();
-  const script = useContext(ScriptContext);
-  const place = lesson && PLACES[lesson.scene];
+  const place = scene && places[scene];
   return (
-    <Sheet title={place ? t(place.go) : ""} isOpen={lesson !== null} onClose={onClose}>
-      {lesson && place && (
+    <Sheet title={scene ? t(PLACES[scene].go) : ""} isOpen={scene !== null} onClose={onClose}>
+      {scene && place && (
         <div className="lesson">
-          <img src={place.picture} width={512} height={512} alt="" />
-          <div>
-            <p className="lead">{t(place.goal)}</p>
-            <Steps
-              label={t("progress")}
-              done={lesson.place.isDone ? STAGES : lesson.place.number - 1}
-              total={STAGES}
-              part={lesson.place.count / lesson.place.total}
-            />
-            <p className="fine">
-              {explain(lesson.preview)}
-              {lesson.reused && ` ${quoting(t("works-here-too"), script)}`}
-            </p>
-          </div>
-          <Action icon="arrow" onClick={() => onStart(lesson.scene, lesson.reused ?? undefined)}>{t("start")}</Action>
+          <p>{t(PLACES[scene].goal)}</p>
+          <ol className="levels">
+            {place.levels.map(({ number, state }) => (
+              <li key={number}>
+                <button className={state} onClick={() => onStart(scene, number)} disabled={state === "locked"}>
+                  <i>{state === "now" ? number : <Icon name={state === "done" ? "check" : "lock"} />}</i>
+                  <span><small>{t("level", { n: number })}</small> {t(NAMES[number])}</span>
+                  {state === "done" && <em>{t("play-again")}</em>}
+                  {state === "locked" && <span className="sr-only">{t("locked")}</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!place.isDone && <Action icon="arrow" onClick={() => onStart(scene, place.number)}>{t("start-level", { n: place.number })}</Action>}
         </div>
       )}
     </Sheet>

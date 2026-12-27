@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ORDER_IDS, orderOf } from "./coffee.ts";
+import type { Level } from "./journey.ts";
 import { progress, useProgress } from "./learning.ts";
 import type { CoffeeResult, Message } from "./results.ts";
 import type { Script } from "./scripts.ts";
@@ -27,8 +28,8 @@ export function useCoffee({ voice, script, onMessages, onOver }: {
     task: stallTask(done, useProgress()),
     done,
     total: ORDER_IDS.length,
-    onAnswer(result, help) {
-      const { done: next, ...answer } = answerStall(done, result, help, progress());
+    onAnswer(result, { isShown }) {
+      const { done: next, ...answer } = answerStall(done, result, isShown, progress());
       setDone(next);
       return answer;
     },
@@ -47,9 +48,9 @@ export function useCoffee({ voice, script, onMessages, onOver }: {
   return {
     talk,
     summary,
-    begin() {
+    begin(level: Level) {
       setDone(0);
-      begin(roundAt(0));
+      begin(roundAt(0), level);
     },
     end,
   };

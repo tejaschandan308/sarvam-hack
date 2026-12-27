@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Level, Place } from "../lib/journey.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import type { Scene } from "../lib/scene.ts";
-import type { Lesson, Tab } from "../lib/useApp.ts";
+import type { Tab } from "../lib/useApp.ts";
 import { Icon } from "./Icon.tsx";
 import { LessonSheet } from "./LessonSheet.tsx";
 import { Tabs } from "./Tabs.tsx";
@@ -26,14 +27,14 @@ const spot = ([x, y]: readonly number[]) => ({ left: `${x}%`, top: `${y}%` });
 let wasAt: Scene | null = null;
 
 /** The street is the way through the app. The gold marker is what to do next, and you can always go to either. */
-export function Explore({ toward, next, isAllDone, lessons, onGo, onTab, language, onLanguage }: {
+export function Explore({ toward, next, isAllDone, places, onGo, onTab, language, onLanguage }: {
   /** The door you're walking up to. */
   toward: Scene;
   next: Scene;
-  /** They've said every line from memory. */
+  /** They've done every level. */
   isAllDone: boolean;
-  lessons: Record<Scene, Lesson>;
-  onGo: (scene: Scene, justRead?: string[]) => void;
+  places: Record<Scene, Place>;
+  onGo: (scene: Scene, about: { level: Level }) => void;
   onTab: (tab: Tab) => void;
   /** The name of the one they read. */
   language: string;
@@ -53,17 +54,11 @@ export function Explore({ toward, next, isAllDone, lessons, onGo, onTab, languag
     biscuit.current!.animate(way.map(spot), { duration: WALK_MS, easing: "ease-in-out" });
   }, []);
 
-  function start(scene: Scene, justRead?: string[]) {
+  function start(scene: Scene, level: Level) {
     wasAt = next;
     setOpen(null);
-    onGo(scene, justRead);
+    onGo(scene, { level });
   }
-
-  /** Halfway through the ride, it says so. */
-  const labelOf = (scene: Scene) => {
-    const { number, count, isDone } = lessons[scene].place;
-    return t(scene === "auto" && !isDone && (number > 1 || count > 0) ? "resume-ride" : PLACES[scene].go);
-  };
 
   return (
     <>
@@ -81,7 +76,7 @@ export function Explore({ toward, next, isAllDone, lessons, onGo, onTab, languag
           {(["auto", "coffee"] as const).map((scene) => (
             <button key={scene} className={`marker ${scene} ${scene === next ? "next" : ""}`} onClick={() => setOpen(scene)} aria-haspopup="dialog">
               <i><Icon name={PLACES[scene].icon} /></i>
-              {labelOf(scene)}
+              <span>{t(PLACES[scene].go)} <small>{t("level", { n: places[scene].number })}</small></span>
               {scene === next && <span className="sr-only">{t("next")}</span>}
             </button>
           ))}
@@ -98,7 +93,7 @@ export function Explore({ toward, next, isAllDone, lessons, onGo, onTab, languag
         </button>
       </header>
       <Tabs on="explore" onOpen={onTab} />
-      <LessonSheet lesson={open && lessons[open]} onStart={start} onClose={() => setOpen(null)} />
+      <LessonSheet scene={open} places={places} onStart={start} onClose={() => setOpen(null)} />
     </>
   );
 }

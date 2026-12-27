@@ -6,7 +6,7 @@
 
 It works in a phone or laptop browser, with no sign-up. You'll need a microphone.
 
-![Four screens: the street, filling in the missing words of a line, the price coming down, and the words you've said](docs/screens.webp)
+![Four screens: the street, the three levels of a ride, the price coming down, and building a sentence from cards](docs/screens.webp)
 
 You're new to Bengaluru and need an auto to Koramangala. Manju wants ₹250. Locals pay ₹120. The fare only
 comes down when you bargain with him, out loud, in Kannada. Agree on a price and he drops you at the coffee
@@ -23,7 +23,7 @@ the grammar tables and puts you in two conversations you'd really have.
 It's made for someone who knows no Kannada at all:
 
 - **Learn a line by saying it.** What you can say is right under the question. Tap a word to see what it means.
-- **Less help each time.** Once you've said a line, words go missing from it for you to fill in, and hints stay one tap away.
+- **Three levels in each place.** First you learn the lines, then you build them from cards, then you talk on your own. Hints stay one tap away.
 - **Help is one tap away.** Any word with dots under it shows what it means.
 - **Mistakes are fine.** If Manju understood you, it counts, and you see a better way to say it.
 

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { Language } from "./explain.ts";
+import type { Level } from "./journey.ts";
 import { progress } from "./learning.ts";
 import { choices, LESSON, roundsDone } from "./negotiate.ts";
 import type { Message, TurnResult } from "./results.ts";
-import { answerRide, NEW_RIDE, pickedIn, rideTask } from "./ride.ts";
+import { answerRide, forgiven, NEW_RIDE, pickedIn, rideTask } from "./ride.ts";
 import { OPENING_LINE, type Phrase } from "./scene.ts";
 import { useTalk } from "./useTalk.ts";
 import type { VoicePlayer } from "./useVoice.ts";
@@ -28,8 +29,8 @@ export function useRide({ voice, language, onMessages, onOver }: {
     task: rideTask(ride),
     done: roundsDone(game),
     total: LESSON.length,
-    onAnswer(result) {
-      const { ride: next, ...answer } = answerRide(ride, result, progress());
+    onAnswer(result, { level }) {
+      const { ride: next, ...answer } = answerRide(ride, level < 3 ? forgiven(ride, result) : result, progress());
       setRide(next);
       return answer;
     },
@@ -45,7 +46,7 @@ export function useRide({ voice, language, onMessages, onOver }: {
     /** Other things to say, once he has named a price. */
     choices: talk.round?.isLast ? [] : choices(game),
     choose: (chosen: Phrase) => setRide({ ...ride, chosen }),
-    begin: () => begin({ line: OPENING_LINE }),
+    begin: (level: Level) => begin({ line: OPENING_LINE }, level),
     /** Keeps how it went, for the ending and the review. */
     end,
     reset: () => setRide(NEW_RIDE),

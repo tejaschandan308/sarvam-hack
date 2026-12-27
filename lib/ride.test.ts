@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { driverLine, isFree, negotiate, whyHeLeft, type Heard } from "./negotiate.ts";
 import type { Event } from "./progress.ts";
 import type { Feedback, TurnResult } from "./results.ts";
-import { answerRide, NEW_RIDE, outcomeOfRide, rideTask, scoreOf, type Ride } from "./ride.ts";
+import { answerRide, forgiven, NEW_RIDE, outcomeOfRide, rideTask, scoreOf, type Ride } from "./ride.ts";
 import { PHRASES, type Intent } from "./scene.ts";
 
 const phrase = (intent: Intent) => PHRASES.find((each) => each.intent === intent)!;
 
-/** What the server would send back for this line. */
-function say(ride: Ride, intent: Intent, { feedback = { kind: "correct" } as Feedback, inKannada = true, spoken = "", before = [] as Event[] } = {}) {
+/** What the server would send back for this line. isLearning: at the first two levels. */
+function say(ride: Ride, intent: Intent, { feedback = { kind: "correct" } as Feedback, inKannada = true, spoken = "", before = [] as Event[], isLearning = false } = {}) {
   const heard: Heard = { intent, offer: null, inKannada };
   const { state, move } = negotiate(ride.game, heard);
   const turn: Exclude<TurnResult, { heard: null }> = {
@@ -23,7 +23,7 @@ function say(ride: Ride, intent: Intent, { feedback = { kind: "correct" } as Fee
     move,
     exit: whyHeLeft(ride.game, heard, state),
   };
-  return answerRide(ride, turn, before);
+  return answerRide(ride, isLearning ? forgiven(ride, turn) : turn, before);
 }
 
 test("a whole ride: every line moves it on, and accepting finishes it", () => {
@@ -85,4 +85,12 @@ test("saying something else that works counts as that line, not the one you were
   assert.equal(rideTask(ride).id, "too_costly");
   assert.equal(say(ride, "meter").did, "meter");
   assert.equal(say(ride, "accept").did, "accept");
+});
+
+test("while they're learning the lines, only a reply that worked uses one up", () => {
+  const { ride } = say(say(NEW_RIDE, "destination").ride, "too_costly");
+  assert.equal(say(ride, "too_costly").ride.game.repliesLeft, ride.game.repliesLeft - 1);
+  const again = say(ride, "too_costly", { isLearning: true });
+  assert.deepEqual([again.ride.game, again.result.kind], [ride.game, "wrong"]);
+  assert.equal(say(ride, "meter", { isLearning: true }).ride.game.repliesLeft, ride.game.repliesLeft - 1);
 });

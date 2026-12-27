@@ -1,9 +1,9 @@
 // What a conversation screen shows, and the shape of one answer. The rules in ride.ts and stall.ts fill these in,
 // useTalk.ts runs them, and the components only draw them.
 
+import type { Placed, Slot } from "./build.ts";
 import type { Meaning } from "./explain.ts";
-import type { Help } from "./help.ts";
-import type { Part } from "./frame.ts";
+import type { Level } from "./journey.ts";
 import type { Fix } from "./mistakes.ts";
 import type { Ending } from "./player.ts";
 import type { Face, Reaction } from "./reactions.ts";
@@ -48,35 +48,35 @@ export type Task = {
   status: Meaning | null;
   /** A line that does it. */
   line: Line;
-  /** The words that give it away, by id. They're left out of it once they've said it. */
+  /** The words that give it away, by id. In a long line, only these get cards. */
   hint: string[];
-  /** They've said those words to someone else before. */
-  isFamiliar: boolean;
   /** The first reply of this conversation. */
   isFirst: boolean;
 };
 
-/** What the screen may show of it. line and parts are never both there, and with neither it's all up to them. */
+/** What the screen may show of it. line and cards are never both there, and with neither it's all up to them. */
 export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
-  help: Help;
+  /** How this line is played. One they've never said is always shown first, whatever level they picked. */
+  level: Level;
   /** All of it. */
   line: Line | null;
-  /** All but the missing words. A gap may have a clue: how its words start. */
-  parts: Part[] | null;
-  /** They've said the missing part to someone else, which is worth telling them. */
-  isFamiliar: boolean;
+  cards: Cards | null;
+  /** Say that words can be tapped. */
+  needsTip: boolean;
 };
 
-/** Picking the missing words instead of remembering them, or instead of speaking. */
-export type Bank = {
-  /** Null while it's closed. Picked words are gone from it. */
-  words: Word[] | null;
-  toggle: () => void;
-  /** False if it's not the next word. That costs nothing. */
-  pick: (id: string) => boolean;
-  /** Every word is in. They can say the line now, or send it as it is. */
-  isReady: boolean;
-  send: () => void;
+/** Putting the line together. A card in the wrong place costs nothing. */
+export type Cards = {
+  slots: Slot[];
+  /** All of them, also the ones already in the line. */
+  words: Word[];
+  /** By id, what's in each blank. */
+  placed: Placed;
+  /** Every blank is full, but it isn't right yet. The wrong ones go back by themselves. */
+  isWrong: boolean;
+  /** Into the first empty blank, and says it. */
+  pick: (id: string) => void;
+  takeBack: (blank: number) => void;
 };
 
 /** What one answer did. Working it out changes nothing yet. */
@@ -120,7 +120,6 @@ export type Talk = Playback & {
   done: number;
   total: number;
   task: ShownTask;
-  bank: Bank;
   mic: Mic;
   face: Face;
   reaction: Reaction;
@@ -130,8 +129,10 @@ export type Talk = Playback & {
   hearThem: () => void;
   /** Plays your line, or stops it. */
   hearLine: () => void;
-  /** One more step of help, or the whole line if part of it is there. */
-  getHelp: () => void;
-  /** Shows the whole line and says it. */
-  showLine: () => void;
+  /** The next card goes in, or on their own, first the cards and then the whole line. Null once the line is there. */
+  getHelp: (() => void) | null;
+  /** Goes on without speaking. Null while there's a line to put together first. */
+  goOn: (() => void) | null;
+  /** They tapped a word to see what it means. */
+  onWord: () => void;
 };

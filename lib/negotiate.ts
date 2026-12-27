@@ -137,7 +137,7 @@ export function stars(fare: number, correct: number, checked: number): 1 | 2 | 3
 /** The rounds of a ride, in order: name the place, bring the price down three ways, then agree. */
 export const LESSON: Intent[] = ["destination", "too_costly", "ask_reduce", "meter", "accept"];
 
-/** The words that give each line away, which are left out of it once they've said it. See Help. */
+/** The words that give each line away. */
 const HINTS: Partial<Record<Intent, string[]>> = {
   destination: ["koramangala-kke"],
   too_costly: ["tumba", "jaasti"],

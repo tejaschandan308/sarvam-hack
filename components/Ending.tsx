@@ -16,8 +16,10 @@ type Props = App["ending"] & {
   playback: Playback;
   onStreet: () => void;
   onReview: () => void;
-  onAgain: () => void;
 };
+
+/** More than this is a list to read. */
+const MOST_NAMED = 2;
 
 /** What you did, one thing to take with you, and where to go next. After a ride, you see the auto off first. */
 export function Ending(props: Props) {
@@ -37,7 +39,7 @@ export function Ending(props: Props) {
   );
 }
 
-function Celebration({ scene, ride, isAllKnown, next, ...rest }: Props) {
+function Celebration({ scene, ride, level, next, again, ...rest }: Props) {
   const t = useText();
   const title = !ride ? t("stall-done") : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
@@ -50,16 +52,26 @@ function Celebration({ scene, ride, isAllKnown, next, ...rest }: Props) {
       </div>
       <After
         title={title}
-        note={isAllKnown ? t("all-from-memory") : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
-        action={<Action icon={PLACES[next.scene].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.scene].go)}</Action>}
+        note={level.isNew || level.left.length > 0 ? <LevelNote {...level} /> : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
+        action={<Action icon={PLACES[next.scene].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.scene].go)}, {t("level", { n: next.level })}</Action>}
         {...rest}
       />
     </>
   );
 }
 
+/** What it did for the level: done, or which lines are still to say. */
+function LevelNote({ number, left }: Props["level"]) {
+  const t = useText();
+  const explain = useExplain();
+  if (left.length === 0) return number === 3 ? t("last-level-done", { n: number }) : t("level-done", { n: number, next: number + 1 });
+  if (left.length > MOST_NAMED) return t("many-left", { n: number, count: left.length });
+  const line = left.map((meaning) => `“${explain(meaning)}”`).join(", ");
+  return t(left.length === 1 ? "line-left" : "lines-left", { n: number, line });
+}
+
 /** He leaves without you. It says why, and you can go straight back. */
-function DroveOff({ ride, onAgain, scene, isAllKnown, next, ...rest }: Props) {
+function DroveOff({ ride, again, scene, level, next, ...rest }: Props) {
   const t = useText();
   const isBluff = ride!.exit === "bluff";
   return (
@@ -69,7 +81,7 @@ function DroveOff({ ride, onAgain, scene, isAllKnown, next, ...rest }: Props) {
       <After
         title={t(isBluff ? "bluff" : "out-of-replies")}
         note={t(isBluff ? "bluff-why" : "out-of-replies-why")}
-        action={<Action icon="again" onClick={onAgain}>{t("try-again")}</Action>}
+        action={<Action icon="again" onClick={again}>{t("try-again")}</Action>}
         {...rest}
       />
     </>

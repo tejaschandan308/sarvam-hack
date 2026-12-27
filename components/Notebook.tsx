@@ -1,13 +1,12 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { partnersOf } from "../lib/frame.ts";
 import type { Detail, Entry } from "../lib/notebook.ts";
 import type { Scene } from "../lib/scene.ts";
 import { hasSoftMarks } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
 import type { Tab } from "../lib/useApp.ts";
-import { idsIn, quoting } from "../lib/words.ts";
+import { idsIn, partnersOf, quoting } from "../lib/words.ts";
 import { Action } from "./Action.tsx";
 import { Kannada } from "./Kannada.tsx";
 import { Play } from "./Play.tsx";
@@ -26,7 +25,7 @@ export function Notebook({ words, today, detailOf, onTab, onGo, ...playback }: {
   detailOf: (id: string) => Detail;
   onTab: (tab: Tab) => void;
   /** Off to use a word. justRead is what they were looking at, which they can't recall a moment later. */
-  onGo: (scene: Scene, justRead?: string[]) => void;
+  onGo: (scene: Scene, about?: { justRead: string[] }) => void;
 } & Playback) {
   const [onlyToday, setOnlyToday] = useState(false);
   const [open, setOpen] = useState<Entry | null>(null);
@@ -92,7 +91,7 @@ function Words({ words, onOpen }: { words: Entry[]; onOpen: (word: Entry) => voi
   );
 }
 
-function WordDetail({ entry, detail, onGo, ...playback }: { entry: Entry; detail: Detail; onGo: (scene: Scene, justRead: string[]) => void } & Playback) {
+function WordDetail({ entry, detail, onGo, ...playback }: { entry: Entry; detail: Detail; onGo: (scene: Scene, about: { justRead: string[] }) => void } & Playback) {
   const [showScript, setShowScript] = useState(false);
   const explain = useExplain();
   const t = useText();
@@ -133,7 +132,7 @@ function WordDetail({ entry, detail, onGo, ...playback }: { entry: Entry; detail
         ))}
       </ul>
       {hasSoftMarks([{ roman, kannada }], script) && <p className="fine">{t("soft-letters")}</p>}
-      <Action icon={PLACES[place].icon} onClick={() => onGo(place, shown)}>{t(PLACES[place].use)}</Action>
+      <Action icon={PLACES[place].icon} onClick={() => onGo(place, { justRead: shown })}>{t(PLACES[place].use)}</Action>
     </div>
   );
 }

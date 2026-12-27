@@ -2,7 +2,7 @@
 
 ## Current design: Monsoon · 27 December 2026
 
-Tejas chose this direction for the whole app. It replaces the look and the layouts in the sections below. [docs/ui.md](docs/ui.md) describes it, and the tokens are at the top of `app/globals.css`. Midnight navy, warm ivory, golden yellow and forest green, with Fraunces and Nunito. Navigating Swalpa should require almost no effort, so don't add labels, counters or cards. The clay characters, the street and the learning rules stay.
+Tejas chose this direction for the whole app. It replaces the look and the layouts in the sections below. [docs/ui.md](docs/ui.md) describes it, and the tokens are at the top of `app/globals.css`. Midnight navy, warm ivory, golden yellow and forest green, with Fraunces and Nunito. Navigating Swalpa should require almost no effort, so don't add labels, counters or cards. The clay characters, the street and the learning rules stay. The three levels in each place, and the cards in Level 2, are part of it (27 December).
 
 ## Earlier Explore decision · 26 December 2026
 

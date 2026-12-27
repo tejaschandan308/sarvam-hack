@@ -1,34 +1,35 @@
-// How far they've got with each place on the street, from the best way they've ever said each of its lines.
-// Getting to the end of a conversation moves nothing on by itself. Nothing here touches the browser.
+// How far they've got with each place on the street. Each one has three levels, and a level is done once every line in
+// it has been said that way. Nothing here touches the browser.
 
 import { ORDER_IDS, ORDERS, orderOf, type OrderId } from "./coffee.ts";
-import { meaningOf, text, type Meaning, type TextId } from "./explain.ts";
-import type { Help } from "./help.ts";
+import { meaningOf, type Meaning } from "./explain.ts";
 import { hintFor, LESSON } from "./negotiate.ts";
 import { PATTERNS } from "./patterns.ts";
 import { SCENES, type Event } from "./progress.ts";
 import { PHRASES, type Intent, type Line, type Scene } from "./scene.ts";
 import { word } from "./words.ts";
 
-/** How they said a line: with all of it on the screen, with part of it, or with neither. */
+/** 1: read the line and say it. 2: put it together from cards. 3: say it on your own. */
+export const LEVELS = [1, 2, 3] as const;
+export type Level = (typeof LEVELS)[number];
+
+/** How a line was got through at each level, in the same order. Progress is saved under these names, so don't change them. */
 export const HOWS = ["read", "hint", "memory"] as const;
 export type How = (typeof HOWS)[number];
 
-/** What to do there now. Each stage ends when every line has been said that way, or a better one. */
-export const STAGES = ["learn", "hints", "alone"] as const;
-export type Stage = (typeof STAGES)[number];
-
-/** By lineKey: the best way they've said a line, and when they last did. It only ever gets better. */
+/** By lineKey: the furthest level they've got a line through, and when they last said it. It only ever goes up. */
 export type Best = Record<string, { how: How; time: number }>;
 
 const LINES: Record<Scene, readonly string[]> = { auto: LESSON, coffee: ORDER_IDS };
 const lineKey = (scene: Scene, id: string) => `${scene}/${id}`;
 
-/** The words that give a line away. With any of them on the screen, they had a hint. */
-export const cluesOf = (scene: Scene, id: string): string[] =>
-  scene === "auto" ? hintFor(PHRASES.find(({ intent }) => intent === (id as Intent))!) : orderOf(id as OrderId).hint;
+const phraseOf = (id: string) => PHRASES.find(({ intent }) => intent === (id as Intent))!;
+const lineOf = (scene: Scene, id: string): Line => (scene === "auto" ? phraseOf(id) : orderOf(id as OrderId).reply);
 
-/** 0 is never said. After that, one more than its place in HOWS. */
+/** The words that give a line away. */
+export const cluesOf = (scene: Scene, id: string): string[] => (scene === "auto" ? hintFor(phraseOf(id)) : orderOf(id as OrderId).hint);
+
+/** The furthest level a line is through. 0 is never said. */
 const stepOf = (best: Best, scene: Scene, id: string): number => HOWS.indexOf(best[lineKey(scene, id)]?.how) + 1;
 
 /** One more go at a line. A worse one never takes a better one away. */
@@ -45,52 +46,64 @@ export const merged = (a: Best, b: Best): Best =>
     return withGo(best, scene as Scene, id, how, time);
   }, a);
 
-/**
- * What a line starts with. Until it's been said here, that's up to how well they know its words from elsewhere. The
- * sentence itself is new then, so they always get at least the rest of it.
- */
-export function startingHelp(best: Best, scene: Scene, id: string, fromWords: Help): Help {
-  const step = stepOf(best, scene, id);
-  return step === 0 ? (Math.max(1, fromWords) as Help) : (Math.max(0, 2 - step) as Help);
-}
+/** Which level a line is played at. One they've never said here is always shown first, even in a later level. */
+export const levelFor = (best: Best, scene: Scene, id: string, level: Level): Level =>
+  Math.min(level, stepOf(best, scene, id) + 1) as Level;
+
+/** The lines that aren't through a level yet, by id. */
+export const leftIn = (best: Best, scene: Scene, level: Level): string[] => LINES[scene].filter((id) => stepOf(best, scene, id) < level);
 
 export type Place = {
-  stage: Stage;
-  /** 1 to 3. */
-  number: number;
-  /** Lines that are through this stage, out of how many. */
+  /** The level to play now, which is the last one once they're all done. */
+  number: Level;
+  /** Lines that are through it, out of how many. */
   count: number;
   total: number;
-  /** Every line has been said from memory. They can still practise. */
+  /** All three levels. They can still play any of them. */
   isDone: boolean;
+  /** Each one opens once the one before it is done, and stays open. */
+  levels: { number: Level; state: "done" | "now" | "locked" }[];
 };
 
-function passed(best: Best, scene: Scene): number {
-  return Math.min(...LINES[scene].map((id) => stepOf(best, scene, id)));
-}
+/** How many levels are done. */
+const passed = (best: Best, scene: Scene): number => Math.min(...LINES[scene].map((id) => stepOf(best, scene, id)));
 
 export function placeOf(best: Best, scene: Scene): Place {
-  const steps = passed(best, scene);
-  const index = Math.min(steps, STAGES.length - 1);
+  const done = passed(best, scene);
+  const number = Math.min(done + 1, LEVELS.length) as Level;
   return {
-    stage: STAGES[index],
-    number: index + 1,
-    count: LINES[scene].filter((id) => stepOf(best, scene, id) > index).length,
+    number,
+    count: LINES[scene].length - leftIn(best, scene, number).length,
     total: LINES[scene].length,
-    isDone: steps === STAGES.length,
+    isDone: done === LEVELS.length,
+    levels: LEVELS.map((level) => ({ number: level, state: level <= done ? "done" : level === number ? "now" : "locked" })),
   };
+}
+
+/** What a conversation did for its level. */
+export type LevelEnd = {
+  number: Level;
+  /** Done just now, for the first time. */
+  isNew: boolean;
+  /** What the lines still to say mean. Never the lines, because they may have to say them on their own. */
+  left: Meaning[];
+};
+
+export function levelEnd(scene: Scene, number: Level, was: Best, best: Best): LevelEnd {
+  const left = leftIn(best, scene, number);
+  return { number, isNew: left.length === 0 && leftIn(was, scene, number).length > 0, left: left.map((id) => lineOf(scene, id).meaning) };
 }
 
 export type Journey = {
   places: Record<Scene, Place>;
   /** What to do next. It's only a suggestion, and every place stays open. */
   next: Scene;
-  /** Stages behind you in all the places together, out of how many. */
+  /** Levels behind you in both places together, out of how many. */
   done: number;
   total: number;
 };
 
-/** Each place at one stage, and then each of them at the next. After that, whichever they did longest ago. */
+/** Both places at one level, and then both at the next. After that, whichever they did longest ago. */
 export function journeyOf(best: Best): Journey {
   const steps = SCENES.map((scene) => passed(best, scene));
   const least = Math.min(...steps);
@@ -98,18 +111,13 @@ export function journeyOf(best: Best): Journey {
   return {
     places: Object.fromEntries(SCENES.map((scene) => [scene, placeOf(best, scene)])) as Journey["places"],
     next:
-      least === STAGES.length
+      least === LEVELS.length
         ? SCENES.reduce((oldest, scene) => (lastIn(scene) < lastIn(oldest) ? scene : oldest))
         : SCENES[steps.indexOf(least)],
     done: steps.reduce((sum, each) => sum + each, 0),
-    total: STAGES.length * SCENES.length,
+    total: LEVELS.length * SCENES.length,
   };
 }
-
-const PREVIEW = { learn: "preview-learn", hints: "preview-hints", alone: "preview-alone" } satisfies Record<Stage, TextId>;
-
-/** What it will be like this time, in their words and not ours. */
-export const previewOf = ({ stage, isDone }: Place): Meaning => text(isDone ? "preview-done" : PREVIEW[stage]);
 
 /** One thing to take away from a conversation: a few words, and what else they're good for. */
 export type Takeaway = {
@@ -127,13 +135,13 @@ const TAKEAWAYS: Record<Scene, (keyof typeof PATTERNS)[]> = {
 
 /**
  * Only from what they said, by the ids of the lines. They've just read it when the next conversation starts, so it's
- * never one they still have to say there from memory. was is the place as they walked up.
+ * never one they still have to say there on their own.
  */
-export function takeawayOf(scene: Scene, said: string[], was: Place, best: Best): Takeaway | null {
+export function takeawayOf(scene: Scene, said: string[], level: Level, best: Best): Takeaway | null {
   const { next, places } = journeyOf(best);
-  const toRecall = places[next].stage === "alone" ? LINES[next].filter((id) => stepOf(best, next, id) < STAGES.length) : [];
+  const toRecall = places[next].number === 3 ? leftIn(best, next, 3) : [];
   const spoilt = new Set(toRecall.flatMap((id) => cluesOf(next, id)));
-  const from = was.number - 1;
+  const from = level - 1;
   const all = TAKEAWAYS[scene];
   const id = [...all.slice(from), ...all.slice(0, from)].find((each) => said.includes(each) && !PATTERNS[each]!.some((word) => spoilt.has(word)));
   if (!id) return null;

@@ -2,19 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { text } from "./explain.ts";
-import { helpFor, type Help } from "./help.ts";
-import { bankFor, frameOf, isGap, missingIn } from "./frame.ts";
-import { placeOf, startingHelp, takeawayOf } from "./journey.ts";
-import { achieve, bestSoFar, newWords, pass, say, useBest, useProgress, useSeen, visit } from "./learning.ts";
+import { levelEnd, levelFor, takeawayOf, type Best, type Level } from "./journey.ts";
+import { achieve, bestSoFar, pass, say, useBest, useSeen, visit } from "./learning.ts";
 import { REACT_MS, WAITING, type Face } from "./reactions.ts";
 import { WHO, type Message } from "./results.ts";
 import type { Scene } from "./scene.ts";
-import type { Answer, Result, Round, ShownTask, Talk, Task } from "./talk.ts";
+import type { Answer, Result, Round, Talk, Task } from "./talk.ts";
+import { useBuild } from "./useBuild.ts";
 import { useHelp } from "./useHelp.ts";
 import { useLesson } from "./useLesson.ts";
 import { useMic } from "./useMic.ts";
+import { useTip } from "./useTip.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 import { idsIn, word } from "./words.ts";
+
+/** What each level starts a line with: all of it, its words as cards, or only what to do. */
+const STARTS = { 1: 2, 2: 1, 3: 0 } as const;
 
 /**
  * Runs one conversation: the voices, the microphone, the help, the reactions and what gets noted. What an answer
@@ -29,28 +32,28 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   task: Task;
   done: number;
   total: number;
-  onAnswer: (answer: T, help: ShownTask["help"]) => Answer;
-  /** What the line they were given does when it's picked word by word instead of said. */
+  /** level is the one they picked. isShown: the whole line was on the screen. */
+  onAnswer: (answer: T, about: { level: Level; isShown: boolean }) => Answer;
+  /** What the line they were given does when they can't say it now. */
   picked: () => T;
   onMessages: (messages: Message[]) => void;
   /** They've said goodbye. */
   onOver: () => void;
 }) {
   const who = WHO[scene].voice;
-  const events = useProgress();
   const best = useBest();
   const lesson = useLesson(voice, who, onOver);
+  const tip = useTip();
   const [reaction, setReaction] = useState(WAITING);
   const [face, setFace] = useState<Face>(WAITING.first);
-  /** The place as it was when they walked up, and the lines they've got done since. */
-  const [start, setStart] = useState(() => placeOf({}, scene));
+  /** The level they picked, how far they were when they walked up, and the lines they've got done since. */
+  const [start, setStart] = useState<{ level: Level; best: Best }>({ level: 1, best: {} });
   const [goes, setGoes] = useState<string[]>([]);
-  /** The words they're picking, and how many they have. It closes by itself when the task changes. */
-  const [bank, setBank] = useState<{ task: string; picked: number } | null>(null);
-  const startsWith = startingHelp(best, scene, task.id, helpFor(events, task.hint));
-  const { help: given, more, all, reset: resetHelp } = useHelp(task.id, startsWith);
-  const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const { round, result } = lesson;
+  const level = levelFor(best, scene, task.id, start.level);
+  const { help, more, all, reset: resetHelp } = useHelp(task.id, STARTS[level]);
+  const build = useBuild(task, round?.line);
+  const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const isOn = round !== null;
 
   const isTalking = isOn && voice.now?.voice === who && voice.now.state === "playing";
@@ -59,66 +62,55 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }, [isTalking, lesson.failed]);
 
   const isYourTurn = isOn && !round.isLast;
-  // A word they've never met is always shown, because nobody can remember that.
-  const fresh = isYourTurn ? newWords(task.line.roman) : [];
-  const missing = missingIn(task.line, task.hint).filter((id) => !fresh.includes(id));
-  const least = missing.length === 0 ? 2 : fresh.length > 0 ? 1 : 0;
-  const help = Math.max(given, least) as Help;
-
-  // Only for a line that starts with a gap. Once it's all up to them, a hint is just what the words mean.
-  const hasClue = startsWith === 1 && help === 1;
-
-  // Picking puts the missing words back one at a time, whatever was there before.
-  const toPick = missingIn(task.line, task.hint);
-  const isPicking = isYourTurn && bank?.task === task.id;
-  const isReady = isPicking && bank.picked === toPick.length;
-  const line = isPicking ? (isReady ? task.line : null) : help === 2 ? task.line : null;
-  const parts = line ? null : isPicking ? frameOf(task.line, toPick, { picked: bank.picked }) : help === 1 ? frameOf(task.line, missing, { hasClue }) : null;
-  const words = isPicking && !isReady ? bankFor(task.line, toPick, round.line).filter((id) => !toPick.slice(0, bank.picked).includes(id)) : null;
-  const shown = parts?.flatMap((part) => (isGap(part) ? part.filled : part)) ?? [];
+  const line = help === 2 || (help === 1 && build.isDone) ? task.line : null;
+  const isBuilding = help === 1 && !line;
 
   // Saying a word that's on the screen isn't remembering it, so this has to follow what's shown.
   useSeen(isOn ? [...idsIn(round.line.roman), ...(result ? wordsInResult(result) : [])] : [], round);
-  useSeen(isYourTurn ? [...(line ? idsIn(line.roman) : shown.flatMap(({ roman }) => idsIn(roman))), ...(isPicking ? [...toPick, ...(words ?? [])] : hasClue ? missing : [])] : [], round);
+  useSeen(isYourTurn && help === 2 ? idsIn(task.line.roman) : [], round);
+  useSeen(isYourTurn && help === 1 ? [...idsIn(task.line.roman), ...build.cards] : [], round, true);
 
-  // Ready for "Hear it", so it plays right away.
+  // Ready before they're tapped, so they play right away.
+  const clips = !isYourTurn ? [] : line ? [line.kannada] : isBuilding ? build.cards.map((id) => word(id).kannada) : [];
   useEffect(() => {
-    if (isYourTurn && line) loadClip(line.kannada, "tutor").catch(() => {});
-  }, [isYourTurn, line?.kannada]);
+    for (const clip of clips) loadClip(clip, "tutor").catch(() => {});
+  }, [clips.join()]);
 
-  /** isSaid: out loud. Otherwise they picked the words. */
+  /** isSaid: out loud. Otherwise they couldn't speak, and it goes on as if they had. */
   function take(answer: T, isSaid = true) {
-    const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, help);
+    const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, { level: start.level, isShown: line !== null });
     if (did) {
       const isGiven = did === task.id;
-      // Picked and never said is no more than having read it.
-      achieve(did, {
-        isShown: !isSaid || (isGiven && help === 2),
-        isHelped: isGiven && (isPicking || shown.length > 0),
-        isGuess: understood?.isGuess ?? false,
-      });
+      achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && help === 2) });
       setGoes((all) => [...all.filter((id) => id !== did), did]);
     }
     if (!isSaid) pass();
     else if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
-    setBank(null);
     onMessages(messages);
     setReaction(reaction);
     setFace(reaction.first);
-    if (needsHelp) more();
+    // The cards come by themselves. The whole line only when they ask, because it has to be said without it.
+    if (needsHelp && help === 0) more();
     if (next) void lesson.begin(next, result, REACT_MS);
     else lesson.again(result);
-  }
-
-  function pick(id: string) {
-    if (!isPicking || id !== toPick[bank.picked]) return false;
-    setBank({ task: task.id, picked: bank.picked + 1 });
-    return true;
   }
 
   async function hearLine() {
     mic.setNotice(null);
     if ((await voice.play(task.line, "tutor")) === "failed") mic.setNotice(text("sound-failed-say"));
+  }
+
+  /** A card. If the sound doesn't work, it can still be read. */
+  const sayWord = (id: string) => void voice.say(word(id).kannada, "tutor");
+
+  function getHelp() {
+    if (level === 3) {
+      if (help === 0) return more();
+      all();
+      return void hearLine();
+    }
+    const id = build.help();
+    if (id) sayWord(id);
   }
 
   const talk: Talk = {
@@ -130,17 +122,24 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     isStuck: lesson.isStuck,
     done,
     total,
-    task: { goal: task.goal, status: task.status, isFirst: task.isFirst, help, line, parts, isFamiliar: task.isFamiliar && parts !== null && !isPicking },
-    bank: {
-      words: words?.map(word) ?? null,
-      toggle: () => setBank(isPicking ? null : { task: task.id, picked: 0 }),
-      pick,
-      isReady,
-      send() {
-        lesson.hush();
-        mic.setNotice(null);
-        take(picked(), false);
+    task: {
+      goal: task.goal,
+      status: task.status,
+      isFirst: task.isFirst,
+      level,
+      line,
+      cards: !isBuilding ? null : {
+        slots: build.slots,
+        words: build.cards.map(word),
+        placed: build.placed,
+        isWrong: build.isWrong,
+        pick(id) {
+          sayWord(id);
+          build.place(id);
+        },
+        takeBack: build.takeBack,
       },
+      needsTip: tip.isNeeded && done === 0 && help === 2 && level === 1,
     },
     mic,
     face: mic.state === "idle" ? face : "listen",
@@ -153,30 +152,31 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     hearLine: () => {
       if (line) void hearLine();
     },
-    getHelp() {
-      setBank(null);
-      if (parts) all();
-      else more();
+    getHelp: line ? null : getHelp,
+    goOn: isBuilding && level === 2 ? null : () => {
+      lesson.hush();
+      mic.setNotice(null);
+      take(picked(), false);
     },
-    showLine() {
-      setBank(null);
-      all();
-      void hearLine();
-    },
+    onWord: tip.tapped,
   };
 
   return {
     talk,
     /** What to look back on. It stays after they leave, for the ending. */
-    summary: { takeaway: takeawayOf(scene, goes, start, best), isAllKnown: placeOf(best, scene).isDone },
+    summary: {
+      takeaway: takeawayOf(scene, goes, start.level, best),
+      level: levelEnd(scene, start.level, start.best, best),
+    },
     /** Starts from the first round. */
-    begin(first: Round) {
-      setStart(placeOf(bestSoFar(), scene));
+    begin(first: Round, level: Level) {
+      setStart({ level, best: bestSoFar() });
       setGoes([]);
-      setBank(null);
       setReaction(WAITING);
       setFace(WAITING.first);
       resetHelp();
+      build.reset();
+      tip.check();
       void lesson.begin(first);
     },
     /** Leaves, whatever is going on. */

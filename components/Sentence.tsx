@@ -1,26 +1,22 @@
 "use client";
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { clueOf, isGap, type Gap, type Part } from "../lib/frame.ts";
 import type { Line } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
-import { piecesOf, type Piece } from "../lib/words.ts";
+import { piecesOf } from "../lib/words.ts";
 import { Icon } from "./Icon.tsx";
 import { InScript } from "./Kannada.tsx";
 import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 /**
- * Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one. A part
- * that's left out shows what it means and maybe how it starts, and tapping it brings the
- * words back.
+ * Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one.
  */
-export function Sentence({ line, parts, onReveal, play, withMeanings = false, marked = [] }: {
-  line?: Line;
-  /** Instead of a whole line. */
-  parts?: Part[];
-  onReveal?: () => void;
+export function Sentence({ line, play, onWord, withMeanings = false, marked = [] }: {
+  line: Line;
   play: Playback["play"];
+  /** They tapped one. */
+  onWord?: () => void;
   withMeanings?: boolean;
   /** The words to pick out, by id. */
   marked?: string[];
@@ -33,11 +29,9 @@ export function Sentence({ line, parts, onReveal, play, withMeanings = false, ma
   const spell = useSpell();
   const script = useContext(ScriptContext);
   const language = useContext(LanguageContext);
-  const all: Part[] = parts ?? piecesOf(line!);
-  const key = all.map((part) => (isGap(part) ? part.filled.length : part.roman)).join(" ");
-  const flat = all.flatMap((part): (Piece | Gap)[] => (isGap(part) ? [...part.filled, ...(part.left > 0 ? [part] : [])] : [part]));
-  const opened = open === null ? undefined : flat[open];
-  const word = opened && !isGap(opened) ? opened.word : null;
+  const pieces = piecesOf(line);
+  const key = line.kannada;
+  const word = open === null ? null : pieces[open]?.word;
 
   useEffect(() => setOpen(null), [key]);
 
@@ -67,22 +61,7 @@ export function Sentence({ line, parts, onReveal, play, withMeanings = false, ma
 
   return (
     <p className={withMeanings ? "sentence spaced" : "sentence"} ref={box} lang={SCRIPTS[script].lang}>
-      {flat.map((part, i) => {
-        if (isGap(part)) {
-          const meaning = explain(part.meaning);
-          return (
-            <span key={i}>
-              {i > 0 && " "}
-              <button className="gap" onClick={onReveal} aria-label={t("show-words", { meaning })} lang={language}>
-                {part.clue.length > 0 ? (
-                  <span><b lang={SCRIPTS[script].lang}>{part.clue.map((each) => clueOf(spell(each))).join(" ")}</b>{meaning}</span>
-                ) : (
-                  <><Icon name="bulb" /> {part.filled.length > 0 ? "…" : meaning}</>
-                )}
-              </button>
-            </span>
-          );
-        }
+      {pieces.map((part, i) => {
         const isMarked = part.word?.id && marked.includes(part.word.id);
         return (
           <span key={i}>
@@ -91,7 +70,10 @@ export function Sentence({ line, parts, onReveal, play, withMeanings = false, ma
               <button
                 className={["word", open === i && "on", isMarked && "marked"].filter(Boolean).join(" ")}
                 data-word={i}
-                onClick={() => setOpen(open === i ? null : i)}
+                onClick={() => {
+                  setOpen(open === i ? null : i);
+                  onWord?.();
+                }}
                 aria-expanded={open === i}
               >
                 {spell(part)}
