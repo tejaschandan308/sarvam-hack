@@ -8,6 +8,7 @@ import { Explore } from "../components/Explore.tsx";
 import { FareTag } from "../components/FareTag.tsx";
 import { MenuSheet } from "../components/MenuSheet.tsx";
 import { Notebook } from "../components/Notebook.tsx";
+import { PLACES } from "../components/places.ts";
 import { art } from "../components/World.tsx";
 import { LanguageContext, ScriptContext } from "../components/useExplain.ts";
 import { explain, text } from "../lib/explain.ts";
@@ -48,9 +49,12 @@ export default function Page() {
   useEffect(markReady, []);
   useEffect(() => {
     // Have the pictures ready, so they show the moment you need them.
-    const learning = ["auto", "coffee", "house", "joy", "pack"].map((name) => `/art/learning/${name}.webp`);
+    const learning = ["joy", "pack"].map((name) => `/art/learning/${name}.webp`);
     for (const src of [...["ride", "depart"].map(art), ...learning]) new Image().src = src;
   }, []);
+  useEffect(() => {
+    if (screen === "talk") new Image().src = PLACES[ending.spot].picture;
+  }, [screen, ending.spot]);
   useEffect(() => {
     for (const { id, scenes } of NEIGHBOURHOODS) if (street.hoods.includes(id)) for (const name of scenes.flatMap(picturesAt)) new Image().src = art(name);
   }, [street.hoods.length]);
@@ -68,7 +72,7 @@ export default function Page() {
         <Conversation
           talk={talk}
           pulse={effects.pulse}
-          portrait={<Character {...talk} />}
+          portrait={<Character key={talk.scene} {...talk} />}
           beside={tag && <FareTag {...tag} />}
           {...around}
         />

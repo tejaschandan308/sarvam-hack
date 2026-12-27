@@ -6,6 +6,7 @@ import type { App } from "../lib/useApp.ts";
 import type { Playback } from "../lib/talk.ts";
 import { quoting } from "../lib/words.ts";
 import { Action } from "./Action.tsx";
+import { Tray } from "./Character.tsx";
 import { Icon } from "./Icon.tsx";
 import { Play } from "./Play.tsx";
 import { Sentence } from "./Sentence.tsx";
@@ -45,15 +46,18 @@ function Celebration({ spot, ride, money, bought, level, opened, next, again, ..
   const title = bought ? t(`got-${bought.item}${bought.count > 1 ? "s" : ""}` as TextId, { count: `${bought.count}`, fare: `₹${bought.fare}` }) : !ride ? t(PLACES[spot].done, { fare: `₹${money ?? 0}` }) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
     <>
-      <div className={`party ${spot}`} aria-hidden="true">
+      <div className={`party ${spot}`} data-opened={opened ?? undefined} aria-hidden="true">
         <i className="rays" />
         {Array.from({ length: 12 }, (_, i) => <i key={i} className="petal" />)}
-        <img className="prize" src={PLACES[spot].picture} width={512} height={512} alt="" />
+        <div className="prize">
+          <img src={PLACES[spot].picture} width={512} height={512} alt="" />
+          {bought && <Tray item={bought.item} count={bought.count} />}
+        </div>
         <img className="joy" src="/art/learning/joy.webp" width={512} height={512} alt="" />
       </div>
       <After
         title={title}
-        note={opened ? t("now-open", { place: t(opened) }) : level && (level.isNew || level.left.length > 0) ? <LevelNote {...level} /> : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
+        note={opened ? <span className="unlocked"><Icon name="sun" /> {t("now-open", { place: t(opened) })}</span> : level && (level.isNew || level.left.length > 0) ? <LevelNote {...level} /> : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
         action={<Action icon={PLACES[next.spot].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.spot].go)}{next.level && `, ${t("level", { n: next.level })}`}</Action>}
         {...rest}
       />

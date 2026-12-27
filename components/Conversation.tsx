@@ -10,6 +10,7 @@ import { Feedback } from "./Feedback.tsx";
 import { Icon } from "./Icon.tsx";
 import { Reply } from "./Reply.tsx";
 import { Steps } from "./Steps.tsx";
+import { PLACES } from "./places.ts";
 import { useExplain, useText } from "./useExplain.ts";
 
 /** They fill the screen. What they said floats over them, and your turn to answer is right under it. */
@@ -48,7 +49,10 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
         {/* While you record or wait, the menu would only get in the way. */}
         <button className="round" onClick={onMenu} disabled={mic.state !== "idle"} aria-label={t("menu")}><Icon name="dots" /></button>
       </header>
-      <div className="air">{beside}</div>
+      <div className="air">
+        <Purchase stage={talk.stage} />
+        {beside}
+      </div>
       {/* Always here, so a screen reader reads out each result. */}
       <div className="how-slot" role="status">
         {result && <Feedback result={result} play={talk.play} />}
@@ -62,4 +66,19 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
       )}
     </>
   );
+}
+
+/** Keep the purchase in view across retries. On the errand it leaves with the seller. */
+export function Purchase({ stage: { scene, deal, round } }: Pick<Talk, "stage">) {
+  if (scene === "bus" && deal.item === "ticket" && deal.quantity) {
+    return (
+      <div className="tickets" data-paid={deal.paid !== null} aria-hidden="true">
+        {Array.from({ length: deal.quantity }, (_, i) => <i key={i}><Icon name="bus" /></i>)}
+      </div>
+    );
+  }
+  if (scene === "shop" && round === "total" && deal.item === "rice") {
+    return <img className="shopping" src={PLACES.shop.picture} alt="" />;
+  }
+  return null;
 }

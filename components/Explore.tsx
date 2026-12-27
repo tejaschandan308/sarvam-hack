@@ -32,9 +32,35 @@ const STREETS: Record<NeighbourhoodId, { picture: string; trail: readonly (reado
   koramangala: { picture: "street", trail: [[50.6, 68.6], [53.4, 66.4], [54.6, 63.8], [53.6, 61.2], [51, 58.9], [48.6, 56.6]] },
   jayanagar: { picture: "jayanagar", trail: [[51, 62], [48, 59.5], [47, 57], [46, 47.5], [44, 44.8], [43, 42], [44, 39], [48, 36.4]] },
 };
-const WALK_MS = 1600;
-
 const spot = ([x, y]: readonly number[]) => ({ left: `${x}%`, top: `${y}%` });
+
+/** Pace the walk by distance on the 1:2 street, even when the paw prints are unevenly spaced. */
+function walk(dog: HTMLImageElement, from: Spot, to: Spot) {
+  if (hoodOf(from) !== hoodOf(to)) {
+    const arrival = dog.animate([
+      { opacity: 0, transform: "translateY(20%)" },
+      { opacity: 1, transform: "translateY(-6%)", offset: 0.65 },
+      { opacity: 1, transform: "none" },
+    ], { duration: 420, easing: "ease-out" });
+    return () => arrival.cancel();
+  }
+  const start = STOPS[from].biscuit, end = STOPS[to].biscuit;
+  const between = STREETS[hoodOf(to)].trail.filter(([, y]) => y > Math.min(start[1], end[1]) && y < Math.max(start[1], end[1]));
+  const way = [start, ...(start[1] > end[1] ? between : between.reverse()), end];
+  let length = 0;
+  const frames = way.map(([x, y], i) => {
+    if (i) length += Math.hypot(x - way[i - 1][0], 2 * (y - way[i - 1][1]));
+    return { ...spot([x, y]), offset: length };
+  });
+  if (!length) return;
+  const strides = Math.max(2, Math.min(8, Math.round(length / 7)));
+  const path = dog.animate(frames.map(frame => ({ ...frame, offset: frame.offset / length })), {
+    duration: strides * 180, easing: "ease-in-out",
+  });
+  const gait = dog.animate([{ transform: "none" }, { transform: "translateY(-5%)" }, { transform: "none" }],
+    { duration: 180, iterations: strides, easing: "ease-in-out" });
+  return () => { path.cancel(); gait.cancel(); };
+}
 
 /** Where Biscuit was waiting the last time you saw the street, so you can watch him walk on from there. */
 let wasAt: Spot | null = null;
@@ -63,18 +89,14 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
   const streets = useRef<HTMLDivElement>(null);
   const opened = NEIGHBOURHOODS.filter(({ id }) => hoods.includes(id));
   const biscuit = useRef<HTMLImageElement>(null);
+  const [previous] = useState(() => wasAt);
   const [x, y] = STOPS[toward].door;
 
   useEffect(() => {
-    const from = wasAt;
     wasAt = next;
-    if (!from || from === next || hoodOf(from) !== hoodOf(next) || prefersStill()) return;
-    const [start, end] = [STOPS[from].biscuit[1], STOPS[next].biscuit[1]];
-    const between = STREETS[hoodOf(next)].trail.filter(([, y]) => y > Math.min(start, end) && y < Math.max(start, end));
-    const steps = start > end ? between : between.toReversed();
-    const way = [STOPS[from].biscuit, ...steps, STOPS[next].biscuit];
-    biscuit.current?.animate(way.map(spot), { duration: WALK_MS, easing: "ease-in-out" });
-  }, []);
+    if (!previous || previous === next || prefersStill() || !biscuit.current?.animate) return;
+    return walk(biscuit.current, previous, next);
+  }, [previous, next]);
 
   // Their progress can arrive after the first look, and more of the city with it.
   useEffect(() => showHood(hoodOf(next), "instant"), [hoodOf(next), hoods.length]);

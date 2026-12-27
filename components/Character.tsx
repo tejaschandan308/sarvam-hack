@@ -44,7 +44,7 @@ export function Character({ scene, stage, ...rest }: { scene: Scene; stage: Stag
 }
 
 /** What you bought, one piece after another. */
-const Tray = ({ item, count }: { item: Fruit; count: number }) =>
+export const Tray = ({ item, count }: { item: Fruit; count: number }) =>
   Array.from({ length: count }, (_, i) => <i key={i} className={`piece ${item}`} style={{ "--i": i, "--off": i - (count - 1) / 2 } as CSSProperties} />);
 
 function Person({ who, face, reaction, mic, isTalking }: {
