@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
 import type { Level, Place } from "../lib/journey.ts";
 import { prefersStill } from "../lib/prefersStill.ts";
 import { hoodOf, NEIGHBOURHOODS, type NeighbourhoodId, type Spot } from "../lib/neighbourhoods.ts";
@@ -68,7 +68,8 @@ function walk(dog: HTMLImageElement, from: Spot, to: Spot) {
 let wasAt: Spot | null = null;
 
 /** The street is the way through the app. The gold marker is what to do next, and locked stops open a preview. */
-export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, onGo, onTab, language, onLanguage }: {
+export function Explore({ returning, toward, next, isAllDone, places, hoods, isErrandOpen, onGo, onTab, language, onLanguage }: {
+  returning: boolean;
   /** The door you're walking up to. */
   toward: Spot;
   next: Spot;
@@ -92,17 +93,22 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
   const { canPlay, done, total } = streetView({ hoods, places, isErrandOpen });
   const previewing = !hoods.includes(hood);
   const biscuit = useRef<HTMLImageElement>(null);
-  const [previous] = useState(() => wasAt);
+  // The learner may have continued through several stops without revisiting the street.
+  const [previous] = useState(() => returning ? toward : wasAt);
+  const nextStop = useRef<HTMLButtonElement>(null);
   const [x, y] = STOPS[toward].door;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     wasAt = next;
     if (!previous || previous === next || prefersStill() || !biscuit.current?.animate) return;
     return walk(biscuit.current, previous, next);
   }, [previous, next]);
 
   // Progress may arrive after the first render. A swipe alone never changes next.
-  useEffect(() => showHood(hoodOf(next), "instant"), [hoodOf(next)]);
+  useLayoutEffect(() => showHood(hoodOf(next), "instant"), [hoodOf(next)]);
+  useLayoutEffect(() => {
+    if (returning) nextStop.current?.focus({ preventScroll: true });
+  }, [returning]);
 
   function showHood(id: NeighbourhoodId, behavior: ScrollBehavior) {
     const all = streets.current!;
@@ -124,7 +130,7 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
 
   return (
     <>
-      <div className="streets" ref={streets} onScroll={onScroll}>
+      <div className="streets" data-returning={returning || undefined} ref={streets} onScroll={onScroll}>
         {NEIGHBOURHOODS.map(({ id, scenes }) => (
           <section key={id} className={`hood ${id}`} aria-label={t(id)}>
             <div className="district" style={{ "--x": `${x}%`, "--y": `${y}%` } as CSSProperties}>
@@ -144,6 +150,7 @@ export function Explore({ toward, next, isAllDone, places, hoods, isErrandOpen, 
                 return (
                   <button
                     key={scene}
+                    ref={scene === next ? nextStop : null}
                     className={`marker ${scene} ${scene === next ? "next" : ""}`}
                     data-locked={!playable || undefined}
                     onClick={() => setOpen(scene)}

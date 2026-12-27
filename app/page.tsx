@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { REACT_MS } from "../lib/reactions.ts";
 import { Character, picturesAt } from "../components/Character.tsx";
 import { Conversation } from "../components/Conversation.tsx";
@@ -45,6 +45,10 @@ export default function Page() {
   const { language, script } = settings;
   const effects = useReplyEffects(screen === "talk" ? talk : null, sheet.view !== null);
   const onStreet = () => openTab("explore");
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    if (screen !== "home") setReturning(false);
+  }, [screen]);
   const around = { showMeanings: settings.showMeanings, onBack: onStreet, onMenu: () => sheet.open("menu"), onOver: app.finish };
 
   useEffect(markReady, []);
@@ -66,7 +70,7 @@ export default function Page() {
     <main onClickCapture={effects.onClickCapture} className={`stage ${screen}`} {...(screen === "talk" ? stageData(talk.stage) : {})}>
       <h1 className="sr-only">{explain(text("app"), language)}</h1>
       {(screen === "home" || screen === "pushing-in") && (
-        <Explore {...street} onGo={go} onTab={openTab} onLanguage={() => sheet.open("language")} />
+        <Explore {...street} returning={returning} onGo={go} onTab={openTab} onLanguage={() => sheet.open("language")} />
       )}
       {screen === "words" && <Notebook {...words} {...playback} onTab={openTab} onGo={go} />}
       {screen === "talk" && (
@@ -79,7 +83,7 @@ export default function Page() {
         />
       )}
       {screen === "ending" && (
-        <Ending {...ending} playback={playback} onStreet={onStreet} onReview={() => sheet.open("review")} />
+        <Ending {...ending} playback={playback} onStreet={() => { setReturning(true); onStreet(); }} onReview={() => sheet.open("review")} />
       )}
       <MenuSheet effects={effects.setting} sheet={sheet} settings={settings} playback={playback} onAgain={ending.again} />
     </main>
