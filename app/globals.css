@@ -261,37 +261,6 @@ button:disabled { cursor: default; }
 
 .hud { position: relative; z-index: 2; flex: none; padding: max(0.9rem, env(safe-area-inset-top)) var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .hud .steps { width: min(10.5rem, 44cqw); padding: 0.6rem 0.75rem; border-radius: 1rem; background: #15233ae0; }
-/* A small check pops out of the segment that just filled and folds back into it.
-   A reply from memory gets two glints. Nothing here moves the controls. */
-.hud .steps i { position: relative; overflow: visible; }
-.reply-mark {
-  position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%;
-  width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
-  background: var(--forest); color: var(--ivory); border: 2px solid var(--ivory);
-  box-shadow: inset 0 2px 0 var(--rim), 0 2px 0 var(--navy-deep), var(--lift);
-  pointer-events: none; opacity: 0; animation: mark-reply 610ms ease-out;
-}
-.reply-mark .icon { stroke-width: 3; stroke-dasharray: 23; animation: draw-check 185ms 55ms ease-out backwards; }
-.reply-mark:not(.guided) { border-color: var(--gold); }
-.reply-mark:not(.guided)::before, .reply-mark:not(.guided)::after {
-  content: ""; position: absolute; top: 0; left: 100%; width: 0.8rem; height: 0.8rem;
-  background: var(--gold); clip-path: polygon(50% 0, 64% 35%, 100% 50%, 64% 65%, 50% 100%, 36% 65%, 0 50%, 36% 35%);
-  opacity: 0; animation: catch-light 405ms 80ms ease-out;
-}
-.reply-mark:not(.guided)::after { left: auto; right: 100%; top: 60%; width: 0.6rem; height: 0.6rem; animation-delay: 125ms; }
-.reply-mark.finish { animation-duration: 670ms; }
-@keyframes mark-reply {
-  0% { opacity: 0; transform: scale(0.32) rotate(-14deg); }
-  22% { opacity: 1; transform: scale(1.1) rotate(3deg); }
-  39%, 72% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: scale(0.45); }
-}
-@keyframes draw-check { from { stroke-dashoffset: 23; } }
-@keyframes catch-light {
-  from { opacity: 0; transform: scale(0.2) rotate(-40deg); }
-  35% { opacity: 1; transform: scale(1.15); }
-  to { opacity: 0; transform: scale(0.6) rotate(25deg); }
-}
 .hud.end { justify-content: flex-end; }
 .hud.middle { justify-content: center; }
 .deal { min-height: 2.9rem; padding: 0.3rem 1.2rem; display: flex; align-items: center; gap: 0.5rem; border-radius: 1.5rem; background: var(--forest); color: var(--on-navy); box-shadow: var(--lift); font-size: 1.15rem; font-weight: 800; }
@@ -322,12 +291,41 @@ button:disabled { cursor: default; }
 @keyframes tag-swing { 20% { transform: rotate(7deg) scale(1.08); } 45% { transform: rotate(-5deg) scale(1.08); } 70% { transform: rotate(3deg) scale(1.03); } }
 @keyframes float-off { from { opacity: 0; transform: translateY(0.6rem); } 20%, 65% { opacity: 1; } to { opacity: 0; transform: translateY(-2.2rem); } }
 
-/* How your last answer went, in one line */
+/* The result stays beside the dialogue. The matching edge on the answer panel
+   is brief, so the new words and the mic are immediately available. */
 .how-slot { position: relative; z-index: 1; flex: none; padding: 0 var(--side); }
-.how { width: fit-content; max-width: 100%; margin-bottom: 0.9rem; padding: 0.5rem 0.9rem 0.5rem 0.6rem; display: flex; align-items: center; gap: 0.55rem; border-radius: var(--round-s); background: var(--ivory); box-shadow: var(--lift); font-size: min(1rem, 4.4vw); font-weight: 700; line-height: 1.3; animation: arrive 0.35s ease-out; }
-.how > .icon { padding: 0.18em; border-radius: 50%; background: var(--sand); stroke-width: 3; }
-.how.correct > .icon, .how.better > .icon { background: var(--forest); color: #fff; }
-.how.wrong > .icon { background: var(--brick-soft); color: var(--brick); }
+.how {
+  width: fit-content; max-width: 100%; margin-bottom: 0.9rem; padding: 0.45rem 0.9rem 0.45rem 0.5rem;
+  display: flex; align-items: center; gap: 0.6rem; border-radius: var(--round);
+  background: var(--ivory); box-shadow: var(--lift); font-size: min(1.02rem, 4.4vw);
+  font-weight: 750; line-height: 1.3; overflow-wrap: anywhere; animation: arrive 220ms ease-out;
+}
+.how .verdict, .how > .icon {
+  position: relative; flex: none; display: grid; place-items: center; width: 2em; height: 2em;
+  border-radius: 50%; background: var(--sand);
+}
+.how > .icon { padding: 0.3em; }
+.verdict .icon { stroke-width: 3; }
+.how.correct { background: #e0f7e8; color: #104a35; box-shadow: inset 0 0 0 1.5px #a7dfbe, var(--lift); }
+.how.correct .verdict { background: #13724c; color: white; }
+.how.wrong { background: #fff0e8; color: #842e25; box-shadow: inset 0 0 0 1.5px #f1baa6, var(--lift); }
+.how.wrong .verdict { background: var(--brick); color: white; }
+.how.better .verdict { background: var(--gold-soft); color: #754210; }
+.how .verdict i { position: absolute; inset: 0; border: 2px solid #28875e; border-radius: inherit; animation: echo 520ms ease-out both; }
+.how .verdict i.retry { border-color: var(--brick); }
+.how .verdict:has(.retry) .icon { animation: nudge 300ms ease-out; }
+.how.correct .verdict:has(i) .icon { stroke-dasharray: 23; animation: draw-check 230ms ease-out; }
+@keyframes draw-check { from { stroke-dashoffset: 23; } }
+@keyframes echo { from { opacity: 0.8; } to { opacity: 0; transform: scale(1.6); } }
+@keyframes nudge { 25% { transform: translateX(-12%); } 65% { transform: translateX(9%); } }
+.answer-flash {
+  --tint: 26 159 102;
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 3px 0 rgb(var(--tint) / 90%), inset 0 10px 24px rgb(var(--tint) / 16%);
+  animation: answer-flash 1.3s ease-out both;
+}
+.answer-flash.retry { --tint: 207 77 46; }
+@keyframes answer-flash { 0% { opacity: 0; } 10%, 42% { opacity: 1; } 100% { opacity: 0; } }
 .how .fine { font-weight: 500; }
 .how button { min-height: 2.75rem; padding: 0; color: var(--forest); text-align: left; }
 .how button .icon { vertical-align: -0.35em; }
@@ -573,5 +571,5 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   /* They would never move or fade. */
-  .fare-tag i, .petal, .rain { display: none; }
+  .fare-tag i, .petal, .rain, .answer-flash, .verdict i { display: none; }
 }

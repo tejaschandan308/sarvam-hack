@@ -40,12 +40,15 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
   }, [round, result, task.line, task.cards?.placed.join()]);
 
   if (!round) return null;
+  // A failed card check leaves the preceding voice result in the lesson.
+  // Its feedback belongs to the cards alone, including while they reset.
+  const cardMiss = talk.stage.input === "cards" && talk.reaction.gesture === "shake";
   return (
     <>
       <div className="portrait" aria-hidden="true">{portrait}</div>
       <header className="hud">
         <button className="round" onClick={onBack} aria-label={t("leave", { place: t(place) })}><Icon name="close" /></button>
-        <Steps pulse={pulse} label={t("rounds-done")} done={done} total={total} />
+        <Steps label={t("rounds-done")} done={done} total={total} />
         {/* While you record or wait, the menu would only get in the way. */}
         <button className="round" onClick={onMenu} disabled={mic.state !== "idle"} aria-label={t("menu")}><Icon name="dots" /></button>
       </header>
@@ -54,13 +57,14 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
         {beside}
       </div>
       {/* Always here, so a screen reader reads out each result. */}
-      <div className="how-slot" role="status">
-        {result && <Feedback result={result} play={talk.play} />}
+      <div className="how-slot" role="status" aria-atomic="true">
+        {result && !cardMiss && <Feedback result={result} play={talk.play} pulse={pulse} />}
         {mic.notice && <div className="how unheard"><Icon name="again" /><p>{explain(mic.notice)}</p></div>}
       </div>
       <Bubble key={round.line.kannada} talk={talk} line={round.line} />
       {(!round.isLast || talk.isStuck) && (
         <section className="panel" ref={panel}>
+          {pulse && <i key={pulse.id} aria-hidden="true" className={`answer-flash ${pulse.cue}`} />}
           {round.isLast ? <Action icon="arrow" onClick={onOver}>{t("continue")}</Action> : <Reply talk={talk} showMeanings={showMeanings} />}
         </section>
       )}

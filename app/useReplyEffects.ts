@@ -37,17 +37,25 @@ export function useReplyEffects(talk: Talk | null, menuOpen: boolean) {
     const next = take(talk, enabled && !menuOpen && !document.hidden);
     if (!talk || !enabled) chime.close();
     if (!talk || !enabled || menuOpen || document.hidden || talk.mic.state !== "idle" ||
-        talk.speaking !== null || (talk.stage.phase !== "accepted" && talk.stage.phase !== "complete")) {
+        (talk.stage.phase !== "accepted" && talk.stage.phase !== "complete" && talk.stage.phase !== "retry")) {
       chime.stop();
       if (pulse) setPulse(null);
       return;
     }
+    // Cut the audio as soon as the next line starts. The visual can finish in silence.
+    if (talk.speaking !== null) chime.stop();
     if (!next) return;
     chime.play(next.cue);
     if (prefersStill()) return;
     setPulse(next);
-    try { navigator.vibrate?.(next.cue === "finish" ? 18 : 10); } catch { /* Optional. */ }
+    try { navigator.vibrate?.(next.cue === "retry" ? [8, 45, 8] : next.cue === "finish" ? 18 : 10); } catch { /* Optional. */ }
   });
+
+  useEffect(() => {
+    if (!pulse) return;
+    const timer = setTimeout(() => setPulse(null), 1350);
+    return () => clearTimeout(timer);
+  }, [pulse]);
 
   return {
     pulse,

@@ -11,6 +11,8 @@ const reply = (patch: Partial<Stage> = {}, kind: Result["kind"] = "correct") => 
     input: "voice", isHelped: false, deal: NO_DEAL, money: null, ...patch,
   } satisfies Stage,
   result: { kind, text: {} }, speaking: null, mic: { state: "idle" as const },
+  reaction: { first: "listen", then: "listen" } as const,
+  task: { cards: null },
 });
 
 test("count an answer once even after a retry, a replay or a change of scene on an errand", () => {
@@ -61,8 +63,50 @@ test("no victory on a failed ride, a correction, a retry or a missed recording",
   assert.equal(createReplyGate()(reply({ ...auto, deal: { ...NO_DEAL, paid: 200 } }), true)?.cue, "finish");
 });
 
-test("the longest chime ends before speech, and a new tap disconnects all notes", (t) => {
+test("two wrong guesses on the same turn each get one retry cue, then a fresh success", () => {
+  const take = createReplyGate();
+  const guess = () => reply({ turn: 0, phase: "retry" }, "wrong");
+  const first = guess();
+  const a = take(first, true);
+  assert.equal(a?.cue, "retry");
+  assert.equal(take({ ...first }, true), null);
+  const b = take(guess(), true);
+  assert.equal(b?.cue, "retry");
+  assert.notEqual(a?.id, b?.id);
+  assert.equal(take(reply(), true)?.cue, "solo");
+});
+
+test("card mistakes get feedback even when the lesson still holds the last correct answer", () => {
+  const take = createReplyGate();
+  const last = reply({ input: "cards" });
+  assert.equal(take(last, true)?.cue, "guided");
+  const bad = { ...reply({ input: "cards", phase: "retry" }), task: { cards: { wrong: [0] } } };
+  assert.equal(take(bad, true)?.cue, "retry");
+  assert.equal(take(bad, true), null);
+  assert.equal(take(last, true), null);
+  const first = { ...bad, result: null, reaction: { ...bad.reaction }, stage: { ...bad.stage, turn: 0, session: 2 } };
+  assert.equal(take(first, true)?.cue, "retry");
+});
+
+test("no late retry after muted sound, playback, a mic error or an unreadable answer", () => {
+  for (const state of ["muted", "speaking", "unheard"] as const) {
+    const take = createReplyGate();
+    const bad = reply({ phase: "retry" }, "wrong");
+    const attempt = state === "unheard" ? reply({ phase: "unheard" }, "unheard") : bad;
+    assert.equal(take({ ...attempt, speaking: state === "speaking" ? "voice" : null }, state !== "muted"), null);
+    assert.equal(take(attempt, true), null);
+  }
+  const take = createReplyGate();
+  const bad = reply({ phase: "retry" }, "wrong");
+  assert.equal(take(bad, true)?.cue, "retry");
+  assert.equal(take({ ...bad, mic: { state: "recording" } }, true), null);
+  assert.equal(take({ ...bad, result: null, stage: { ...bad.stage, phase: "unheard" } }, true), null);
+  assert.equal(take(bad, true), null);
+});
+
+test("success rises and retry falls, with all sound cut before speech or on a new tap", (t) => {
   const stops: number[] = [];
+  const pitches: number[] = [];
   let cuts = 0;
   const gain = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
   class Context {
@@ -70,7 +114,8 @@ test("the longest chime ends before speech, and a new tap disconnects all notes"
     currentTime = 10;
     createGain() { return { gain, connect() {}, disconnect() { cuts++; } }; }
     createOscillator() {
-      return { frequency: { value: 0 }, connect: (node: GainNode) => node, start() {}, stop: (end: number) => stops.push(end) };
+      const frequency = { setValueAtTime() {}, exponentialRampToValueAtTime(hz: number) { pitches.push(hz); } };
+      return { frequency, connect: (node: GainNode) => node, start() {}, stop: (end: number) => stops.push(end) };
     }
     async close() {}
   }
@@ -81,10 +126,15 @@ test("the longest chime ends before speech, and a new tap disconnects all notes"
   chime.play("solo");
   assert.equal(stops.length, 0);
   chime.prepare();
-  chime.play("finish");
-  assert.equal(stops.length, 6);
-  assert.ok((Math.max(...stops) - 10) * 1000 < REACT_MS);
+  for (const cue of ["guided", "solo", "finish", "retry"] as const) {
+    pitches.length = stops.length = 0;
+    chime.play(cue);
+    const notes = pitches.filter((_, i) => i % 3 === 0);
+    assert.ok(notes.length >= 2);
+    assert.ok(notes.slice(1).every((hz, i) => cue === "retry" ? hz < notes[i] : hz > notes[i]));
+    assert.ok((Math.max(...stops) - 10) * 1000 < REACT_MS);
+  }
   chime.stop();
   chime.close();
-  assert.equal(cuts, 1);
+  assert.equal(cuts, 4);
 });

@@ -1,16 +1,20 @@
 import type { Talk } from "../lib/talk.ts";
 
-export type Cue = "guided" | "solo" | "finish";
+export type Cue = "guided" | "solo" | "finish" | "retry";
 export type Pulse = { id: string; cue: Cue };
-type Snapshot = Pick<Talk, "stage" | "result" | "speaking"> & { mic: Pick<Talk["mic"], "state"> };
+type Snapshot = Pick<Talk, "stage" | "result" | "speaking" | "reaction"> & {
+  mic: Pick<Talk["mic"], "state">;
+  task: { cards: Pick<NonNullable<Talk["task"]["cards"]>, "wrong"> | null };
+};
 
 /** The same answer can resurface after a mic notice or a card retry.
  * Consume it once, even if we were muted or a voice took priority. */
 export function createReplyGate() {
   let session = -1;
   let turn = 0;
+  let attempt = 0;
+  let lastRetry: Talk["reaction"] | null = null;
   return (talk: Snapshot | null, active: boolean): Pulse | null => {
-    // The ride and the other encounters can have the same session number.
     if (!talk) {
       session = -1;
       return null;
@@ -18,24 +22,35 @@ export function createReplyGate() {
     const { stage, result } = talk;
     if (stage.session !== session) {
       session = stage.session;
-      turn = 0;
+      turn = attempt = 0;
+      lastRetry = null;
     }
-    if (talk.mic.state !== "idle" || stage.turn <= turn || (stage.phase !== "accepted" && stage.phase !== "complete")) return null;
+    if (talk.mic.state !== "idle") return null;
+    const audible = active && talk.speaking === null;
+    if (stage.phase === "retry") {
+      // A retry doesn't advance the turn. A fresh reaction identifies each check,
+      // even when two guesses are identical or the cards kept the last result.
+      if (lastRetry === talk.reaction || (!talk.task.cards?.wrong.length && result?.kind !== "wrong")) return null;
+      lastRetry = talk.reaction;
+      attempt++;
+      return audible ? { id: session + "/retry/" + attempt, cue: "retry" } : null;
+    }
+    if (stage.turn <= turn || (stage.phase !== "accepted" && stage.phase !== "complete")) return null;
     turn = stage.turn;
-    if (!active || talk.speaking !== null) return null;
-    // A goodbye can also be Manju driving away. Corrections get the normal progress update only.
-    if (result?.kind !== "correct" || (stage.scene === "auto" && stage.phase === "complete" && stage.deal.paid === null)) return null;
+    if (!audible || result?.kind !== "correct") return null;
+    if (stage.scene === "auto" && stage.phase === "complete" && stage.deal.paid === null) return null;
     const solo = stage.input === "voice" && !stage.isHelped;
     return { id: session + "/" + turn, cue: stage.phase === "complete" ? "finish" : solo ? "solo" : "guided" };
   };
 }
 
-// A small wooden knock with a bell-like tail. Even the last note dies away
-// inside the existing pause before the character speaks.
+// Two rising mallet notes for a good reply. A soft downward pair for another go.
+// Every tail fits inside the existing pause before the character answers.
 const NOTES: Record<Cue, number[]> = {
-  guided: [659],
-  solo: [523, 784],
-  finish: [523, 659, 1047],
+  guided: [523.25, 783.99],
+  solo: [523.25, 659.25, 880],
+  finish: [523.25, 659.25, 783.99, 1046.5],
+  retry: [392, 329.63],
 };
 
 export function createChime() {
@@ -48,7 +63,6 @@ export function createChime() {
   }
 
   return {
-    // Audio is optional. Never wait on resume or play a late note after an interruption.
     prepare() {
       try {
         context ??= new AudioContext();
@@ -63,19 +77,26 @@ export function createChime() {
         output = ctx.createGain();
         output.connect(ctx.destination);
         const start = ctx.currentTime;
-        for (const [i, hz] of NOTES[cue].entries()) {
-          const at = start + i * 0.085;
-          for (const harmonic of [1, 2]) {
+        const retry = cue === "retry";
+        const notes = NOTES[cue];
+        for (const [i, hz] of notes.entries()) {
+          const at = start + i * (retry ? 0.128 : cue === "guided" ? 0.102 : 0.078);
+          const last = i === notes.length - 1;
+          // A rounded body, a short attack and a little glassy resonance.
+          const tail = retry ? 0.19 : last ? 0.34 : 0.24;
+          const volume = retry ? 0.075 : last ? 0.105 : 0.093;
+          for (const [ratio, level, seconds] of [[1, 1, tail], [2, 0.23, 0.115], [3.01, 0.07, 0.052]]) {
             const tone = ctx.createOscillator();
             const gain = ctx.createGain();
-            const end = at + (harmonic === 1 ? 0.21 : 0.07);
-            tone.frequency.value = hz * harmonic;
+            tone.frequency.setValueAtTime(hz * ratio * (retry ? 1.025 : 0.98), at);
+            tone.frequency.exponentialRampToValueAtTime(hz * ratio, at + 0.024);
             gain.gain.setValueAtTime(0, at);
-            gain.gain.linearRampToValueAtTime(harmonic === 1 ? 0.073 : 0.014, at + 0.006);
-            gain.gain.exponentialRampToValueAtTime(0.0001, end);
+            gain.gain.linearRampToValueAtTime(volume * level, at + 0.007);
+            gain.gain.exponentialRampToValueAtTime(volume * level * 0.33, at + seconds * 0.34);
+            gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
             tone.connect(gain).connect(output);
             tone.start(at);
-            tone.stop(end);
+            tone.stop(at + seconds);
           }
         }
       } catch { stop(); }
