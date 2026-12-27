@@ -264,6 +264,12 @@ button:disabled { cursor: default; }
 .mine { margin-top: 0.35rem; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .mine .sentence { flex: 1; min-width: 0; font-family: var(--display); font-size: min(1.55rem, 6.7vw); font-weight: 700; }
 .mine .gap { margin: 0.1rem 0; }
+/* What it means, under how it starts */
+.gap > span { display: grid; font-size: min(0.92rem, 4.1vw); font-weight: 600; }
+.gap b { color: var(--ink); font: 700 min(1.2rem, 5.3vw)/1.2 var(--display); }
+.gap b:not(:lang(en)) { line-height: 1.4; }
+/* The way out when they're stuck. It turns into the speaker button once the line is there. */
+.show { flex: none; min-width: 3.4rem; max-width: 30cqw; min-height: 3.4rem; padding: 0.2rem 0; display: grid; justify-items: center; align-content: center; gap: 0.1rem; color: var(--forest); font-size: min(0.95rem, 4.2vw); font-weight: 800; line-height: 1.15; text-align: center; }
 .goal.alone + * + .mine { margin-top: 0.6rem; }
 .mine + .fine, .bank + .fine { margin-top: 0.4rem; }
 /* Speaking is always in reach, even when a small phone or large text makes the rest scroll. */

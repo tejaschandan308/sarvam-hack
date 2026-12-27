@@ -46,9 +46,9 @@ The street is the way through the app. Tapping a place opens a sheet with what y
 a start button. Each place has three stages, and the sheet says in plain words what to expect:
 
 1. **Learning the lines**: the whole line is there to say.
-2. **With gaps**: the words that matter most are left out, and what they mean is in the gap. Tap it to see them, or pick
-   them from a few words.
-3. **On your own**: only what to do. A hint is still one tap away.
+2. **With gaps**: the words that matter most are left out, and the gap has how they start and what they mean. "Show
+   me" brings back the whole line and says it, or you can pick the words from a few.
+3. **On your own**: only what to do. A hint is still one tap away, and it's only what the words mean.
 
 A stage ends when every line there has been said that way or better, not when a conversation does. Agreeing to ₹250 at
 once finishes the ride with two of five lines learned, and asking to see a line in stage 2 leaves that line there. A
@@ -65,8 +65,9 @@ everything looks is in [ui.md](ui.md).
 
 ### What counts as what
 
-- The whole line was on screen, or they tapped a gap to see it: **read**.
-- They saw the line with a gap, or opened the words to pick from, then said it: **with a hint**.
+- The whole line was on screen, or they tapped a gap or "Show me" to see it: **read**.
+- They saw the line with a gap, or opened the words to pick from, then said it: **with a hint**. The words
+  they saw the start of count as said with help.
 - Nothing but what to do was on screen: **from memory**.
 - They picked the words and sent them without speaking: the conversation goes on, but it only counts as read, and no word
   counts as said. This follows the same bargaining rules and uses no Sarvam credits.

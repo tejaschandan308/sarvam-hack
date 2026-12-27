@@ -47,7 +47,8 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const [goes, setGoes] = useState<string[]>([]);
   /** The words they're picking, and how many they have. It closes by itself when the task changes. */
   const [bank, setBank] = useState<{ task: string; picked: number } | null>(null);
-  const { help: given, more, all, reset: resetHelp } = useHelp(task.id, startingHelp(best, scene, task.id, helpFor(events, task.hint)));
+  const startsWith = startingHelp(best, scene, task.id, helpFor(events, task.hint));
+  const { help: given, more, all, reset: resetHelp } = useHelp(task.id, startsWith);
   const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const { round, result } = lesson;
   const isOn = round !== null;
@@ -64,18 +65,21 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const least = missing.length === 0 ? 2 : fresh.length > 0 ? 1 : 0;
   const help = Math.max(given, least) as Help;
 
+  // Only for a line that starts with a gap. Once it's all up to them, a hint is just what the words mean.
+  const hasClue = startsWith === 1 && help === 1;
+
   // Picking puts the missing words back one at a time, whatever was there before.
   const toPick = missingIn(task.line, task.hint);
   const isPicking = isYourTurn && bank?.task === task.id;
   const isReady = isPicking && bank.picked === toPick.length;
   const line = isPicking ? (isReady ? task.line : null) : help === 2 ? task.line : null;
-  const parts = line ? null : isPicking ? frameOf(task.line, toPick, bank.picked) : help === 1 ? frameOf(task.line, missing) : null;
+  const parts = line ? null : isPicking ? frameOf(task.line, toPick, { picked: bank.picked }) : help === 1 ? frameOf(task.line, missing, { hasClue }) : null;
   const words = isPicking && !isReady ? bankFor(task.line, toPick, round.line).filter((id) => !toPick.slice(0, bank.picked).includes(id)) : null;
   const shown = parts?.flatMap((part) => (isGap(part) ? part.filled : part)) ?? [];
 
   // Saying a word that's on the screen isn't remembering it, so this has to follow what's shown.
   useSeen(isOn ? [...idsIn(round.line.roman), ...(result ? wordsInResult(result) : [])] : [], round);
-  useSeen(isYourTurn ? [...(line ? idsIn(line.roman) : shown.flatMap(({ roman }) => idsIn(roman))), ...(isPicking ? [...toPick, ...(words ?? [])] : [])] : [], round);
+  useSeen(isYourTurn ? [...(line ? idsIn(line.roman) : shown.flatMap(({ roman }) => idsIn(roman))), ...(isPicking ? [...toPick, ...(words ?? [])] : hasClue ? missing : [])] : [], round);
 
   // Ready for "Hear it", so it plays right away.
   useEffect(() => {
@@ -113,9 +117,8 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }
 
   async function hearLine() {
-    if (!line) return;
     mic.setNotice(null);
-    if ((await voice.play(line, "tutor")) === "failed") mic.setNotice(text("sound-failed-say"));
+    if ((await voice.play(task.line, "tutor")) === "failed") mic.setNotice(text("sound-failed-say"));
   }
 
   const talk: Talk = {
@@ -147,11 +150,18 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     play: voice.play,
     stop: lesson.hush,
     hearThem: () => (voice.speaking === round?.line.kannada ? lesson.hush() : lesson.hear()),
-    hearLine: () => void hearLine(),
+    hearLine: () => {
+      if (line) void hearLine();
+    },
     getHelp() {
       setBank(null);
       if (parts) all();
       else more();
+    },
+    showLine() {
+      setBank(null);
+      all();
+      void hearLine();
     },
   };
 

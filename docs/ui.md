@@ -49,7 +49,8 @@ the line between. These are the states to design for:
 
 - **`round`**: what they say. With `isLast` it's goodbye, and nothing is left to answer. `isStuck` means it won't go on
   by itself, usually because the sound is blocked. Only then is there a Continue button.
-- **`task`**: `line` is the whole line, `parts` is the line with a gap in it, and with neither it's all up to them.
+- **`task`**: `line` is the whole line, `parts` is the line with a gap in it, and with neither it's all up to them. A gap with a
+  `clue` shows how its words start, through `clueOf`. `showLine` shows the whole line and says it.
 - **`bank`**: the missing words to pick from, and `send` for anyone who can't talk right now.
 - **`mic.state`**: `idle`, `starting`, `recording`, `thinking`. `mic.notice` is why nothing came of it.
 - **`result`**: null, or how the last answer went.
@@ -73,7 +74,8 @@ What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `bank.toggle`, and
 They look like details, but the learning depends on them.
 
 1. **Show only what `task` gives you.** What's on the screen decides whether a word counts as remembered or read. If
-   `task.line` is null, don't show the line anywhere, and never show what goes in a gap.
+   `task.line` is null, don't show the line anywhere, and never show what goes in a gap,
+   beyond its clue.
 2. **Never play a voice by yourself.** They speak, and then it's quiet until the learner taps something.
 3. **Always show the text of what they say**, with dotted words that explain themselves. `Sentence` does this.
 4. **All text goes through `useText()` or `useExplain()`, and all Kannada through `<Kannada>`, `<Sentence>` or

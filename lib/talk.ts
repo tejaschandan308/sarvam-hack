@@ -61,7 +61,7 @@ export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
   help: Help;
   /** All of it. */
   line: Line | null;
-  /** All but the missing words. */
+  /** All but the missing words. A gap may have a clue: how its words start. */
   parts: Part[] | null;
   /** They've said the missing part to someone else, which is worth telling them. */
   isFamiliar: boolean;
@@ -132,4 +132,6 @@ export type Talk = Playback & {
   hearLine: () => void;
   /** One more step of help, or the whole line if part of it is there. */
   getHelp: () => void;
+  /** Shows the whole line and says it. */
+  showLine: () => void;
 };

@@ -47,7 +47,12 @@ export function Reply({ talk, showMeanings }: {
           </button>
         </div>
       )}
-      {parts && <div className="mine"><Sentence parts={parts} onReveal={talk.getHelp} play={play} withMeanings={showMeanings} /></div>}
+      {parts && (
+        <div className="mine">
+          <Sentence parts={parts} onReveal={talk.getHelp} play={play} withMeanings={showMeanings} />
+          <button className="show" onClick={talk.showLine} disabled={!isIdle}><Icon name="speaker" /> {t("show-me")}</button>
+        </div>
+      )}
       {isBare && <p className="mine"><button className="gap" onClick={talk.getHelp}><Icon name="bulb" /> {t("give-hint")}</button></p>}
       {isFamiliar && <p className="fine">{t("used-with-manju")}</p>}
       {bank.words && <WordBank words={bank.words} pick={bank.pick} />}

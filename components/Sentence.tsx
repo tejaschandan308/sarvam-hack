@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isGap, type Gap, type Part } from "../lib/frame.ts";
+import { clueOf, isGap, type Gap, type Part } from "../lib/frame.ts";
 import type { Line } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
@@ -12,7 +12,8 @@ import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from ".
 
 /**
  * Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one. A part
- * that's left out shows what it means instead, and tapping it brings the words back.
+ * that's left out shows what it means and maybe how it starts, and tapping it brings the
+ * words back.
  */
 export function Sentence({ line, parts, onReveal, play, withMeanings = false, marked = [] }: {
   line?: Line;
@@ -73,7 +74,11 @@ export function Sentence({ line, parts, onReveal, play, withMeanings = false, ma
             <span key={i}>
               {i > 0 && " "}
               <button className="gap" onClick={onReveal} aria-label={t("show-words", { meaning })} lang={language}>
-                <Icon name="bulb" /> {part.filled.length > 0 ? "…" : meaning}
+                {part.clue.length > 0 ? (
+                  <span><b lang={SCRIPTS[script].lang}>{part.clue.map((each) => clueOf(spell(each))).join(" ")}</b>{meaning}</span>
+                ) : (
+                  <><Icon name="bulb" /> {part.filled.length > 0 ? "…" : meaning}</>
+                )}
               </button>
             </span>
           );

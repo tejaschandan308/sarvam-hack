@@ -5,13 +5,15 @@ import { meaningOf, text, type Meaning } from "./explain.ts";
 import type { Line } from "./scene.ts";
 import { idsIn, piecesOf, type Piece } from "./words.ts";
 
-/** A missing part. The words in it stay out of what the screen gets until they've been picked. */
+/** A missing part. */
 export type Gap = {
   meaning: Meaning;
   /** Picked so far. */
   filled: Piece[];
   /** Still missing. */
   left: number;
+  /** Words to show the beginning of, and never more than clueOf gives. Empty when there's no clue. */
+  clue: Piece[];
 };
 export type Part = Piece | Gap;
 export const isGap = (part: Part): part is Gap => "left" in part;
@@ -28,7 +30,7 @@ export const partnersOf = (id: string): string[] =>
   Object.keys(TOGETHER).map((part) => part.split(" ")).find((ids) => ids.includes(id)) ?? [id];
 
 /** missing words next to each other are one gap. picked is how many of them are back in, from the left. */
-export function frameOf(line: Line, missing: string[], picked = 0): Part[] {
+export function frameOf(line: Line, missing: string[], { picked = 0, hasClue = false } = {}): Part[] {
   const runs: (Piece | Piece[])[] = [];
   for (const piece of piecesOf(line)) {
     const last = runs.at(-1);
@@ -41,8 +43,23 @@ export function frameOf(line: Line, missing: string[], picked = 0): Part[] {
     if (!Array.isArray(run)) return run;
     const filled = run.slice(0, left);
     left -= filled.length;
-    return { meaning: meaningOfPart(run.map(({ word }) => word!.id!)), filled, left: run.length - filled.length };
+    return { meaning: meaningOfPart(run.map(({ word }) => word!.id!)), filled, left: run.length - filled.length, clue: hasClue ? run.slice(filled.length) : [] };
   });
+}
+
+/** One beat of a word, as it's written: "ko" and "ra", or ಕೋ and ರ. Joined consonants stay in one piece. */
+const LATIN = /[^aeiou]*[aeiou]+/gi;
+const INDIC = /\p{L}(?:[\u094d\u0bcd\u0c4d\u0ccd\u0d4d]\p{L}|\p{M}|³)*/gu;
+const BARE_VOWEL = /^(?:[aeiou]+|[ಅ-ಔअ-औஅ-ஔఅ-ఔഅ-ഔ])$/i;
+
+/**
+ * How a word starts, in any letters: Kora… for Koramangala-kke. It's about a third of it, enough to jog the memory,
+ * and never the whole word. A vowel by itself is hardly a clue, so then it's one beat more.
+ */
+export function clueOf(word: string): string {
+  const beats = word.match(/[a-z]/i.test(word) ? LATIN : INDIC) ?? [];
+  const some = Math.ceil(beats.length / 3) + (BARE_VOWEL.test(beats[0] ?? "") ? 1 : 0);
+  return `${beats.slice(0, Math.min(some, beats.length - 1)).join("")}…`;
 }
 
 /** The missing words in the order they're said, which is the order to pick them in. */

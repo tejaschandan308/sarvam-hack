@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ORDER_IDS, orderOf } from "./coffee.ts";
 import { LANGUAGES } from "./explain.ts";
-import { bankFor, frameOf, isGap, meaningOfPart, missingIn, partnersOf, type Part } from "./frame.ts";
+import { bankFor, clueOf, frameOf, isGap, meaningOfPart, missingIn, partnersOf, type Part } from "./frame.ts";
 import { choices, driverLine, hintFor, negotiate, NEW_GAME, type GameState } from "./negotiate.ts";
 import { NEW_RIDE, pickedIn, type Ride } from "./ride.ts";
 import { OPENING_LINE, PHRASES } from "./scene.ts";
+import { SCRIPTS, spelled, type Script } from "./scripts.ts";
 import { idsIn } from "./words.ts";
 
 const show = (parts: Part[]) => parts.map((part) => (isGap(part) ? [...part.filled.map(({ roman }) => roman), part.left > 0 && `[${part.meaning.en}]`].filter(Boolean).join(" ") : part.roman)).join(" ");
@@ -18,8 +19,8 @@ const rounds = [
 
 test("words that belong together are one gap, and come back one at a time", () => {
   assert.equal(show(frameOf(sugar.reply, ["swalpa", "kadime"])), "Sakkare [a little less] haaki.");
-  assert.equal(show(frameOf(sugar.reply, ["swalpa", "kadime"], 1)), "Sakkare swalpa [a little less] haaki.");
-  assert.equal(show(frameOf(sugar.reply, ["swalpa", "kadime"], 2)), sugar.reply.roman);
+  assert.equal(show(frameOf(sugar.reply, ["swalpa", "kadime"], { picked: 1 })), "Sakkare swalpa [a little less] haaki.");
+  assert.equal(show(frameOf(sugar.reply, ["swalpa", "kadime"], { picked: 2 })), sugar.reply.roman);
   // A word they've never met stays in.
   assert.equal(show(frameOf(sugar.reply, ["kadime"])), "Sakkare swalpa [less] haaki.");
 });
@@ -36,7 +37,7 @@ test("every line has something missing, something to read, and a meaning for the
     // Whatever is shown must not have the missing words in it.
     const shown = parts.flatMap((part) => (isGap(part) ? [] : idsIn(part.roman)));
     assert.ok(missing.every((id) => !shown.includes(id)), line.roman);
-    assert.equal(show(frameOf(line, missing, missing.length)), line.roman);
+    assert.equal(show(frameOf(line, missing, { picked: missing.length })), line.roman);
   }
 });
 
@@ -75,5 +76,23 @@ test("whatever they choose from the menu can be picked too", () => {
     const { state, move, driver } = pickedIn({ ...NEW_RIDE, game: priced, chosen: phrase });
     assert.ok(driver && move !== "unclear" && move !== "not_kannada", phrase.roman);
     assert.ok(state.status === "deal" || state.fare! < priced.fare!, phrase.roman);
+  }
+});
+
+test("a clue is only how a word starts", () => {
+  const starts = { "Koramangala-kke": "Kora…", swalpa: "swa…", kadime: "ka…", "haaki.": "haa…", "kodi.": "ko…", "hogona.": "ho…", "Eshtaaytu?": "Eshtaa…", "ಕೋರಮಂಗಲಕ್ಕೆ": "ಕೋರ…", "ಸ್ವಲ್ಪ": "ಸ್ವ…", "ಎಷ್ಟಾಯ್ತು?": "ಎಷ್ಟಾ…" };
+  for (const [word, start] of Object.entries(starts)) assert.equal(clueOf(word), start);
+});
+
+test("in every script, a clue starts like the word does and leaves some of it out", () => {
+  for (const { line, hint } of rounds) {
+    assert.ok(frameOf(line, missingIn(line, hint)).every((part) => !isGap(part) || part.clue.length === 0));
+    for (const gap of frameOf(line, missingIn(line, hint), { hasClue: true }).filter(isGap)) {
+      for (const piece of gap.clue) for (const script of Object.keys(SCRIPTS) as Script[]) {
+        const whole = spelled(piece, script).replace(/[.,!?।]+$/, "");
+        const clue = clueOf(whole).slice(0, -1);
+        assert.ok(clue && whole.startsWith(clue) && clue.length < whole.length, `${script} ${whole} ${clue}`);
+      }
+    }
   }
 });
