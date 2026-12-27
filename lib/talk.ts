@@ -72,8 +72,12 @@ export type Cards = {
   words: Word[];
   /** By id, what's in each blank. */
   placed: Placed;
-  /** Every blank is full, but it isn't right yet. The wrong ones go back by themselves. */
-  isWrong: boolean;
+  /** Which blanks have the wrong word in them, once that's been checked. They go back by themselves. */
+  wrong: number[];
+  /** After a hint, what goes in each blank. */
+  clues: Meaning[] | null;
+  /** A wrong card that a hint took away, by id. */
+  gone: string | null;
   /** Into the first empty blank, and says it. */
   pick: (id: string) => void;
   takeBack: (blank: number) => void;
@@ -129,7 +133,7 @@ export type Talk = Playback & {
   hearThem: () => void;
   /** Plays your line, or stops it. */
   hearLine: () => void;
-  /** The next card goes in, or on their own, first the cards and then the whole line. Null once the line is there. */
+  /** Shows what goes in each blank. With no cards yet, those come first. Null once there's nothing more to show. */
   getHelp: (() => void) | null;
   /** Goes on without speaking. Null while there's a line to put together first. */
   goOn: (() => void) | null;

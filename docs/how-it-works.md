@@ -47,8 +47,8 @@ level is one activity for every line in the conversation:
 
 1. **Learn the lines**: the whole line is there to say.
 2. **Build the sentences**: the line is blank, and its words are on cards with one or two others. Tap a card to put it in, and
-   tap it in the line to take it out. A hint puts in the next right one. You can also just say the line.
-3. **Talk on your own**: only what to do. The first hint shows the cards, and the second shows the whole line and says it.
+   tap it in the line to take it out. You can also just say the line.
+3. **Talk on your own**: only what to do. The first hint shows the cards, and from there it's like Level 2.
 
 Levels 1 and 2 are done once every line has been got through, however many hints it took. Level 3 also needs every line
 said without seeing the whole of it, and cards are fine. A conversation can end before its level does: agreeing to ₹250 at
@@ -156,8 +156,13 @@ never saved. Progress stays on one device and goes if the browser's site data is
 ## Help
 
 - **The level decides how a line starts**: whole, on cards, or only what to do.
-- **A hint** is always one tap away and never costs a reply. A wrong answer never takes help away, and wrong cards go back
-  by themselves.
+- **A hint** says what goes in each blank, in the learner's own language: "Sakkare [a little] [less] haaki". They still
+  have to know the Kannada for it, so it never puts a word in for them. Words with two meanings show the first, so the one
+  our lines use is written first in `content/meanings`.
+- **After a hint it's one blank at a time.** The next one is gold, and a wrong card goes straight back. Without a hint,
+  they can fill the whole line before the wrong ones go back.
+- **"Eshtaaytu?"** is one word, and what to do already says what it means. There a hint takes away a wrong card.
+- **None of it costs a reply**, and a wrong answer never takes a hint away. The rules are in `lib/build.ts`.
 - **"Tap a word to see what it means"** is on the first line until they've tapped any word, then never again on that device
   (`lib/useTip.ts`).
 

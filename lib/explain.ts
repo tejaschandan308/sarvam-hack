@@ -43,5 +43,9 @@ export function text(id: TextId, blanks: Record<string, string | number> = {}): 
   return Object.fromEntries(Object.entries(meaningOf("screen", id)).map(([language, words]) => [language, fill(words)]));
 }
 
+/** Only the first of a word's meanings, for when there's no room for more. The one our lines use is written first. */
+export const shortOf = (meaning: Meaning): Meaning =>
+  Object.fromEntries(Object.entries(meaning).map(([language, words]) => [language, words.split(", ")[0]]));
+
 /** English fills in for anything a language doesn't have yet. */
 export const explain = (meaning: Meaning, language: Language): string => meaning[language] ?? meaning.en ?? "";

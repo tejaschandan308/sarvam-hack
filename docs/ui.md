@@ -51,7 +51,9 @@ the line between. These are the states to design for:
   by itself, usually because the sound is blocked. Only then is there a Continue button.
 - **`task`**: `line` is the whole line, `cards` is the line with blanks and the words to fill them, and with neither it's all
   up to them. `level` is how this line is played, and `needsTip` says when to mention that words can be tapped.
-- **`getHelp`** is null once the line is there, and **`goOn`** while there's a line to put together first. Null means no button.
+- **`cards.clues`** is what goes in each blank after a hint, and `cards.gone` is a card it took away. `cards.wrong` is
+  which blanks are about to be emptied.
+- **`getHelp`** is null once there's nothing more to show, and **`goOn`** while there's a line to put together first. Null means no button.
 - **`mic.state`**: `idle`, `starting`, `recording`, `thinking`. `mic.notice` is why nothing came of it.
 - **`result`**: null, or how the last answer went.
 

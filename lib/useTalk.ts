@@ -51,7 +51,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const [goes, setGoes] = useState<string[]>([]);
   const { round, result } = lesson;
   const level = levelFor(best, scene, task.id, start.level);
-  const { help, more, all, reset: resetHelp } = useHelp(task.id, STARTS[level]);
+  const { help, more, reset: resetHelp } = useHelp(task.id, STARTS[level]);
   const build = useBuild(task, round?.line);
   const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const isOn = round !== null;
@@ -89,7 +89,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     onMessages(messages);
     setReaction(reaction);
     setFace(reaction.first);
-    // The cards come by themselves. The whole line only when they ask, because it has to be said without it.
+    // The cards come by themselves. What goes where only when they ask.
     if (needsHelp && help === 0) more();
     if (next) void lesson.begin(next, result, REACT_MS);
     else lesson.again(result);
@@ -102,16 +102,6 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
 
   /** A card. If the sound doesn't work, it can still be read. */
   const sayWord = (id: string) => void voice.say(word(id).kannada, "tutor");
-
-  function getHelp() {
-    if (level === 3) {
-      if (help === 0) return more();
-      all();
-      return void hearLine();
-    }
-    const id = build.help();
-    if (id) sayWord(id);
-  }
 
   const talk: Talk = {
     scene,
@@ -132,7 +122,9 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
         slots: build.slots,
         words: build.cards.map(word),
         placed: build.placed,
-        isWrong: build.isWrong,
+        wrong: build.wrong,
+        clues: build.clues,
+        gone: build.gone,
         pick(id) {
           sayWord(id);
           build.place(id);
@@ -152,7 +144,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     hearLine: () => {
       if (line) void hearLine();
     },
-    getHelp: line ? null : getHelp,
+    getHelp: help === 0 ? more : isBuilding && !build.isHinted ? build.showHint : null,
     goOn: isBuilding && level === 2 ? null : () => {
       lesson.hush();
       mic.setNotice(null);

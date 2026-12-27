@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerOf, cardsFor, helped, isFull, isRight, nothingIn, place, rightOnes, slotsOf } from "./build.ts";
+import { answerOf, cardsFor, hintOn, isFull, isRight, nothingIn, place, rightOnes, slotsOf, wrongIn } from "./build.ts";
 import { ORDER_IDS, orderOf } from "./coffee.ts";
+import { LANGUAGES, type Language } from "./explain.ts";
 import { driverLine, hintFor, type Said } from "./negotiate.ts";
 import { OPENING_LINE, PHRASES, type Intent } from "./scene.ts";
 import { isWord } from "./words.ts";
@@ -46,10 +47,30 @@ test("cards go in and come out, and when it's full only the right ones stay", ()
   assert.deepEqual(place([null, "kadime", null], "swalpa"), ["swalpa", "kadime", null]);
 });
 
-test("a hint puts in the next right word, and takes out a wrong one that's in the way", () => {
+test("only words in the wrong place count as wrong", () => {
   const answer = ["tumba", "jaasti", "aaytu"];
-  assert.deepEqual(helped(nothingIn(answer), answer), { placed: ["tumba", null, null], id: "tumba" });
-  assert.deepEqual(helped(["jaasti", null, null], answer), { placed: ["tumba", null, null], id: "tumba" });
-  assert.deepEqual(helped(["tumba", null, "aaytu"], answer), { placed: answer, id: "jaasti" });
-  assert.equal(helped(answer, answer), null);
+  assert.deepEqual(wrongIn(nothingIn(answer), answer), []);
+  assert.deepEqual(wrongIn(["jaasti", null, "aaytu"], answer), [0]);
+  assert.deepEqual(wrongIn(answer, answer), []);
+});
+
+test("a hint says what goes in each blank, and never the Kannada for it", () => {
+  const hint = hintOn(order("sugar"), ["eshtu", "haakli", "kadime", "swalpa"]);
+  assert.deepEqual([hint.clues!.map(({ en }) => en), hint.gone], [["a little", "less"], null]);
+  // Only one meaning each, and the one that fits.
+  assert.deepEqual(hintOn(ride("too_costly"), []).clues!.map(({ en }) => en), ["very", "too much", "it has become"]);
+  const lines = [...PHRASES.map(({ intent }) => ride(intent)), order("coffee"), order("sugar")];
+  for (const slots of lines) {
+    const { clues } = hintOn(slots, []);
+    assert.equal(clues!.length, answerOf(slots).length);
+    for (const clue of clues!) for (const language of Object.keys(LANGUAGES) as Language[]) assert.ok(clue[language], `${answerOf(slots)} in ${language}`);
+  }
+});
+
+test("when the line is one word, a hint takes away a wrong card, and never leaves only the answer", () => {
+  const cards = cardsFor(order("pay"), orderOf("pay").says);
+  const { clues, gone } = hintOn(order("pay"), cards);
+  assert.equal(clues, null);
+  assert.ok(gone && cards.includes(gone) && gone !== "eshtaaytu" && cards.length > 2);
+  assert.equal(hintOn(order("pay"), ["bisi", "eshtaaytu"]).gone, null);
 });

@@ -64,32 +64,45 @@ export function Reply({ talk, showMeanings }: {
 }
 
 /** The line with its blanks, and the words to fill them from. Tap one to put it in, and again to take it out. */
-function Build({ cards: { slots, words, placed, isWrong, pick, takeBack }, isIdle }: { cards: Cards; isIdle: boolean }) {
+function Build({ cards: { slots, words, placed, wrong, clues, gone, pick, takeBack }, isIdle }: { cards: Cards; isIdle: boolean }) {
   const t = useText();
   const spell = useSpell();
+  const explain = useExplain();
+  // None while a wrong one is still there.
+  const next = wrong.length > 0 ? -1 : placed.indexOf(null);
   return (
     <>
-      <p className={isWrong ? "slots wrong" : "slots"}>
+      <p className="slots">
         {slots.map(({ piece, blank }, i) => {
           if (blank === null) return <Kannada key={i} line={piece} />;
           const word = words.find(({ id }) => id !== null && id === placed[blank]);
-          if (!word) return <span key={i} className="blank"><span className="sr-only">{t("missing-word")}</span></span>;
+          if (!word) {
+            return (
+              <span key={i} className={clues && blank === next ? "blank next" : "blank"}>
+                <span className="sr-only">{t("missing-word")} </span>
+                {clues && <i>{explain(clues[blank])}</i>}
+              </span>
+            );
+          }
           return (
-            <button key={i} onClick={() => takeBack(blank)} disabled={!isIdle} aria-label={t("put-back", { word: spell(word) })}>
+            <button key={i} className={wrong.includes(blank) ? "wrong" : undefined} onClick={() => takeBack(blank)} disabled={!isIdle} aria-label={t("put-back", { word: spell(word) })}>
               <Kannada line={i === 0 ? { ...word, roman: word.roman[0].toUpperCase() + word.roman.slice(1) } : word} />
             </button>
           );
         })}
       </p>
-      <p className="sr-only" role="status">{isWrong && t("try-another")}</p>
+      <p className="sr-only" role="status">{wrong.length > 0 && t("try-another")}</p>
       <ul className="cards">
-        {words.map((word) => (
-          <li key={word.id}>
-            <button onClick={() => pick(word.id!)} disabled={!isIdle || placed.includes(word.id)} data-used={placed.includes(word.id) || undefined}>
-              <Kannada line={word} />
-            </button>
-          </li>
-        ))}
+        {words.map((word) => {
+          const isUsed = word.id === gone || placed.includes(word.id);
+          return (
+            <li key={word.id}>
+              <button onClick={() => pick(word.id!)} disabled={!isIdle || isUsed} data-used={isUsed || undefined}>
+                <Kannada line={word} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

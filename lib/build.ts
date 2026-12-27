@@ -1,8 +1,9 @@
 // Putting a line together from cards: which words are left out, what there is to pick from, and what each move does.
 // Nothing here touches the browser.
 
+import { shortOf, type Meaning } from "./explain.ts";
 import type { Line } from "./scene.ts";
-import { idsIn, piecesOf, type Piece } from "./words.ts";
+import { idsIn, piecesOf, word, type Piece } from "./words.ts";
 
 /** More words than this would be a lot of cards, so only the ones that matter most are left out. */
 const MOST_BLANKS = 3;
@@ -59,12 +60,19 @@ export function place(placed: Placed, id: string): Placed {
   return placed.includes(id) || at < 0 ? placed : placed.with(at, id);
 }
 
+/** Which blanks have the wrong word in them. */
+export const wrongIn = (placed: Placed, answer: string[]): number[] => placed.flatMap((id, i) => (id !== null && id !== answer[i] ? [i] : []));
+
 /** Only what's in the right place stays. */
 export const rightOnes = (placed: Placed, answer: string[]): Placed => placed.map((id, i) => (id === answer[i] ? id : null));
 
-/** The next right word goes in, and anything in the wrong place comes out. */
-export function helped(placed: Placed, answer: string[]): { placed: Placed; id: string } | null {
-  const kept = rightOnes(placed, answer);
-  const at = kept.indexOf(null);
-  return at < 0 ? null : { placed: kept.with(at, answer[at]), id: answer[at] };
+/**
+ * What a hint shows: what goes in each blank, in their own language, so they still have to know the Kannada for it.
+ * When the line is one word, what to do already says what it means, so a wrong card goes away instead.
+ */
+export function hintOn(slots: Slot[], cards: string[]): { clues: Meaning[] | null; gone: string | null } {
+  if (slots.length > 1) return { clues: answerOf(slots).map((id) => shortOf(word(id).meaning)), gone: null };
+  const others = cards.filter((id) => !answerOf(slots).includes(id));
+  // With one other card, taking it away would be the answer.
+  return { clues: null, gone: others.length > 1 ? others[0] : null };
 }

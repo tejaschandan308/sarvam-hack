@@ -277,7 +277,12 @@ button:disabled { cursor: default; }
 .slots > * { min-height: 2.75rem; padding: 0.35rem 0.1rem 0.15rem; display: inline-flex; align-items: flex-end; }
 .slots button { font: inherit; box-shadow: inset 0 -2.5px 0 var(--gold-edge); animation: arrive 0.2s ease-out; }
 .slots .blank { width: min(4.6rem, 19vw); box-shadow: inset 0 -2.5px 0 #b9ab85; }
-.slots.wrong button { animation: no 0.35s ease-in-out; }
+/* After a hint it says what goes there, and the gold one is up next. */
+.slots .blank i { padding: 0 0.15rem 0.15rem; text-align: center; color: var(--muted); font: 600 min(0.95rem, 4.2vw)/1.2 var(--body); animation: arrive 0.2s ease-out; }
+.slots .blank:has(i) { justify-content: center; width: auto; min-width: min(4.6rem, 19vw); max-width: 9rem; }
+.slots .next { box-shadow: inset 0 -2.5px 0 var(--gold-edge); }
+.slots .next i { color: var(--ink); font-weight: 700; }
+.slots .wrong { box-shadow: inset 0 -2.5px 0 #b9ab85; color: var(--muted); animation: no 0.35s ease-in-out; }
 @keyframes no { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 .cards { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 0.5rem; }
 .cards button { min-height: 2.85rem; padding: 0.2rem min(0.8rem, 3.4vw); border-radius: var(--round-s); background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 4px 0 1px #ded3b8; font-size: min(1rem, 4.4vw); font-weight: 700; }
