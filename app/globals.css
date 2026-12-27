@@ -232,7 +232,7 @@ button:disabled { cursor: default; }
 .character.lakshmi { --from-left: 0.5; }
 /* His tray has to show above what he says, and under the picture it's still his table. */
 .stage[data-scene="fruit"] { --tall: 56cqh; background: #4a2413; }
-.stage[data-scene="fruit"] .fare-tag { bottom: 4rem; }
+.stage[data-scene="fruit"] .fare-tag { bottom: calc(4rem + max(0px, 100cqh - 41.5rem) * 0.45); }
 /* With nothing left to answer, they come closer and fill the screen. */
 .stage:not(:has(.panel)) { --tall: 100cqh; }
 .portrait, .character { transition: height 0.5s ease-out, width 0.5s ease-out, left 0.5s ease-out; }
