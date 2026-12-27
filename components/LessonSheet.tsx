@@ -36,15 +36,18 @@ export function LessonSheet({ scene, places, onStart, onClose }: {
             {place.levels.map(({ number, state }) => (
               <li key={number}>
                 <button className={state} onClick={() => onStart(scene, number)} disabled={state === "locked"}>
-                  <i>{state === "now" ? number : <Icon name={state === "done" ? "check" : "lock"} />}</i>
-                  <span><small>{t("level", { n: number })}</small> {t(NAMES[number])}</span>
+                  <i aria-hidden="true">{state === "now" ? number : <Icon name={state === "done" ? "check" : "lock"} />}</i>
+                  <span>
+                    <small>{t(state === "now" ? "start-level" : "level", { n: number })}</small>
+                    {t(NAMES[number])}
+                  </span>
+                  {state === "now" && <Icon name="arrow" />}
                   {state === "done" && <em>{t("play-again")}</em>}
                   {state === "locked" && <span className="sr-only">{t("locked")}</span>}
                 </button>
               </li>
             ))}
           </ol>
-          {!place.isDone && <Action icon="arrow" onClick={() => onStart(scene, place.number)}>{t("start-level", { n: place.number })}</Action>}
         </div>
       )}
     </Sheet>

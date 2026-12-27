@@ -7,6 +7,7 @@ import { Action } from "./Action.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kannada } from "./Kannada.tsx";
 import { Bars, MicButton } from "./MicButton.tsx";
+import { TAP_IN_ORDER, USE_CARDS } from "./replyLabels.ts";
 import { Sentence } from "./Sentence.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
@@ -26,6 +27,7 @@ export function Reply({ talk, showMeanings }: {
   const isListening = Boolean(whole) && speaking === whole!.kannada;
   const isWrong = Boolean(cards?.wrong.length);
   const isIdle = mic.state === "idle";
+  const offerCards = mic.notice && quiet && !quiet.isOn;
 
   return (
     <>
@@ -73,9 +75,15 @@ export function Reply({ talk, showMeanings }: {
         {isWrong
           ? <p className="action not-quite" aria-hidden="true"><Icon name="close" /> {t("not-quite")}</p>
           : cards && isIdle && (cards.check || quiet?.isOn)
-            ? <Action tone={cards.check ? "go" : "off"} onClick={cards.check ?? (() => {})} disabled={!cards.check}>{t("check")}</Action>
+            ? <Action tone={cards.check ? "go" : "off"} onClick={cards.check ?? (() => {})} disabled={!cards.check}>
+                {cards.check ? t("check") : explain(TAP_IN_ORDER)}
+              </Action>
             : <MicButton mic={mic} tone={cards ? "soft" : "go"} />}
-        {quiet && <button className="later" onClick={quiet.toggle} disabled={!isIdle || isWrong}>{t(quiet.isOn ? "can-speak" : "cant-speak")}</button>}
+        {quiet && (
+          <button className={offerCards ? "later fallback" : "later"} onClick={quiet.toggle} disabled={!isIdle || isWrong}>
+            {offerCards ? explain(USE_CARDS) : t(quiet.isOn ? "can-speak" : "cant-speak")}
+          </button>
+        )}
       </div>
       {isFirst && !quiet?.isOn && <p className="fine note">{t(mic.state === "starting" ? "allow-mic" : "privacy")}</p>}
     </>
