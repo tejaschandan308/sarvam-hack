@@ -12,7 +12,7 @@ For each line: would someone in Bengaluru really say this, and does it mean what
 2. **ಯುಪಿಐ ಮಾಡ್ಲಾ?** Is this how people ask, or is it closer to ಫೋನ್ ಪೇ ಮಾಡ್ಲಾ? or ಸ್ಕ್ಯಾನ್ ಮಾಡ್ಲಾ?
 3. **ಎಲ್ಲಾ ಸೇರಿ ತೊಂಬತ್ತು ರೂಪಾಯಿ.** Would a shopkeeper say this for the total?
 4. **ಬೇಡ, ಚೀಲ ಇದೆ.** Is ಚೀಲ natural here, or would people say ಬ್ಯಾಗ್ ಇದೆ?
-5. **ಬಾಳೆಹಣ್ಣು ಒಂದು ಕಿಲೋ.** Bananas by the kilo is what the app teaches. Is that right for a stall in Jayanagar, or would it be by the dozen?
+5. **ಎರಡು ಮಾತ್ರ ಇದೆ.** Would a fruit seller say this for "there are only two left"? And is **ತಗೊಳ್ಳಿ, ಮೂರು ಸೇಬು.** right when he hands over three apples?
 6. **ಹತ್ತಿ, ಹತ್ತಿ!** and **ಇಳೀರಿ.** Would a conductor say these, in this form, to a stranger?
 7. **ಸ್ವಲ್ಪ ಮುಂದೆ ನಿಲ್ಲಿಸಿ.** Is that a natural way to ask a driver to stop a little further on?
 
@@ -22,15 +22,20 @@ What he says:
 
 | Kannada | In English letters | Meant to mean | OK? |
 | --- | --- | --- | --- |
-| ಬನ್ನಿ! ಬಾಳೆಹಣ್ಣು, ಕಿತ್ತಳೆ, ಸೇಬು. ಏನು ಬೇಕು? | Banni! Baalehannu, kittale, sebu. Enu beku? | Come! Bananas, oranges, apples. What would you like? | |
-| ಬನ್ನಿ! ಇವತ್ತು ಬಾಳೆಹಣ್ಣು ಇಲ್ಲ. ಕಿತ್ತಳೆ, ಸೇಬು ಬೇಕಾ? | Banni! Ivattu baalehannu illa. Kittale, sebu bekaa? | Come! No bananas today. Would you like oranges or apples? | |
-| ಏನು ಬೇಕು? ಹೇಳಿ. | Enu beku? Heli. | What would you like? Tell me. | |
-| ಬಾಳೆಹಣ್ಣು ಇಲ್ಲ. ಬೇರೆ ಏನು ಬೇಕು? | Baalehannu illa. Bere enu beku? | There are no bananas. What else would you like? | |
-| ಸರಿ. ಎಷ್ಟು ಬೇಕು? ಅರ್ಧ ಕಿಲೋ, ಒಂದು ಕಿಲೋ? | Sari. Eshtu beku? Ardha kilo, ondu kilo? | Okay. How much would you like? Half a kilo, one kilo? | |
-| ಎಷ್ಟು ಕಿಲೋ? ಹೇಳಿ. | Eshtu kilo? Heli. | How many kilos? Tell me. | |
-| ತಗೊಳ್ಳಿ, ಅರ್ಧ ಕಿಲೋ. | Togolli, ardha kilo. | Here you go, half a kilo. | |
-| ತಗೊಳ್ಳಿ, ಒಂದು ಕಿಲೋ. | Togolli, ondu kilo. | Here you go, one kilo. | |
-| ತಗೊಳ್ಳಿ, ಎರಡು ಕಿಲೋ. | Togolli, eradu kilo. | Here you go, two kilos. | |
+| ಬನ್ನಿ! ಸೇಬು, ಕಿತ್ತಳೆ. ಏನು ಬೇಕು? | Banni! Sebu, kittale. Enu beku? | Come! Apples, oranges. What would you like? | |
+| ಬನ್ನಿ! ಇವತ್ತು ಸೇಬು ಇಲ್ಲ. ಕಿತ್ತಳೆ ಬೇಕಾ? | Banni! Ivattu sebu illa. Kittale bekaa? | Come! No apples today. Would you like oranges? | |
+| ಸೇಬು, ಕಿತ್ತಳೆ ಇದೆ. ಏನು ಬೇಕು? | Sebu, kittale ide. Enu beku? | There are apples and oranges. What would you like? | |
+| ಸೇಬು ಇಲ್ಲ. ಕಿತ್ತಳೆ ಬೇಕಾ? | Sebu illa. Kittale bekaa? | There are no apples. Would you like oranges? | |
+| ಸರಿ. ಎಷ್ಟು ಬೇಕು? ಎರಡು, ಮೂರು? | Sari. Eshtu beku? Eradu, mooru? | Okay. How many would you like? Two, three? | |
+| ಸರಿ. ಎರಡು ಮಾತ್ರ ಇದೆ. ಎಷ್ಟು ಬೇಕು? | Sari. Eradu maatra ide. Eshtu beku? | Okay. There are only two. How many would you like? | |
+| ಎಷ್ಟು ಬೇಕು? ಎರಡು, ಮೂರು? | Eshtu beku? Eradu, mooru? | How many would you like? Two, three? | |
+| ಎರಡು ಮಾತ್ರ ಇದೆ. | Eradu maatra ide. | There are only two. | |
+| ತಗೊಳ್ಳಿ, ಒಂದು ಸೇಬು. | Togolli, ondu sebu. | Here you go, one apple. | |
+| ತಗೊಳ್ಳಿ, ಎರಡು ಸೇಬು. | Togolli, eradu sebu. | Here you go, two apples. | |
+| ತಗೊಳ್ಳಿ, ಮೂರು ಸೇಬು. | Togolli, mooru sebu. | Here you go, three apples. | |
+| ತಗೊಳ್ಳಿ, ಒಂದು ಕಿತ್ತಳೆ. | Togolli, ondu kittale. | Here you go, one orange. | |
+| ತಗೊಳ್ಳಿ, ಎರಡು ಕಿತ್ತಳೆ. | Togolli, eradu kittale. | Here you go, two oranges. | |
+| ತಗೊಳ್ಳಿ, ಮೂರು ಕಿತ್ತಳೆ. | Togolli, mooru kittale. | Here you go, three oranges. | |
 | ಇನ್ನೂ ದುಡ್ಡು ಕೊಟ್ಟಿಲ್ಲ! | Innu duddu kottilla! | You haven't paid yet! | |
 | {fare} ರೂಪಾಯಿ ಆಗುತ್ತೆ. | {fare} rupaayi aagutte. | That will be {fare}. | |
 | ಸರಿ ಬಿಡಿ, {fare} ರೂಪಾಯಿ ಕೊಡಿ. | Sari bidi, {fare} rupaayi kodi. | Alright fine, give me {fare}. | |
@@ -43,17 +48,17 @@ What the learner is taught to say:
 
 | Kannada | In English letters | Meant to mean | OK? |
 | --- | --- | --- | --- |
-| ಬಾಳೆಹಣ್ಣು ಕೊಡಿ. | Baalehannu kodi. | Bananas, please. | |
+| ಸೇಬು ಕೊಡಿ. | Sebu kodi. | Apples, please. | |
 | ಕಿತ್ತಳೆ ಕೊಡಿ. | Kittale kodi. | Oranges, please. | |
-| ಒಂದು ಕಿಲೋ ಕೊಡಿ. | Ondu kilo kodi. | One kilo, please. | |
-| ಅರ್ಧ ಕಿಲೋ ಕೊಡಿ. | Ardha kilo kodi. | Half a kilo, please. | |
+| ಮೂರು ಕೊಡಿ. | Mooru kodi. | Three, please. | |
+| ಎರಡು ಕೊಡಿ. | Eradu kodi. | Two, please. | |
 | ಎಷ್ಟು ಆಗುತ್ತೆ? | Eshtu aagutte? | How much will it be? | |
 | ಸ್ವಲ್ಪ ಕಡಿಮೆ ಮಾಡಿ. | Swalpa kadime maadi. | Bring it down a little. | |
 | ತಗೊಳ್ಳಿ, {fare} ರೂಪಾಯಿ. | Togolli, {fare} rupaayi. | Here you go, {fare}. | |
 
 ## Shopkeeper
 
-What he says:
+What she says:
 
 | Kannada | In English letters | Meant to mean | OK? |
 | --- | --- | --- | --- |
@@ -137,16 +142,17 @@ The learner is never taught these, but they work if said. Is any of them wrong h
 
 | Kannada | When |
 | --- | --- |
-| ಸೇಬು ಕೊಡಿ. | Fruit seller: asks for apples, however many. Just naming them counts too |
-| ಎರಡು ಕಿಲೋ ಕೊಡಿ. | Fruit seller: asks for two kilos |
+| ಒಂದು ಕೊಡಿ. | Fruit seller: asks for one |
+| ಎಲ್ಲಾ ಕೊಡಿ. | Fruit seller: asks for all of them, when only two are left |
+| ಸರಿ, ಕೊಡಿ. | Fruit seller: agrees to take the oranges he offered |
 | ಎಷ್ಟಾಯ್ತು? | Fruit seller: asks how much it came to |
 | ಎಷ್ಟು? | Fruit seller: asks how much |
 | ತುಂಬಾ ಜಾಸ್ತಿ ಆಯ್ತು! | Fruit seller: says it's too much or too expensive |
 | ಐವತ್ತು ರೂಪಾಯಿ ಕೊಡ್ತೀನಿ. | Fruit seller: offers less, whatever the amount |
-| ಸರಿ, ಕೊಡಿ. | Shop: agrees to take the curd he offered |
+| ಸರಿ, ಕೊಡಿ. | Shop: agrees to take the curd she offered |
 | ಚೀಲ ಇದೆ. | Shop: says they have a bag already |
 | ಹೌದು, ಕೊಡಿ. | Shop: says yes, give me one |
-| ಯುಪಿಐ ಇದೆಯಾ? | Shop: asks if he takes UPI or has a code to scan |
+| ಯುಪಿಐ ಇದೆಯಾ? | Shop: asks if she takes UPI or has a code to scan |
 | ಮೆಜೆಸ್ಟಿಕ್‌ಗೆ ಹೋಗ್ಬೇಕು. | Bus: says they want to go to Majestic. Just saying Majestic counts too |
 | ನೂರು ರೂಪಾಯಿ ಇದೆ. | Bus: says they only have a bigger note |
 | ಮೆಜೆಸ್ಟಿಕ್ ಬಂದ್ರೆ ಹೇಳಿ. | Bus: asks to be told if Majestic comes |

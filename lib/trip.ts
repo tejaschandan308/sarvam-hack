@@ -1,7 +1,7 @@
 // Which rounds a conversation has this time, and what's different about it. An errand is one trip through several places.
 // Nothing here touches the browser.
 
-import { ERRAND_MONEY, FOR_MILK, NO_DEAL, type Deal, type Twist } from "./deal.ts";
+import { ERRAND_MONEY, NO_DEAL, type Deal, type Twist } from "./deal.ts";
 import type { Order } from "./order.ts";
 import { afterRound, LAST, orderOf, ROUNDS, stopOf, twistsAt, type OrderId } from "./rounds.ts";
 import type { Stop } from "./scene.ts";
@@ -20,11 +20,11 @@ export type Trip = {
   money: number | null;
 };
 
-/** What a place starts with. On an errand there has to be enough left for the milk. */
+/** What a place starts with. */
 const dealAt = (at: Stop, twists: Trip["twists"], money: number | null): Deal => ({
   ...NO_DEAL,
   twist: twists[at] ?? null,
-  budget: money === null ? null : at === "shop" ? money : money - FOR_MILK,
+  budget: money,
 });
 
 export const tripTo = (at: Stop, twist: Twist | null = null): Trip => {
@@ -33,14 +33,14 @@ export const tripTo = (at: Stop, twist: Twist | null = null): Trip => {
 };
 
 /** Only lines they've already met, in three short stops: a ticket, some fruit, and milk with what's left. */
-export const ERRAND_STEPS: readonly OrderId[] = ["ticket", "fare", "pick", "weight", "less", "settle", "milk", "total"];
+export const ERRAND_STEPS: readonly OrderId[] = ["ticket", "fare", "pick", "count", "less", "settle", "milk", "total"];
 /** He only takes cash, because that's what you're counting. Something else is different each time. */
 export const ERRANDS: readonly Trip["twists"][] = [
   { shop: "cash" },
   { shop: "cash", fruit: "stock" },
   { shop: "cash", bus: "two" },
   { shop: "cash", fruit: "price" },
-  { shop: "cash", fruit: "weight" },
+  { shop: "cash", fruit: "few" },
 ];
 
 export function errandTrip(visits: number): Trip {
@@ -52,6 +52,15 @@ export const roundIn = ({ steps, done }: Trip): OrderId => steps[Math.min(done, 
 export const orderIn = (trip: Trip): Order => orderOf(roundIn(trip), trip.deal);
 
 export const sayIn = (trip: Trip): Round => ({ scene: stopOf(roundIn(trip)), line: orderIn(trip).says });
+
+/** Where they first tell you the price. */
+const NAMED_FROM: Partial<Record<Stop, OrderId>> = { fruit: "less", shop: "total", bus: "fare" };
+
+/** The deal as far as they've told you. The price is settled before that, but showing it would answer the question for you. */
+export function shownDeal({ steps, done, deal }: Trip): Deal {
+  const from = NAMED_FROM[stopOf(steps[Math.min(done, steps.length - 1)])];
+  return from && done >= steps.indexOf(from) ? deal : { ...deal, asked: null, price: null };
+}
 
 /** On to the next round, or to the next place. */
 export function moveOn(trip: Trip, reply: string): { trip: Trip; next: Round } {

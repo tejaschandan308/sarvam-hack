@@ -8,7 +8,7 @@ import { stopOf } from "./rounds.ts";
 import type { Stop } from "./scene.ts";
 import type { Script } from "./scripts.ts";
 import { answerStall, pickedAt, stallTask } from "./stall.ts";
-import { errandTrip, orderIn, roundIn, sayIn, tripTo, twistFor } from "./trip.ts";
+import { errandTrip, orderIn, roundIn, sayIn, shownDeal, tripTo, twistFor } from "./trip.ts";
 import { useTalk } from "./useTalk.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
@@ -33,7 +33,7 @@ export function useStall({ voice, script, onMessages, onOver }: {
     fields: { order: id, script, deal: JSON.stringify(trip.deal) },
     task: stallTask(trip, useProgress()),
     clues: order.hint,
-    deal: trip.deal,
+    deal: shownDeal(trip),
     money: trip.money,
     done: trip.done,
     total: trip.steps.length,
@@ -58,6 +58,7 @@ export function useStall({ voice, script, onMessages, onOver }: {
     talk,
     summary,
     money: trip.money,
+    deal: shownDeal(trip),
     /** What they'll say first there this time. What's different about it is settled here, once per visit. */
     walkUpTo(to: Stop | "errand") {
       const visits = visitsSoFar()[to] ?? 0;

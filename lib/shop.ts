@@ -29,7 +29,7 @@ export function shopOrder(id: ShopId, deal: Deal): Order {
       done: text("getting-it"),
       missed: { other: { title: text(isOut ? "ask-curd" : "ask-milk"), answer: line(isOut ? "no-milk" : "what") }, unclear: UNCLEAR, english: ENGLISH },
       replies: isOut
-        ? [CURD, { id: "yes", intent: "right", kn: "ಸರಿ, ಕೊಡಿ.", latin: "Sari, kodi.", en: "agrees to take the curd he offered", gives: CURD.gives }, { ...MILK, intent: "other", gives: undefined }]
+        ? [CURD, { id: "yes", intent: "right", kn: "ಸರಿ, ಕೊಡಿ.", latin: "Sari, kodi.", en: "agrees to take the curd she offered", gives: CURD.gives }, { ...MILK, intent: "other", gives: undefined }]
         : [MILK, { id: "something-else", intent: "other", kn: "ಅಕ್ಕಿ ಕೊಡಿ.", latin: "Akki kodi.", en: "asks for something that isn't milk" }],
     };
   }
@@ -78,10 +78,10 @@ export function shopOrder(id: ShopId, deal: Deal): Order {
     done: isCash ? text("you-paid", { fare: `₹${deal.price}` }) : text("upi-fine"),
     missed: { other: { title: text(isCash ? "check-amount" : "ask-upi"), answer: line("pay-again", deal.price) }, unclear: UNCLEAR, english: ENGLISH },
     replies: isCash
-      ? [...cash, { id: "upi", intent: "other", kn: "ಯುಪಿಐ ಮಾಡ್ಲಾ?", latin: "UPI maadla?", en: "asks to pay by phone, which he can't take" }]
+      ? [...cash, { id: "upi", intent: "other", kn: "ಯುಪಿಐ ಮಾಡ್ಲಾ?", latin: "UPI maadla?", en: "asks to pay by phone, which she can't take" }]
       : [
           { id: "upi", intent: "right", kn: "ಯುಪಿಐ ಮಾಡ್ಲಾ?", latin: "UPI maadla?", en: "asks to pay by phone, UPI, PhonePe, Google Pay or by scanning, or says they will" },
-          { id: "has-upi", intent: "right", kn: "ಯುಪಿಐ ಇದೆಯಾ?", latin: "UPI ideyaa?", en: "asks if he takes UPI or has a code to scan" },
+          { id: "has-upi", intent: "right", kn: "ಯುಪಿಐ ಇದೆಯಾ?", latin: "UPI ideyaa?", en: "asks if she takes UPI or has a code to scan" },
           // Cash is fine too, and it's something they can already say.
           ...cash,
         ],

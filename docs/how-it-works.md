@@ -119,7 +119,7 @@ What's being bought is a `Deal` in `lib/deal.ts`: the item, how much of it, the 
 price is plain code there. Which fruit, how many and how much money are read from the words themselves, not guessed by a model, and a
 request with an impossible deal is refused.
 
-After the first visit, one thing changes each time: bananas are sold out, you need only half a kilo, your turn is on the right. That's
+After the first visit, one thing changes each time: apples are sold out, he has only two left, your turn is on the right. That's
 a twist, and it changes what the right answer is. `twistFor` in `lib/trip.ts` picks the next one, and skips any with a word you
 haven't met, unless he says it in his question. How often you've been somewhere is in the browser under `swalpa:visits:v1`.
 

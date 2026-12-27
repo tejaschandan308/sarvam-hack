@@ -2,14 +2,14 @@
 // along: what they picked, how many, what he asked for, what it costs now and what they paid. Nothing here touches the browser.
 
 /** Saved nowhere, but the art is named after them, so ask before renaming one. */
-export const ITEMS = ["banana", "orange", "apple", "milk", "curd", "rice", "ticket"] as const;
+export const ITEMS = ["apple", "orange", "milk", "curd", "rice", "ticket"] as const;
 export type Item = (typeof ITEMS)[number];
-export type Fruit = Extract<Item, "banana" | "orange" | "apple">;
+export type Fruit = Extract<Item, "apple" | "orange">;
 
 /** The one thing that's different this time. Each belongs to one place, and changes one round there. */
 export const TWISTS = {
   way: ["right", "ahead"],
-  fruit: ["stock", "weight", "price"],
+  fruit: ["few", "stock", "price"],
   shop: ["stock", "bag", "cash"],
   bus: ["two", "change"],
 } as const;
@@ -21,7 +21,7 @@ export type Deal = {
   twist: Twist | null;
   /** What they asked for last. */
   item: Item | null;
-  /** Kilos of fruit, packets or tickets. Half a kilo is 0.5. */
+  /** Pieces of fruit, packets, tickets, or kilos of rice. */
   quantity: number | null;
   /** In rupees: what he first asked for, what it costs now, and what they gave him. */
   asked: number | null;
@@ -33,26 +33,26 @@ export type Deal = {
 
 export const NO_DEAL: Deal = { twist: null, item: null, quantity: null, asked: null, price: null, paid: null, budget: null };
 
-export const FRUITS: readonly Fruit[] = ["banana", "orange", "apple"];
-export const KILOS = [0.5, 1, 2] as const;
+export const FRUITS: readonly Fruit[] = ["apple", "orange"];
+/** How many of them he sells you at once. This is what fits in the tray. */
+export const MOST_FRUIT = 3;
 
-/** Rupees for a kilo, before anyone bargains. */
-const A_KILO: Record<Fruit, number> = { banana: 60, orange: 80, apple: 100 };
+/** Rupees for one, before anyone bargains. */
+const A_FRUIT: Record<Fruit, number> = { apple: 30, orange: 20 };
 /** On a day when fruit costs more. */
-const DEARER = 20;
+const DEARER = 10;
 /** What he comes down by when you ask. */
 export const LESS = 10;
 
-export const priceOf = (fruit: Fruit, kilos: number, twist: Twist | null = null): number =>
-  (A_KILO[fruit] + (twist === "price" ? DEARER : 0)) * kilos;
+export const priceOf = (fruit: Fruit, count: number, twist: Twist | null = null): number =>
+  (A_FRUIT[fruit] + (twist === "price" ? DEARER : 0)) * count;
 
 export const A_TICKET = 20;
 /** Milk or curd by the packet, a kilo of rice, and a bag. */
 export const GROCERIES = { packet: 30, rice: 60, bag: 10 } as const;
 
-/** What the ₹200 errand starts with, and what has to be left for the milk at the end. */
+/** What the errand starts with. It covers the dearest way through, even for someone who never bargains. The tests check that. */
 export const ERRAND_MONEY = 200;
-export const FOR_MILK = GROCERIES.packet;
 
 /** From a request, so nothing in it can be trusted. */
 export function parseDeal(value: unknown): Deal | null {
@@ -64,7 +64,7 @@ export function parseDeal(value: unknown): Deal | null {
     const isValid =
       (twist === null || ALL_TWISTS.includes(twist)) &&
       (item === null || ITEMS.includes(item)) &&
-      (quantity === null || [0.5, 1, 2].includes(quantity)) &&
+      (quantity === null || [1, 2, MOST_FRUIT].includes(quantity)) &&
       [asked, price, paid, budget].every(isRupees);
     return isValid ? { twist, item, quantity, asked, price, paid, budget } : null;
   } catch {

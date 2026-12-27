@@ -31,7 +31,7 @@ It's made for someone who knows no Kannada at all:
 
 - **Koramangala:** bargaining with Manju, ordering a filter coffee, guiding Manju to your door, and talking to your house help.
 - **Jayanagar, once you've done those:** buying fruit, getting groceries and taking the bus. Then a ₹200 errand that puts them together.
-- **No two visits the same:** next time the bananas are sold out, or your turn is on the right, so you have to listen.
+- **No two visits the same:** next time the apples are sold out, or your turn is on the right, so you have to listen.
 - **Five languages:** the app explains Kannada in English, Hindi, Tamil, Telugu or Malayalam.
 - **Kannada in letters you can read:** English letters, your language's own script, or Kannada script.
 - **My Kannada:** every word you've met, marked as heard, practised or recalled. "Recalled" means you said it
@@ -76,7 +76,7 @@ flowchart LR
 - It checks your words and grammar, not your pronunciation. Speech recognition can also tidy up a mistake
   before the check sees it.
 - No native reader has checked the Hindi, Tamil, Telugu and Malayalam yet.
-- The Kannada in Jayanagar is waiting for a check by a fluent speaker, and its characters have stand-in pictures.
+- The Kannada in Jayanagar is waiting for a check by a fluent speaker.
 - Progress stays on one device.
 - There's a daily limit on replies, because each one uses Sarvam credits.
 

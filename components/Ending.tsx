@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { TextId } from "../lib/explain.ts";
 import type { App } from "../lib/useApp.ts";
 import type { Playback } from "../lib/talk.ts";
 import { quoting } from "../lib/words.ts";
@@ -39,9 +40,9 @@ export function Ending(props: Props) {
   );
 }
 
-function Celebration({ spot, ride, money, level, opened, next, again, ...rest }: Props) {
+function Celebration({ spot, ride, money, bought, level, opened, next, again, ...rest }: Props) {
   const t = useText();
-  const title = !ride ? t(PLACES[spot].done, { fare: `₹${money ?? 0}` }) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
+  const title = bought ? t(`got-${bought.item}${bought.count > 1 ? "s" : ""}` as TextId, { count: `${bought.count}`, fare: `₹${bought.fare}` }) : !ride ? t(PLACES[spot].done, { fare: `₹${money ?? 0}` }) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
     <>
       <div className={`party ${spot}`} aria-hidden="true">
@@ -71,7 +72,7 @@ function LevelNote({ number, left }: NonNullable<Props["level"]>) {
 }
 
 /** He leaves without you. It says why, and you can go straight back. */
-function DroveOff({ ride, again, spot, money, level, opened, next, ...rest }: Props) {
+function DroveOff({ ride, again, spot, money, bought, level, opened, next, ...rest }: Props) {
   const t = useText();
   const isBluff = ride!.exit === "bluff";
   return (

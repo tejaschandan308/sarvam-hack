@@ -129,24 +129,28 @@ button:disabled { cursor: default; }
 
 /* ---- The street ---- */
 
+/* One neighbourhood fills the screen, and scrolling goes on to the next. */
+.streets { position: absolute; inset: 0; overflow: hidden auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.streets::-webkit-scrollbar { display: none; }
+.hood { position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
 .stage.home, .stage.pushing-in { --district: max(100cqw, 50cqh); --above: calc((2 * var(--district) - 100cqh) * 0.6); }
 /* When it's taller than the screen, more is cut from the sky than from the auto stand. */
 .district { position: absolute; top: calc(-1 * var(--above)); left: 50%; width: var(--district); aspect-ratio: 887 / 1774; translate: -50%; transform-origin: var(--x) var(--y); }
 .district > img:first-child { display: block; width: 100%; height: 100%; }
-.district::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 49% 28%, #ffbd4736, transparent 6%), radial-gradient(ellipse at 74% 51%, #ffae342d, transparent 16%); pointer-events: none; animation: glow 3.9s infinite alternate; }
+.koramangala .district::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 49% 28%, #ffbd4736, transparent 6%), radial-gradient(ellipse at 74% 51%, #ffae342d, transparent 16%); pointer-events: none; animation: glow 3.9s infinite alternate; }
 @keyframes glow { from { opacity: 0.3; } }
-.stage.home::before, .stage.pushing-in::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(#0f1c31f2, #0f1c3199 12%, transparent 27%, transparent 78%, #0f1c31d9 96%); pointer-events: none; }
+.stage.home::before, .stage.pushing-in::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(#0f1c31f2, #0f1c3199 11%, transparent 18%, transparent 78%, #0f1c31d9 96%); pointer-events: none; }
 .pushing-in .district { animation: walk-up 0.45s ease-in both; }
 @keyframes walk-up { to { transform: scale(2.2); } }
-.pushing-in .district > :not(:first-child), .pushing-in > :not(.backdrop) { opacity: 0; transition: opacity 0.15s; }
+.pushing-in .district > :not(:first-child), .pushing-in > :not(.streets) { opacity: 0; transition: opacity 0.15s; }
 .paws { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff3cf; opacity: 0.62; }
 .biscuit { position: absolute; width: 14%; height: auto; translate: -50% -92%; filter: drop-shadow(1px 4px 3px #120908aa); }
 
 .topbar { position: relative; z-index: 2; flex: none; padding: max(1.1rem, env(safe-area-inset-top)) var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-s); color: var(--on-navy); }
 .topbar .kicker { color: var(--gold-soft); }
 .topbar h2 { font-size: min(2.05rem, 8.2vw); }
-.other-hood { min-height: 2.75rem; margin: -0.35rem 0 -0.8rem; display: flex; align-items: center; gap: 0.15rem; color: var(--gold-soft); font-size: min(1.05rem, 4.4vw); font-weight: 700; }
-.other-hood .icon { width: 1.1em; height: 1.1em; }
+.other-hood { position: absolute; z-index: 2; left: 50%; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.35rem); translate: -50%; min-height: 2.75rem; padding: 0 1.1rem; display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--rim); border-radius: 2rem; background: #15233ae6; color: var(--on-navy); font-size: min(1.02rem, 4.4vw); font-weight: 700; white-space: nowrap; }
+.other-hood .icon { width: 1.15em; height: 1.15em; color: var(--gold); }
 .topbar h2:lang(en) { letter-spacing: -0.02em; }
 .topbar h2:not(:lang(en)) { font-size: min(1.9rem, 7.4vw); }
 .language { min-height: 2.75rem; padding: 0 min(0.95rem, 3.8vw); display: flex; align-items: center; gap: 0.45rem; border: 1px solid var(--rim); border-radius: 2rem; background: #15233ae6; font-size: min(1.05rem, 4.5vw); font-weight: 700; }
@@ -186,15 +190,15 @@ button:disabled { cursor: default; }
 .marker.house::after { right: 1.8rem; }
 .marker.way { top: 75%; right: var(--near); }
 .marker.way::after { right: 4.2rem; }
-.marker.fruit { top: max(28%, 15.2rem + var(--above)); left: var(--near); }
+.marker.fruit { top: 58%; left: var(--near); }
 .marker.fruit::after { left: 3.4rem; }
-/* These two stay clear of the header on a small phone. */
-.marker.bus { top: max(20%, 11.4rem + var(--above)); right: var(--near); }
-.marker.bus::after { right: 4.2rem; }
-.marker.shop { top: 75%; right: var(--near); }
+/* Clear of the header on a small phone. */
+.marker.bus { top: max(24%, 9.6rem + var(--above)); left: var(--near); }
+.marker.bus::after { left: 4.4rem; }
+.marker.shop { top: 41.5%; right: var(--near); }
 .marker.shop::after { right: 4.2rem; }
-.marker.errand { top: 63.5%; left: var(--near); }
-.marker.errand::after { left: 5.4rem; }
+.marker.errand { top: 72.5%; right: var(--near); }
+.marker.errand::after { right: 7rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
 .marker:active { filter: brightness(0.92); }
 
@@ -226,13 +230,21 @@ button:disabled { cursor: default; }
 .character.manju { --from-left: 0.5; }
 .character.seller { --from-left: 0.72; }
 .character.lakshmi { --from-left: 0.5; }
+/* His tray has to show above what he says, and under the picture it's still his table. */
+.stage[data-scene="fruit"] { --tall: 56cqh; background: #4a2413; }
+.stage[data-scene="fruit"] .fare-tag { bottom: 4rem; }
 /* With nothing left to answer, they come closer and fill the screen. */
 .stage:not(:has(.panel)) { --tall: 100cqh; }
 .portrait, .character { transition: height 0.5s ease-out, width 0.5s ease-out, left 0.5s ease-out; }
-/* Part of the street, until they have a picture. */
-.character.scenery { --from-left: 0.5; background: url(/art/explore/street.webp) no-repeat; }
-.character.fruit { background-size: 330% auto; background-position: 7.5% 32.8%; }
-.character.bus { background-size: 260% auto; background-position: 92% 12%; }
+.character.fruit-seller, .character.grocer, .character.conductor { --from-left: 0.5; }
+/* On a short screen the picture moves up, so the tray stays above his words, but never past his eyes. */
+.character.fruit-seller { --below: 22.5rem; top: max(var(--size) * -0.17, min(0px, 100cqh - var(--below) - var(--size) * 0.87)); transition-property: height, width, left, top; }
+.stage:has(.cards) .fruit-seller { --below: 25.5rem; }
+.stage:not(:has(.panel)) .fruit-seller { top: 0; }
+/* Fruit lands in the tray one piece after another. Two pictures in one, the apple on the left. */
+.piece { position: absolute; left: calc(50% + var(--off) * 10.6%); top: 81%; width: 13.5%; aspect-ratio: 1; translate: -50% -68%; rotate: calc(var(--off) * 12deg + 3deg); background: url(/art/clay/fruit.webp) left / 200% 100%; filter: drop-shadow(1px 5px 4px #5a2a10a6); animation: land 0.55s calc(0.25s + var(--i) * 0.16s) ease-in backwards; }
+.piece.orange { background-position: right; }
+@keyframes land { from { opacity: 0; transform: translateY(-190%) rotate(24deg); } 20% { opacity: 1; } 65% { transform: scale(1.05, 0.94); } 82% { transform: translateY(-9%); } }
 .character img { width: 100%; height: 100%; }
 .portrait::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f1c3180, transparent 20%, transparent 70%, #0f1c3180); }
 .head { position: absolute; }
@@ -255,6 +267,7 @@ button:disabled { cursor: default; }
 .air { position: relative; flex: 1 0 min(11rem, 26cqh); }
 .fare-tag { position: absolute; right: var(--side); bottom: 0.6rem; min-height: 2.9rem; padding: 0.2rem 1.1rem; display: flex; align-items: center; gap: 0.35rem; border-radius: 1.5rem; background: var(--gold); color: var(--ink); box-shadow: 0 var(--edge) 0 var(--gold-edge), var(--lift); font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; transform-origin: 80% 0; animation: tag-in 0.45s ease-out; transition: background 0.3s, color 0.3s; }
 .fare-tag.won { background: var(--forest); color: var(--on-navy); box-shadow: 0 var(--edge) 0 #123725, var(--lift); animation: tag-swing 0.9s ease-in-out; }
+.fare-tag s { font-size: 0.72em; opacity: 0.8; }
 .fare-tag i { position: absolute; right: 0.5rem; top: -0.4rem; color: #fff; font-style: normal; font-size: 1.25rem; text-shadow: 0 1px 3px #000b, 0 0 10px #0008; animation: float-off 1.8s ease-out both; }
 @keyframes tag-in { from { opacity: 0; transform: translateY(-1rem) rotate(-6deg); } 60% { transform: translateY(0.2rem) rotate(2deg); } }
 @keyframes tag-swing { 20% { transform: rotate(7deg) scale(1.08); } 45% { transform: rotate(-5deg) scale(1.08); } 70% { transform: rotate(3deg) scale(1.03); } }
@@ -354,6 +367,7 @@ button:disabled { cursor: default; }
 .stage.ending:has(.party) .hud.end { position: absolute; inset: 0 0 auto; }
 @keyframes fade { from { opacity: 0; } }
 .party::before { content: ""; position: absolute; inset: -1rem; background: url(/art/explore/street.webp) 50% 30% / 190cqw auto; filter: blur(3px) brightness(0.6); }
+.party:is(.fruit, .shop, .bus, .errand)::before { background-image: url(/art/explore/jayanagar.webp); }
 .party::after { content: ""; position: absolute; z-index: 0; inset: 0; background: linear-gradient(#0c1729a6, transparent 35%), linear-gradient(transparent 62%, var(--navy) 95%), radial-gradient(circle at 50% 58%, #f7b84ab3, #c9742f66 34%, transparent 66%); }
 .party > * { z-index: 1; }
 .rays { position: absolute; left: 50%; top: 58%; width: 170cqmax; height: 170cqmax; translate: -50% -50%; background: repeating-conic-gradient(#ffe7a22b 0 9deg, transparent 9deg 20deg); mask: radial-gradient(closest-side, #000 8%, transparent 62%); animation: turn 60s linear infinite; }

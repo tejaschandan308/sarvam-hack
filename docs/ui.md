@@ -97,4 +97,4 @@ which are the longest, and once with reduced motion.
 
 Still to draw: a picture made for the endings, which are put together from the clay pieces in `public/art/learning`, and the
 seller handing over the coffee. The moment for it is when `app.talk.done` goes from 1 to 2 there.
-The fruit seller, the shopkeeper, the conductor and Jayanagar's own street have stand-ins. [connect.md](connect.md) says where theirs go.
+The fruit seller, the shopkeeper and the conductor each have one picture, so they don't listen, frown or laugh yet. [connect.md](connect.md) says where they are.

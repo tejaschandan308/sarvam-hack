@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Fruit } from "./deal.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { journeyOf, type Level } from "./journey.ts";
 import { finishVisit, useBest, useProgress, useSeen, useVisits, visit } from "./learning.ts";
@@ -125,6 +126,7 @@ export function useApp() {
     "help",
   ];
   const isTalking = screen === "talk";
+  const { item, quantity, asked, price, paid } = stall.deal;
   /** Your line, when all of it is there. */
   const yours = talk.task.line ?? talk.task.cards?.whole ?? null;
 
@@ -155,10 +157,11 @@ export function useApp() {
     openTab: (tab: Tab) => leaveTo(tab === "words" ? "words" : "home"),
     /** Whoever you're talking to. */
     talk,
-    /** What to show next to them: his fare, or what's left to spend on an errand. Null when there's neither. */
+    /** What to show next to them: his fare, what something costs, or what's left to spend on an errand. Null when there's none. */
     tag: isRide
       ? game.fare === null ? null : { amount: game.fare, isAgreed: game.status === "deal", isYours: false }
-      : stall.money === null ? null : { amount: stall.money, isAgreed: false, isYours: true },
+      : stall.money !== null ? { amount: stall.money, isAgreed: false, isYours: true }
+      : price === null ? null : { amount: price, before: asked === price ? null : asked, isAgreed: false, isYours: false },
     /** Leaves for the ending, when it doesn't happen by itself. */
     finish,
     /** After any of them. ride is null after the others. */
@@ -167,6 +170,8 @@ export function useApp() {
       ride: isRide ? outcomeOfRide(ride.ride) : null,
       /** What's left after an errand. */
       money: stall.money,
+      /** The fruit they came away with. Null after anywhere else. */
+      bought: spot === "fruit" && item && quantity && paid ? { item: item as Fruit, count: quantity, fare: paid } : null,
       ...summary,
       /** The neighbourhood that just opened, if one did. */
       opened: journey.hoods.find((hood) => !toward.hoods.includes(hood)) ?? null,

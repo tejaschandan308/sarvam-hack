@@ -17,7 +17,7 @@ const VOICES = {
   /** Lakshmi, who helps at home. */
   helper: "sahana_kn_customer",
   fruit: "yashas_kn_sales",
-  grocer: "darshan_kn_customer",
+  grocer: "spoorthi_kn_customer",
   conductor: "manjunath_kn_ivr",
 } as const;
 export type Voice = keyof typeof VOICES;

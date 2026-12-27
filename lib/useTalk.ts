@@ -10,7 +10,7 @@ import type { Spot } from "./neighbourhoods.ts";
 import { REACT_MS, WAITING, type Face } from "./reactions.ts";
 import { WHO, type Message } from "./results.ts";
 import type { Scene } from "./scene.ts";
-import type { Answer, Phase, Result, Round, Talk, Task } from "./talk.ts";
+import type { Answer, Phase, Result, Round, Stage, Talk, Task } from "./talk.ts";
 import { useBuild } from "./useBuild.ts";
 import { useHelp } from "./useHelp.ts";
 import { useLesson } from "./useLesson.ts";
@@ -60,6 +60,8 @@ export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url,
   /** The level they picked, how far they were when they walked up, and the lines they've got done since. */
   const [start, setStart] = useState<{ level: Level; best: Best }>({ level: 1, best: {} });
   const [goes, setGoes] = useState<string[]>([]);
+  /** For the art and the sound: which conversation this is, how many good answers there were, and how the last one was given. */
+  const [last, setLast] = useState<Pick<Stage, "session" | "turn" | "input" | "isHelped">>({ session: 0, turn: 0, input: null, isHelped: false });
   const { round, result } = lesson;
   /** After the last answer, it's whoever is saying goodbye. */
   const at = round?.scene ?? scene;
@@ -105,6 +107,7 @@ export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url,
       achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && isShown), clues: isGiven ? clues : cluesOf(scene, did) });
       setGoes((all) => [...all.filter((id) => id !== did), did]);
     }
+    setLast(({ session, turn }) => ({ session, turn: turn + (next && result.kind !== "wrong" && result.kind !== "unheard" ? 1 : 0), input: isSaid ? "voice" : "cards", isHelped: help > 0 || isBuilding }));
     if (!isSaid) pass();
     else if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
     if (next) moveTo(next.scene);
@@ -132,7 +135,10 @@ export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url,
     const reply = build.check();
     if (reply !== null) take(picked(reply), false);
     // He shakes his head, and keeps the face he had.
-    else setReaction({ ...reaction, gesture: "shake" });
+    else {
+      setLast((was) => ({ ...was, input: "cards", isHelped: true }));
+      setReaction({ ...reaction, gesture: "shake" });
+    }
   }
 
   function toggleQuiet() {
@@ -150,7 +156,7 @@ export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url,
 
   const talk: Talk = {
     scene: at,
-    stage: { scene: at, round: task.id, phase, reply: (phase === "accepted" || phase === "complete") && result?.reply || null, deal, money },
+    stage: { ...last, scene: at, round: task.id, phase, reply: (phase === "accepted" || phase === "complete") && result?.reply || null, deal, money },
     round,
     // A problem with the microphone is about now, and this is about the last answer.
     result: mic.notice ? null : result,
@@ -211,6 +217,7 @@ export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url,
     begin(first: Round, level: Level) {
       setStart({ level, best: bestSoFar() });
       setGoes([]);
+      setLast(({ session }) => ({ session: session + 1, turn: 0, input: null, isHelped: false }));
       setReaction(WAITING);
       setFace(WAITING.first);
       resetHelp();

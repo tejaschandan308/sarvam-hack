@@ -4,7 +4,7 @@
 import type { Beat } from "./beat.ts";
 import { afterBus, BUS_IDS, busOrder, GET_DOWN, ON_THE_BUS, type BusId } from "./bus.ts";
 import { GOODBYE, ORDER_IDS, ORDERS, SETTING } from "./coffee.ts";
-import { NO_DEAL, TWISTS, type Deal, type Item, type Twist } from "./deal.ts";
+import { FRUITS, NO_DEAL, TWISTS, type Deal, type Item, type Twist } from "./deal.ts";
 import { afterFruit, AT_THE_FRUIT_STALL, FRUIT_BYE, FRUIT_IDS, fruitOrder, type FruitId } from "./fruit.ts";
 import { AT_HOME, CHORE_IDS, CHORES, TOMORROW } from "./house.ts";
 import type { Setting, Verdict } from "./judge.ts";
@@ -33,14 +33,14 @@ export const twistsAt = (at: Stop): readonly Twist[] => (Object.hasOwn(TWISTS, a
 
 /** One thing they'd have settled by each round, for showing a round on its own, as My Kannada does. */
 const SAMPLES: Partial<Record<Stop, Deal>> = {
-  fruit: { ...NO_DEAL, item: "banana", quantity: 1, asked: 60, price: 60 },
+  fruit: { ...NO_DEAL, item: "apple", quantity: 3, asked: 90, price: 90 },
   shop: { ...NO_DEAL, item: "rice", quantity: 1, asked: 90, price: 90 },
   bus: { ...NO_DEAL, item: "ticket", quantity: 1, asked: 20, price: 20 },
 };
 export const sampleFor = (id: OrderId): Deal => {
   const sample = SAMPLES[stopOf(id)] ?? NO_DEAL;
   // By then he has already come down.
-  return id === "settle" ? { ...sample, price: 50 } : sample;
+  return id === "settle" ? { ...sample, price: 80 } : sample;
 };
 
 /** Without a deal, it's a usual one. */
@@ -62,8 +62,8 @@ export function afterRound(id: OrderId, deal: Deal, reply: string): Deal {
 
 /** Whether a deal has got far enough for this round, because a request can say anything. */
 export function fits(id: OrderId, { item, quantity, asked, price }: Deal): boolean {
-  const isFruit = (["banana", "orange", "apple"] as (Item | null)[]).includes(item);
-  if (id === "weight") return isFruit;
+  const isFruit = item !== null && (FRUITS as readonly Item[]).includes(item);
+  if (id === "count") return isFruit;
   if (id === "price") return isFruit && quantity !== null;
   if (id === "less" || id === "settle") return isFruit && Boolean(asked) && Boolean(price);
   return id === "total" || id === "fare" ? Boolean(price) : true;

@@ -72,12 +72,20 @@ export type Phase = "asking" | "listening" | "checking" | "accepted" | "retry" |
 
 /** Everything the art, the motion and the sound need to follow a conversation. See docs/connect.md. */
 export type Stage = {
+  /** Goes up with every conversation, and turn with every good answer in it. Together they name an answer, so nothing is played twice. */
+  session: number;
+  turn: number;
   scene: Scene;
   /** Which round, by the id of its line. */
   round: string;
   phase: Phase;
   /** Which of the good answers they just gave. Null unless phase is accepted or complete. */
   reply: string | null;
+  /** How they gave their last answer, right or wrong. Null before the first. */
+  input: "voice" | "cards" | null;
+  /** The line, or a hint, was on the screen when they did. */
+  isHelped: boolean;
+  /** Without the price until they've been told it. */
   deal: Deal;
   /** What's left to spend on an errand. Null anywhere else. */
   money: number | null;

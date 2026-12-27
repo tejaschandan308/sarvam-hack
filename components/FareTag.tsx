@@ -10,9 +10,9 @@ const GREEN_MS = 2_600;
 
 /**
  * What he's asking for now, in the picture next to him. When you bring it down, you see it fall. On an errand it's your
- * own money, so when it falls you've paid, and that isn't a win.
+ * own money, so when it falls you've paid, and that isn't a win. before is what something cost until you bargained.
  */
-export function FareTag({ amount: fare, isAgreed, isYours }: { amount: number; isAgreed: boolean; isYours: boolean }) {
+export function FareTag({ amount: fare, before: old = null, isAgreed, isYours }: { amount: number; before?: number | null; isAgreed: boolean; isYours: boolean }) {
   const [shown, setShown] = useState(fare);
   const [drop, setDrop] = useState(0);
   const before = useRef(fare);
@@ -44,8 +44,9 @@ export function FareTag({ amount: fare, isAgreed, isYours }: { amount: number; i
     <div className={isWon ? "fare-tag won" : "fare-tag"}>
       {isYours && <span className="sr-only">{t("money-left")} </span>}
       {isWon && <Icon name="check" />}
+      {old && <s>₹{old}</s>}
       ₹{shown}
-      {drop > 0 && <i key={fare}>−₹{drop}</i>}
+      {drop > 0 && !old && <i key={fare}>−₹{drop}</i>}
     </div>
   );
 }

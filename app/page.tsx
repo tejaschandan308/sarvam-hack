@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Character, picturesOf } from "../components/Character.tsx";
+import { Character, picturesAt } from "../components/Character.tsx";
 import { Conversation } from "../components/Conversation.tsx";
 import { Ending } from "../components/Ending.tsx";
 import { Explore } from "../components/Explore.tsx";
@@ -11,16 +11,21 @@ import { Notebook } from "../components/Notebook.tsx";
 import { art } from "../components/World.tsx";
 import { LanguageContext, ScriptContext } from "../components/useExplain.ts";
 import { explain, text } from "../lib/explain.ts";
+import { NEIGHBOURHOODS } from "../lib/neighbourhoods.ts";
 import { markReady } from "../lib/reload.ts";
 import type { Stage } from "../lib/talk.ts";
 import { useApp } from "../lib/useApp.ts";
 
 /** Where the conversation is, for styles, motion and sound. What each one means is in docs/connect.md. */
-const stageData = ({ scene, round, phase, reply, deal, money }: Stage) => ({
+const stageData = ({ session, turn, scene, round, phase, reply, input, isHelped, deal, money }: Stage) => ({
+  "data-session": session,
+  "data-turn": turn,
   "data-scene": scene,
   "data-round": round,
   "data-phase": phase,
   "data-reply": reply ?? undefined,
+  "data-input": input ?? undefined,
+  "data-helped": isHelped,
   "data-twist": deal.twist ?? undefined,
   "data-item": deal.item ?? undefined,
   "data-quantity": deal.quantity ?? undefined,
@@ -41,9 +46,12 @@ export default function Page() {
   useEffect(markReady, []);
   useEffect(() => {
     // Have the pictures ready, so they show the moment you need them.
-    const learning = ["auto", "coffee", "house", "joy"].map((name) => `/art/learning/${name}.webp`);
-    for (const src of [...[...picturesOf("manju"), ...picturesOf("seller"), ...picturesOf("lakshmi"), "ride", "depart"].map(art), ...learning]) new Image().src = src;
+    const learning = ["auto", "coffee", "house", "joy", "pack"].map((name) => `/art/learning/${name}.webp`);
+    for (const src of [...["ride", "depart"].map(art), ...learning]) new Image().src = src;
   }, []);
+  useEffect(() => {
+    for (const { id, scenes } of NEIGHBOURHOODS) if (street.hoods.includes(id)) for (const name of scenes.flatMap(picturesAt)) new Image().src = art(name);
+  }, [street.hoods.length]);
 
   return (
     <LanguageContext value={language}>

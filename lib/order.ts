@@ -12,8 +12,8 @@ export const lineFrom = (lines: { id: string; text: string; roman: string }[], s
   return fare ? fillFare(line, fare) : line;
 };
 
-/** Only "right" ends the round. none and more are about sugar, and costly is more than they have. */
-export type Outcome = "right" | "none" | "more" | "costly" | "other" | "unclear" | "english";
+/** Only "right" ends the round. none and more are about sugar. */
+export type Outcome = "right" | "none" | "more" | "other" | "unclear" | "english";
 type Miss = Exclude<Outcome, "right">;
 
 export type OrderReply = Reply & {
@@ -21,7 +21,7 @@ export type OrderReply = Reply & {
   /** What it settles, such as which fruit. */
   gives?: Partial<Deal>;
   /**
-   * For replies that only differ in one word, like one kilo and two. When what they said has it, it's this one, even
+   * For replies that only differ in one word, like one apple and two. When what they said has it, it's this one, even
    * if the judge took it for another. It's compared with soundsOf(), so "ee" is "i" and double letters are single.
    */
   mark?: RegExp;
@@ -59,7 +59,7 @@ export type Order = {
 
 /** Handing over the money, anywhere. The amount is checked on its own. */
 export const paying = ({ kannada, roman }: Line): OrderReply[] => [
-  { id: "pay", intent: "right", kn: kannada, latin: roman, en: "gives him the money, or tells him to take it. Naming the amount alone counts too" },
+  { id: "pay", intent: "right", kn: kannada, latin: roman, en: "gives them the money, or tells them to take it. Naming the amount alone counts too" },
   { id: "here", intent: "right", kn: "ಸರಿ, ತಗೊಳ್ಳಿ.", latin: "Sari, togolli.", en: "agrees and hands it over" },
   { id: "refuses", intent: "other", kn: "ಬೇಡ, ತುಂಬಾ ಜಾಸ್ತಿ.", latin: "Beda, tumba jaasti.", en: "says no, or bargains again" },
 ];

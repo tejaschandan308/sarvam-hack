@@ -174,7 +174,7 @@ test("damaged visits are left out, and the good ones are kept", () => {
 
 test("fruit bought with cards counts for the first two levels, never as said on their own", () => {
   visit("fruit");
-  const clues = ["baalehannu"];
+  const clues = ["kittale"];
   assert.deepEqual(([1, 2, 3] as const).map((level) => achieveWith("pick", { level, isOwn: false, clues })), ["read", "hint", "hint"]);
   assert.equal(achieveWith("pick", { level: 3, isOwn: true, clues }), "memory");
   // Doing it with cards again later takes nothing away.
