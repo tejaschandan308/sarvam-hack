@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Line } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
@@ -12,7 +12,7 @@ import { LanguageContext, ScriptContext, useExplain, useSpell, useText } from ".
 /**
  * Kannada in the letters you picked. Tap a dotted word to see what it means, or show that under each one.
  */
-export function Sentence({ line, play, onWord, withMeanings = false, marked = [] }: {
+export function Sentence({ line, play, onWord, withMeanings = false, marked = [], put }: {
   line: Line;
   play: Playback["play"];
   /** They tapped one. */
@@ -20,6 +20,8 @@ export function Sentence({ line, play, onWord, withMeanings = false, marked = []
   withMeanings?: boolean;
   /** The words to pick out, by id. */
   marked?: string[];
+  /** What's there instead of a word, by its place in the line. */
+  put?: (place: number) => ReactNode;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLParagraphElement>(null);
@@ -66,7 +68,7 @@ export function Sentence({ line, play, onWord, withMeanings = false, marked = []
         return (
           <span key={i}>
             {i > 0 && " "}
-            {part.word ? (
+            {put?.(i) ?? (part.word ? (
               <button
                 className={["word", open === i && "on", isMarked && "marked"].filter(Boolean).join(" ")}
                 data-word={i}
@@ -80,7 +82,7 @@ export function Sentence({ line, play, onWord, withMeanings = false, marked = []
               </button>
             ) : (
               spell(part)
-            )}
+            ))}
             {withMeanings && part.word && <small lang={language}>{explain(part.word.meaning)}</small>}
           </span>
         );

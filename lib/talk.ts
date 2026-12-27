@@ -58,9 +58,9 @@ export type Task = {
 export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
   /** How this line is played. One they've never said is always shown first, whatever level they picked. */
   level: Level;
-  /** All of it. */
+  /** All of it, to say. */
   line: Line | null;
-  /** The line to put together from cards, or say. */
+  /** The line to put together from cards. */
   cards: Cards | null;
   /** After a hint on their own: its words and what they mean, but not in order. */
   words: Word[] | null;
@@ -68,14 +68,16 @@ export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
   needsTip: boolean;
 };
 
-/** Putting the line together. A card in the wrong place costs nothing. */
+/** Putting the line together. A wrong answer costs nothing. */
 export type Cards = {
+  /** While they're learning the line, all of it is there to put together. */
+  whole: Line | null;
   slots: Slot[];
   /** All of them, also the ones already in the line. */
   words: Word[];
   /** By id, what's in each blank. */
   placed: Placed;
-  /** Which blanks have the wrong word in them, once that's been checked. They go back by themselves. */
+  /** Which blanks are about to be emptied, because it was checked and it's wrong. */
   wrong: number[];
   /** After a hint, what goes in each blank. */
   clues: Meaning[] | null;
@@ -84,7 +86,7 @@ export type Cards = {
   /** Into the first empty blank, and says it. */
   pick: (id: string) => void;
   takeBack: (blank: number) => void;
-  /** Gives it as their answer, or sends the wrong ones back. Null until every blank is full. */
+  /** Gives it as their answer, or says it's wrong. Null until every blank is full. */
   check: (() => void) | null;
 };
 
@@ -140,8 +142,11 @@ export type Talk = Playback & {
   hearLine: () => void;
   /** Shows what goes in each blank, or on their own, the words. It's all there in one go, so then it's null. */
   getHelp: (() => void) | null;
-  /** Goes on without speaking. Null with cards, because those are another way to answer. */
-  goOn: (() => void) | null;
+  /**
+   * They can't speak now, so the rest of this conversation is cards and there's no microphone.
+   * Null when they can already pick between the two.
+   */
+  quiet: { isOn: boolean; toggle: () => void } | null;
   /** They tapped a word to see what it means. */
   onWord: () => void;
 };

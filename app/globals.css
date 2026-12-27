@@ -60,6 +60,7 @@ h2:focus-visible { outline: none; }
 .action.soft { border: 2px solid var(--gold-edge); background: #fffdf4; color: var(--ink); }
 .action.stop { background: var(--brick); color: #fff; box-shadow: 0 var(--edge) 0 #6f1d17; }
 .action.quiet { background: var(--sand); color: var(--ink); box-shadow: 0 var(--edge) 0 #d9cfb6; }
+.action.off { background: #f4eddc; color: #7a7768; }
 .action:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-edge); }
 button:disabled { cursor: default; }
 
@@ -275,17 +276,30 @@ button:disabled { cursor: default; }
 /* The line to put together, and its words as cards */
 .slots { min-height: 2.75rem; margin-top: 0.35rem; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.35rem 0.6rem; font: 700 min(1.32rem, 5.8vw)/1.3 var(--display); }
 .slots > * { min-height: 2.75rem; padding: 0.35rem 0.1rem 0.15rem; display: inline-flex; align-items: flex-end; }
-.slots button { font: inherit; box-shadow: inset 0 -2.5px 0 var(--gold-edge); animation: arrive 0.2s ease-out; }
+.slots .in { font: inherit; box-shadow: inset 0 -2.5px 0 var(--gold-edge); animation: arrive 0.2s ease-out; }
 .slots .blank { width: min(4.6rem, 19vw); box-shadow: inset 0 -2.5px 0 #b9ab85; }
 /* After a hint it says what goes there, and the gold one is up next. */
 .slots .blank i { padding: 0 0.15rem 0.15rem; text-align: center; color: var(--muted); font: 600 min(0.95rem, 4.2vw)/1.2 var(--body); animation: arrive 0.2s ease-out; }
 .slots .blank:has(i) { justify-content: center; width: auto; min-width: min(4.6rem, 19vw); max-width: 9rem; }
 .slots .next { box-shadow: inset 0 -2.5px 0 var(--gold-edge); }
 .slots .next i { color: var(--ink); font-weight: 700; }
-.slots .wrong { box-shadow: inset 0 -2.5px 0 #b9ab85; color: var(--muted); animation: no 0.35s ease-in-out; }
-@keyframes no { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+/* Not right yet: it shakes, stays red long enough to read, and drops back to the cards. As long as WRONG_MS in useBuild.ts. */
+.slots .wrong { border-radius: 0.5rem; background: var(--brick-soft); box-shadow: 0 0 0 0.18rem var(--brick-soft), inset 0 -2.5px 0 var(--brick); color: var(--brick); animation: wrong 1.5s ease-in-out forwards; }
+@keyframes wrong {
+  5%, 20% { transform: translateX(-7px); }
+  12%, 27% { transform: translateX(7px); }
+  34%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateY(2.6rem) scale(0.9); opacity: 0; }
+}
+.action.not-quite { background: var(--brick-soft); color: var(--brick); box-shadow: inset 0 0 0 2px #e3aa9f; font-size: min(1.1rem, 4.6vw); animation: arrive 0.2s ease-out; }
+/* While they're learning the line, it's all there, and each word turns solid as its card goes in. */
+.slots.model { display: block; }
+.model .sentence { display: block; min-height: 0; padding: 0; line-height: 2; }
+.model .in { position: relative; min-height: 2rem; padding: 0 0.1rem; line-height: 1.3; }
+.model .in::after { content: ""; position: absolute; inset: -0.4rem 0; }
+.model .marked { padding: 0 0.03em; background: none; color: #757a80; }
 .cards { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 0.5rem; }
-.cards button { min-height: 2.85rem; padding: 0.2rem min(0.8rem, 3.4vw); border-radius: var(--round-s); background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 4px 0 1px #ded3b8; font-size: min(1rem, 4.4vw); font-weight: 700; }
+.cards button { min-height: 2.85rem; padding: 0.2rem min(0.8rem, 3.4vw); border-radius: var(--round-s); background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 4px 0 1px #ded3b8; font-size: min(1rem, 4.4vw); font-weight: 700; transition: background 0.2s, box-shadow 0.2s, color 0.2s; }
 .cards button:enabled:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--line), 0 1px 0 1px #ded3b8; }
 /* It's in the line now, and its place is kept. */
 .cards [data-used] { background: #efe7d2; box-shadow: none; color: transparent; }
@@ -296,6 +310,9 @@ button:disabled { cursor: default; }
 .words-hint b { display: block; font: 700 min(1.15rem, 5vw)/1.25 var(--display); }
 .words-hint small { display: block; color: var(--muted); font-size: min(0.9rem, 4vw); font-weight: 600; }
 .answer { position: sticky; z-index: 2; bottom: 0; margin: auto calc(-1 * var(--side)) 0; padding: var(--gap-l) var(--side) calc(var(--edge) + 1px); display: grid; background: linear-gradient(transparent, var(--ivory) var(--gap-l)); }
+/* Its faded edge lies over the cards, and a tap there is for the card. */
+.answer { pointer-events: none; }
+.answer > * { pointer-events: auto; }
 .later { min-height: 2.75rem; margin: 0.45rem auto -0.5rem; padding: 0 1.5rem; color: var(--muted); font-size: min(0.95rem, 4.2vw); font-weight: 700; }
 .later:disabled { opacity: 0.45; }
 .panel .note { margin: 0.5rem 0 -0.2rem; text-align: center; font-size: min(0.9rem, 4vw); }
@@ -438,9 +455,12 @@ button:disabled { cursor: default; }
   .panel { padding-top: 0.85rem; padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
   .answer { padding-top: 0.7rem; }
   .mine .sentence { line-height: 1.5; }
-  .cards { margin-top: 0.7rem; }
+  .cards { margin-top: 0.5rem; row-gap: 0.45rem; }
+  .cards button { min-height: 2.75rem; }
+  .stage:has(.cards) .air { flex-basis: 9cqh; }
+  .stage:has(.cards) .later { margin-top: 0.15rem; }
   /* The words need the room more than his shoulders do. */
-  .stage:has(.cards, .words-hint) .air { flex-basis: 15cqh; }
+  .stage:has(.words-hint) .air { flex-basis: 15cqh; }
   .levels button { min-height: 3.4rem; padding-block: 0.35rem; }
   .how { font-size: 0.95rem; line-height: 1.25; }
   .action { min-height: 3.3rem; }

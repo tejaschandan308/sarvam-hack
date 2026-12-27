@@ -54,6 +54,8 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const level = levelFor(best, scene, task.id, start.level);
   const { help, more, reset: resetHelp } = useHelp(task.id, STARTS[level]);
   const build = useBuild(task, round?.line);
+  /** They can't speak now. It lasts until they say they can, or the conversation is over. */
+  const [isQuiet, setQuiet] = useState(false);
   const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const isOn = round !== null;
 
@@ -63,27 +65,31 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }, [isTalking, lesson.failed]);
 
   const isYourTurn = isOn && !round.isLast;
-  const line = help === 2 ? task.line : null;
-  const isBuilding = help === 1 && level === 2;
-  const words = help === 1 && level === 3 ? wordsOf(task.line) : null;
+  const whole = help === 2 ? task.line : null;
+  const isBuilding = isQuiet || (help === 1 && level === 2);
+  const line = isBuilding ? null : whole;
+  const words = !isBuilding && help === 1 ? wordsOf(task.line) : null;
+  const cards = isBuilding ? build.cards : [];
 
   // Saying a word that's on the screen isn't remembering it, so this has to follow what's shown.
   useSeen(isOn ? [...idsIn(round.line.roman), ...(result ? wordsInResult(result) : [])] : [], round);
-  useSeen(isYourTurn && help === 2 ? idsIn(task.line.roman) : [], round);
-  useSeen(isYourTurn && help === 1 ? [...idsIn(task.line.roman), ...(isBuilding ? build.cards : [])] : [], round, true);
+  const isShown = whole !== null;
+  const shown = isYourTurn && (help > 0 || isBuilding) ? [...idsIn(task.line.roman), ...cards] : [];
+  useSeen(isShown ? shown : [], round);
+  useSeen(isShown ? [] : shown, round, true);
 
   // Ready before they're tapped, so they play right away.
-  const clips = !isYourTurn ? [] : line ? [line.kannada] : words ? words.map(({ kannada }) => kannada) : isBuilding ? build.cards.map((id) => word(id).kannada) : [];
+  const clips = !isYourTurn ? [] : line ? [line.kannada] : words ? words.map(({ kannada }) => kannada) : cards.map((id) => word(id).kannada);
   useEffect(() => {
     for (const clip of clips) loadClip(clip, "tutor").catch(() => {});
   }, [clips.join()]);
 
-  /** isSaid: out loud. Otherwise they couldn't speak, and it goes on as if they had. */
+  /** isSaid: out loud. Otherwise it came from cards, and it goes on as if they had. */
   function take(answer: T, isSaid = true) {
-    const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, { level: start.level, isShown: line !== null });
+    const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, { level: start.level, isShown });
     if (did) {
       const isGiven = did === task.id;
-      achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && help === 2) });
+      achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && isShown) });
       setGoes((all) => [...all.filter((id) => id !== did), did]);
     }
     if (!isSaid) pass();
@@ -105,11 +111,18 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   /** A card. If the sound doesn't work, it can still be read. */
   const sayWord = (id: string) => void voice.say(word(id).kannada, "tutor");
 
-  /** On without speaking, as if they'd said the line. */
-  function goOn() {
+  /** They put the line together. If it's right it's their answer, as if they'd said it. */
+  function check() {
     lesson.hush();
     mic.setNotice(null);
-    take(picked(), false);
+    if (build.check()) take(picked(), false);
+    // He shakes his head, and keeps the face he had.
+    else setReaction({ ...reaction, gesture: "shake" });
+  }
+
+  function toggleQuiet() {
+    mic.setNotice(null);
+    setQuiet(!isQuiet);
   }
 
   const talk: Talk = {
@@ -128,6 +141,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
       level,
       line,
       cards: !isBuilding ? null : {
+        whole,
         slots: build.slots,
         words: build.cards.map(word),
         placed: build.placed,
@@ -135,16 +149,15 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
         clues: build.clues,
         gone: build.gone,
         pick(id) {
+          if (build.isWrong) return;
           sayWord(id);
           build.place(id);
         },
         takeBack: build.takeBack,
-        check: !build.isFull ? null : () => {
-          if (build.check()) goOn();
-        },
+        check: build.isFull ? check : null,
       },
       words,
-      needsTip: tip.isNeeded && done === 0 && help === 2 && level === 1,
+      needsTip: tip.isNeeded && done === 0 && isShown && level === 1,
     },
     mic,
     face: mic.state === "idle" ? face : "listen",
@@ -155,10 +168,10 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     stop: lesson.hush,
     hearThem: () => (voice.speaking === round?.line.kannada ? lesson.hush() : lesson.hear()),
     hearLine: () => {
-      if (line) void hearLine();
+      if (whole) void hearLine();
     },
-    getHelp: help === 0 ? more : isBuilding && !build.isHinted ? build.showHint : null,
-    goOn: isBuilding ? null : goOn,
+    getHelp: isBuilding ? (isShown || build.isHinted ? null : build.showHint) : help === 0 ? more : null,
+    quiet: isQuiet || !isBuilding ? { isOn: isQuiet, toggle: toggleQuiet } : null,
     onWord: tip.tapped,
   };
 
@@ -177,6 +190,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
       setFace(WAITING.first);
       resetHelp();
       build.reset();
+      setQuiet(false);
       tip.check();
       void lesson.begin(first);
     },

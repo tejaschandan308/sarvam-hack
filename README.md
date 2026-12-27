@@ -23,7 +23,7 @@ the grammar tables and puts you in two conversations you'd really have.
 It's made for someone who knows no Kannada at all:
 
 - **Learn a line by saying it.** What you can say is right under the question. Tap a word to see what it means.
-- **Three levels in each place.** First you learn the lines, then you build them from cards, then you talk on your own. Hints stay one tap away.
+- **Three levels in each place.** First you learn the lines, then you build them from cards, then you talk on your own. Hints stay one tap away, and if you can't speak out loud, you can answer with cards.
 - **Help is one tap away.** Any word with dots under it shows what it means.
 - **Mistakes are fine.** If Manju understood you, it counts, and you see a better way to say it.
 

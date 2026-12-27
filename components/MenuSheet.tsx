@@ -45,14 +45,14 @@ export function MenuSheet({ sheet, settings, playback, onAgain }: Pick<App, "she
   );
 }
 
-function HowTo({ scene, replies, hasHint, canGoOn }: App["sheet"]["help"]) {
+function HowTo({ scene, replies, hasHint, canBeQuiet }: App["sheet"]["help"]) {
   const t = useText();
   return (
     <ul className="help">
       <li>{t("help-words")}</li>
       <li>{t("help-speak", { speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
       {hasHint && <li>{t("help-hint")}</li>}
-      {canGoOn && <li>{t("help-go-on", { button: t("cant-speak") })}</li>}
+      {canBeQuiet && <li>{t("help-cards", { button: t("cant-speak") })}</li>}
       {scene === "auto" ? (
         <>
           <li>{t("help-aim", { fare: `₹${LOCAL_FARE}` })}</li>

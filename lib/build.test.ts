@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerOf, cardsFor, hintOn, isFull, isRight, nothingIn, place, rightOnes, slotsOf, wordsOf, wrongIn } from "./build.ts";
+import { answerOf, backAfter, cardsFor, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, wordsOf, wrongIn } from "./build.ts";
 import { ORDER_IDS, orderOf } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { driverLine, hintFor, type Said } from "./negotiate.ts";
@@ -36,15 +36,21 @@ test("every line has something to choose from, four cards at most, and only word
   }
 });
 
-test("cards go in and come out, and when it's full only the right ones stay", () => {
+test("cards go in and come out", () => {
   const answer = ["swalpa", "kadime", "maadi"];
   let placed = nothingIn(answer);
   for (const id of ["swalpa", "swalpa", "maadi", "kadime"]) placed = place(placed, id);
   assert.deepEqual(placed, ["swalpa", "maadi", "kadime"]);
   assert.deepEqual([isFull(placed), isRight(placed, answer)], [true, false]);
-  assert.deepEqual(rightOnes(placed, answer), ["swalpa", null, null]);
   // A blank that was emptied is filled first.
   assert.deepEqual(place([null, "kadime", null], "swalpa"), ["swalpa", "kadime", null]);
+});
+
+test("the first wrong answer empties the line, and after that what's right stays", () => {
+  const answer = ["swalpa", "kadime", "maadi"];
+  const placed = ["swalpa", "maadi", "kadime"];
+  assert.deepEqual(without(placed, backAfter(1, placed, answer)), [null, null, null]);
+  assert.deepEqual(without(placed, backAfter(2, placed, answer)), ["swalpa", null, null]);
 });
 
 test("only words in the wrong place count as wrong", () => {

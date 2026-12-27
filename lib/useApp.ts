@@ -112,10 +112,12 @@ export function useApp() {
     "help",
   ];
   const isTalking = screen === "talk" || screen === "coffee";
+  /** Your line, when all of it is there. */
+  const yours = talk.task.line ?? talk.task.cards?.whole ?? null;
 
   // Anything read in the menu can't be recalled in this round either.
   const inView: Partial<Record<View, string>> = {
-    original: `${said.roman} ${talk.task.line?.roman ?? ""}`,
+    original: `${said.roman} ${yours?.roman ?? ""}`,
     phrases: PHRASES.map(({ roman }) => roman).join(" "),
     chat: romansIn(here),
     review: romansIn(messages),
@@ -164,7 +166,7 @@ export function useApp() {
         voice.stop();
         setView(null);
       },
-      original: { speaker: WHO[scene].speaker , voice: WHO[scene].voice, line: said, yours: talk.task.line },
+      original: { speaker: WHO[scene].speaker , voice: WHO[scene].voice, line: said, yours },
       phrases: PHRASES.map((phrase) => ({ ...phrase, isUsed: game.used.includes(phrase.intent) })),
       messages: here,
       choices: ride.choices,
@@ -175,7 +177,7 @@ export function useApp() {
       help: {
         scene,
         hasHint: talk.getHelp !== null,
-        canGoOn: talk.goOn !== null,
+        canBeQuiet: talk.quiet !== null && !talk.quiet.isOn,
         /** Only at the last level can a reply be wasted. */
         replies: isRide && summary.level.number === 3 ? { left: game.repliesLeft, total: MAX_REPLIES } : null,
       },

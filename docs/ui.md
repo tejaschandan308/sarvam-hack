@@ -49,11 +49,12 @@ the line between. These are the states to design for:
 
 - **`round`**: what they say. With `isLast` it's goodbye, and nothing is left to answer. `isStuck` means it won't go on
   by itself, usually because the sound is blocked. Only then is there a Continue button.
-- **`task`**: `line` is the whole line, `cards` is the line with blanks and the words to fill them, `words` is
+- **`task`**: `line` is the whole line to say, `cards` is the line to put together and the words to do it with, `words` is
   a hint on their own, and with none of those it's all up to them. `level` is how this line is played, and `needsTip` says when to mention that words can be tapped.
-- **`cards.clues`** is what goes in each blank after a hint, and `cards.gone` is a card it took away. `cards.wrong` is
-  which blanks are about to be emptied. `cards.check` is null until the line is full, and then it takes the place of the microphone.
-- **`getHelp`** is null once there's nothing more to show, and **`goOn`** with cards, which are another way to answer. Null means no button.
+- **`cards.clues`** is what goes in each blank after a hint, and `cards.gone` is a card it took away. `cards.whole` is the line while they're still learning it. `cards.wrong` is
+  which blanks are about to be emptied. `cards.check` is null until the line is full, and then it takes the place of the microphone. The `wrong` animation in the CSS is as long as `WRONG_MS` in `lib/useBuild.ts`.
+- **`getHelp`** is null once there's nothing more to show. **`quiet`** is for when they can't speak: `isOn` means only cards and
+  no microphone, and `toggle` changes it. It's null in Level 2, where they can already pick. Null means no button.
 - **`mic.state`**: `idle`, `starting`, `recording`, `thinking`. `mic.notice` is why nothing came of it.
 - **`result`**: null, or how the last answer went.
 
@@ -69,7 +70,7 @@ the line between. These are the states to design for:
   `listen`, `quote` or `laugh`, and he uses it by himself.
 - **`isSilent`**: the sound didn't play, so say that the line can be read.
 
-What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `goOn`, `task.cards.pick` and `takeBack`, and `play(line, voice)` for any other line.
+What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `quiet.toggle`, `task.cards.pick`, `takeBack` and `check`, and `play(line, voice)` for any other line.
 
 ## Keep these
 

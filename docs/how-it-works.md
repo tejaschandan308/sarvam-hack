@@ -53,11 +53,14 @@ level is one activity for every line in the conversation:
    still up to them.
 
 Levels 1 and 2 are done once every line has been got through, however many hints it took. Level 3 needs every line said
-out loud, and a hint is fine. A conversation can end before its level does: agreeing to ₹250 at once leaves three of the five lines, and the ending says what's left. A level opens once the one before it is done, and
+out loud, and a hint is fine. A conversation can end before its level does: agreeing to ₹250 at once leaves three of the
+five lines, and the ending says what's left. A level opens once the one before it is done, and
 nothing is ever taken away. A line from the menu that they've never said is shown first, whatever the level.
 
-"Can't speak now" goes on without talking, and in Level 2 the cards do that. It counts for Levels 1 and 2, not for
-Level 3, and no word counts as said. It follows the same bargaining rules and uses no Sarvam credits.
+"Can't speak now" turns the rest of that conversation into cards, with no microphone, until they tap "I can speak now" or
+the conversation is over. In Level 1 the whole line stays there, and its words turn solid as the cards go in. In Level 3
+the line is blank. Cards count for Levels 1 and 2, not for Level 3, and no word counts as said. They follow the same
+bargaining rules, and checking them uses no Sarvam credits.
 
 The gold marker is the suggested next step: both places at Level 1, then both at Level 2, then both at Level 3. Biscuit
 waits by it. A conversation ends with what you got done, one thing to take with you, and what comes next. The thing to take
@@ -162,8 +165,9 @@ never saved. Progress stays on one device and goes if the browser's site data is
 - **In Level 2** it says what goes in each blank, in the learner's own language: "Sakkare [a little] [less] haaki". They still
   have to know the Kannada for it, so it never puts a word in for them. Words with two meanings show the first, so the one
   our lines use is written first in `content/meanings`.
-- **After a hint it's one blank at a time.** The next one is gold, and a wrong card goes straight back. Without a hint,
-  nothing is checked until they tap "Check".
+- **No card is right or wrong until they tap "Check"**, also after a hint. The first time it's wrong, the whole sentence
+  turns red and goes back, and they work it out. From the second time the right words stay, and the hint comes by itself,
+  so everyone gets there.
 - **In Level 3** it's the words of the line and what they mean, in alphabetical order. Tapping one says it. They also come by
   themselves after an answer that didn't work.
 - **"Eshtaaytu?"** is one word, and what to do already says what it means. In Level 2 a hint there takes away a wrong card.

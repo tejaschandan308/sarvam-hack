@@ -67,8 +67,13 @@ export function place(placed: Placed, id: string): Placed {
 /** Which blanks have the wrong word in them. */
 export const wrongIn = (placed: Placed, answer: string[]): number[] => placed.flatMap((id, i) => (id !== null && id !== answer[i] ? [i] : []));
 
-/** Only what's in the right place stays. */
-export const rightOnes = (placed: Placed, answer: string[]): Placed => placed.map((id, i) => (id === answer[i] ? id : null));
+/**
+ * What goes back after a wrong answer. The first time it's the sentence that's wrong, so all of it does, and they get
+ * to work it out. From the second time what's right stays, so everyone gets there.
+ */
+export const backAfter = (tries: number, placed: Placed, answer: string[]): number[] => (tries === 1 ? placed.map((_, i) => i) : wrongIn(placed, answer));
+
+export const without = (placed: Placed, blanks: number[]): Placed => placed.map((id, i) => (blanks.includes(i) ? null : id));
 
 /**
  * What a hint shows: what goes in each blank, in their own language, so they still have to know the Kannada for it.

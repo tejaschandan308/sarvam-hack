@@ -5,8 +5,8 @@ import { Icon, type IconName } from "./Icon.tsx";
 export function Action({ children, icon, tone = "go", ...button }: {
   children: ReactNode;
   icon?: IconName;
-  /** go: carry on. soft: there's something else to do first, but you can. stop: finish recording. quiet: something is playing. */
-  tone?: "go" | "soft" | "stop" | "quiet";
+  /** go: carry on. soft: there's something else to do first, but you can. stop: finish recording. quiet: something is playing. off: not yet. */
+  tone?: "go" | "soft" | "stop" | "quiet" | "off";
   onClick: () => void;
   disabled?: boolean;
 }) {
