@@ -3,7 +3,7 @@
 import type { TextId } from "../lib/explain.ts";
 import { LOCAL_FARE } from "../lib/scene.ts";
 import type { App, View } from "../lib/useApp.ts";
-import { Choices, Languages, Menu, Original } from "./Menu.tsx";
+import { Choices, Languages, Menu, Original, type EffectsSetting } from "./Menu.tsx";
 import { PhraseList } from "./PhraseList.tsx";
 import { Chat, Review } from "./Review.tsx";
 import { Sheet } from "./Sheet.tsx";
@@ -21,12 +21,12 @@ const TITLES: Record<View, TextId> = {
 };
 
 /** Everything that's kept off the main screen until you ask for it. */
-export function MenuSheet({ sheet, settings, playback, onAgain }: Pick<App, "sheet" | "settings" | "playback"> & { onAgain: () => void }) {
+export function MenuSheet({ sheet, settings, playback, onAgain, effects }: Pick<App, "sheet" | "settings" | "playback"> & { onAgain: () => void; effects: EffectsSetting }) {
   const { view, original } = sheet;
   const t = useText();
   return (
     <Sheet title={t(TITLES[view ?? "menu"])} isOpen={view !== null} onBack={sheet.back} onClose={sheet.close}>
-      {view === "menu" && <Menu views={sheet.views.map((each) => [each, t(TITLES[each])])} onOpen={sheet.open} />}
+      {view === "menu" && <Menu effects={effects} views={sheet.views.map((each) => [each, t(TITLES[each])])} onOpen={sheet.open} />}
       {view === "language" && (
         <Languages onPick={sheet.pickLanguage} onPickScript={settings.pickScript} showMeanings={settings.showMeanings} onToggleMeanings={settings.toggleMeanings} />
       )}

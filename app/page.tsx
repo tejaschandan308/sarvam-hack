@@ -15,6 +15,7 @@ import { NEIGHBOURHOODS } from "../lib/neighbourhoods.ts";
 import { markReady } from "../lib/reload.ts";
 import type { Stage } from "../lib/talk.ts";
 import { useApp } from "../lib/useApp.ts";
+import { useReplyEffects } from "./useReplyEffects.ts";
 
 /** Where the conversation is, for styles, motion and sound. What each one means is in docs/connect.md. */
 const stageData = ({ session, turn, scene, round, phase, reply, input, isHelped, deal, money }: Stage) => ({
@@ -40,6 +41,7 @@ export default function Page() {
   const app = useApp();
   const { screen, settings, playback, street, talk, tag, ending, words, sheet, go, openTab } = app;
   const { language, script } = settings;
+  const effects = useReplyEffects(screen === "talk" ? talk : null, sheet.view !== null);
   const onStreet = () => openTab("explore");
   const around = { showMeanings: settings.showMeanings, onBack: onStreet, onMenu: () => sheet.open("menu"), onOver: app.finish };
 
@@ -56,7 +58,7 @@ export default function Page() {
   return (
     <LanguageContext value={language}>
     <ScriptContext value={script}>
-    <main className={`stage ${screen}`} {...(screen === "talk" ? stageData(talk.stage) : {})}>
+    <main onClickCapture={effects.onClickCapture} className={`stage ${screen}`} {...(screen === "talk" ? stageData(talk.stage) : {})}>
       <h1 className="sr-only">{explain(text("app"), language)}</h1>
       {(screen === "home" || screen === "pushing-in") && (
         <Explore {...street} onGo={go} onTab={openTab} onLanguage={() => sheet.open("language")} />
@@ -65,6 +67,7 @@ export default function Page() {
       {screen === "talk" && (
         <Conversation
           talk={talk}
+          pulse={effects.pulse}
           portrait={<Character {...talk} />}
           beside={tag && <FareTag {...tag} />}
           {...around}
@@ -73,7 +76,7 @@ export default function Page() {
       {screen === "ending" && (
         <Ending {...ending} playback={playback} onStreet={onStreet} onReview={() => sheet.open("review")} />
       )}
-      <MenuSheet sheet={sheet} settings={settings} playback={playback} onAgain={ending.again} />
+      <MenuSheet effects={effects.setting} sheet={sheet} settings={settings} playback={playback} onAgain={ending.again} />
     </main>
     </ScriptContext>
     </LanguageContext>

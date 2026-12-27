@@ -259,6 +259,37 @@ button:disabled { cursor: default; }
 
 .hud { position: relative; z-index: 2; flex: none; padding: max(0.9rem, env(safe-area-inset-top)) var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .hud .steps { width: min(10.5rem, 44cqw); padding: 0.6rem 0.75rem; border-radius: 1rem; background: #15233ae0; }
+/* A small check pops out of the segment that just filled and folds back into it.
+   A reply from memory gets two glints. Nothing here moves the controls. */
+.hud .steps i { position: relative; overflow: visible; }
+.reply-mark {
+  position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%;
+  width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--forest); color: var(--ivory); border: 2px solid var(--ivory);
+  box-shadow: inset 0 2px 0 var(--rim), 0 2px 0 var(--navy-deep), var(--lift);
+  pointer-events: none; opacity: 0; animation: mark-reply 610ms ease-out;
+}
+.reply-mark .icon { stroke-width: 3; stroke-dasharray: 23; animation: draw-check 185ms 55ms ease-out backwards; }
+.reply-mark:not(.guided) { border-color: var(--gold); }
+.reply-mark:not(.guided)::before, .reply-mark:not(.guided)::after {
+  content: ""; position: absolute; top: 0; left: 100%; width: 0.8rem; height: 0.8rem;
+  background: var(--gold); clip-path: polygon(50% 0, 64% 35%, 100% 50%, 64% 65%, 50% 100%, 36% 65%, 0 50%, 36% 35%);
+  opacity: 0; animation: catch-light 405ms 80ms ease-out;
+}
+.reply-mark:not(.guided)::after { left: auto; right: 100%; top: 60%; width: 0.6rem; height: 0.6rem; animation-delay: 125ms; }
+.reply-mark.finish { animation-duration: 670ms; }
+@keyframes mark-reply {
+  0% { opacity: 0; transform: scale(0.32) rotate(-14deg); }
+  22% { opacity: 1; transform: scale(1.1) rotate(3deg); }
+  39%, 72% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(0.45); }
+}
+@keyframes draw-check { from { stroke-dashoffset: 23; } }
+@keyframes catch-light {
+  from { opacity: 0; transform: scale(0.2) rotate(-40deg); }
+  35% { opacity: 1; transform: scale(1.15); }
+  to { opacity: 0; transform: scale(0.6) rotate(25deg); }
+}
 .hud.end { justify-content: flex-end; }
 .hud.middle { justify-content: center; }
 .deal { min-height: 2.9rem; padding: 0.3rem 1.2rem; display: flex; align-items: center; gap: 0.5rem; border-radius: 1.5rem; background: var(--forest); color: var(--on-navy); box-shadow: var(--lift); font-size: 1.15rem; font-weight: 800; }

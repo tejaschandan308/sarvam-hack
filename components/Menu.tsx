@@ -2,7 +2,7 @@ import { useContext } from "react";
 import type { Choice } from "../lib/negotiate.ts";
 import type { Line } from "../lib/scene.ts";
 import type { Voice } from "../lib/sarvam.ts";
-import { LANGUAGES, type Language } from "../lib/explain.ts";
+import { LANGUAGES, type Language, type Meaning } from "../lib/explain.ts";
 import { SCRIPTS, scriptsFor, spelled, type Script } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
 import type { View } from "../lib/useApp.ts";
@@ -11,8 +11,12 @@ import { Icon } from "./Icon.tsx";
 import { Play } from "./Play.tsx";
 import { LanguageContext, ScriptContext, useExplain, useText } from "./useExplain.ts";
 
+export type EffectsSetting = { label: Meaning; enabled: boolean; toggle: () => void };
+
 /** Everything you might want, kept off the screen until you ask. None of it uses up a reply. */
-export function Menu({ views, onOpen }: { views: [View, string][]; onOpen: (view: View) => void }) {
+export function Menu({ views, onOpen, effects }: { effects: EffectsSetting; views: [View, string][]; onOpen: (view: View) => void }) {
+  const t = useText();
+  const explain = useExplain();
   const { name } = LANGUAGES[useContext(LanguageContext)];
   return (
     <ul className="menu">
@@ -23,6 +27,12 @@ export function Menu({ views, onOpen }: { views: [View, string][]; onOpen: (view
           </button>
         </li>
       ))}
+      <li>
+        <button onClick={effects.toggle} aria-pressed={effects.enabled}>
+          {explain(effects.label)}
+          <span>{t(effects.enabled ? "on" : "off")}</span>
+        </button>
+      </li>
     </ul>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import type { Pulse } from "../app/replyCue.ts";
 import { WHO } from "../lib/results.ts";
 import type { Talk } from "../lib/talk.ts";
 import { Action } from "./Action.tsx";
@@ -12,8 +13,9 @@ import { Steps } from "./Steps.tsx";
 import { useExplain, useText } from "./useExplain.ts";
 
 /** They fill the screen. What they said floats over them, and your turn to answer is right under it. */
-export function Conversation({ talk, portrait, beside, showMeanings, onBack, onMenu, onOver }: {
+export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBack, onMenu, onOver }: {
   talk: Talk;
+  pulse: Pulse | null;
   portrait: ReactNode;
   /** Next to them, clear of their face. */
   beside?: ReactNode;
@@ -42,7 +44,7 @@ export function Conversation({ talk, portrait, beside, showMeanings, onBack, onM
       <div className="portrait" aria-hidden="true">{portrait}</div>
       <header className="hud">
         <button className="round" onClick={onBack} aria-label={t("leave", { place: t(place) })}><Icon name="close" /></button>
-        <Steps label={t("rounds-done")} done={done} total={total} />
+        <Steps pulse={pulse} label={t("rounds-done")} done={done} total={total} />
         {/* While you record or wait, the menu would only get in the way. */}
         <button className="round" onClick={onMenu} disabled={mic.state !== "idle"} aria-label={t("menu")}><Icon name="dots" /></button>
       </header>
