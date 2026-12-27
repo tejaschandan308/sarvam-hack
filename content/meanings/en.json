@@ -299,6 +299,7 @@
     "line-left": "One line left in Level {n}: {line}",
     "lines-left": "Lines left in Level {n}: {line}",
     "many-left": "{count} lines left in Level {n}.",
-    "help-go-on": "Can't talk right now? Tap “{button}” to go on without speaking."
+    "help-go-on": "Can't talk right now? Tap “{button}” to go on without speaking.",
+    "check": "Check"
   }
 }

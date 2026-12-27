@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerOf, cardsFor, hintOn, isFull, isRight, nothingIn, place, rightOnes, slotsOf, wrongIn } from "./build.ts";
+import { answerOf, cardsFor, hintOn, isFull, isRight, nothingIn, place, rightOnes, slotsOf, wordsOf, wrongIn } from "./build.ts";
 import { ORDER_IDS, orderOf } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { driverLine, hintFor, type Said } from "./negotiate.ts";
@@ -73,4 +73,14 @@ test("when the line is one word, a hint takes away a wrong card, and never leave
   assert.equal(clues, null);
   assert.ok(gone && cards.includes(gone) && gone !== "eshtaaytu" && cards.length > 2);
   assert.equal(hintOn(order("pay"), ["bisi", "eshtaaytu"]).gone, null);
+});
+
+test("on their own, a hint gives every word and what it means, but not the order", () => {
+  const { reply } = orderOf("sugar");
+  assert.deepEqual(wordsOf(reply).map(({ roman }) => roman), ["haaki", "kadime", "sakkare", "swalpa"]);
+  for (const line of [...PHRASES, ...ORDER_IDS.map((id) => orderOf(id).reply)]) {
+    const words = wordsOf(line);
+    assert.ok(words.length > 0 && words.every(({ meaning }) => meaning.en), line.roman);
+    assert.equal(new Set(words.map(({ kannada }) => kannada)).size, words.length, line.roman);
+  }
 });

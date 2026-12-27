@@ -47,16 +47,17 @@ level is one activity for every line in the conversation:
 
 1. **Learn the lines**: the whole line is there to say.
 2. **Build the sentences**: the line is blank, and its words are on cards with one or two others. Tap a card to put it in, and
-   tap it in the line to take it out. You can also just say the line.
-3. **Talk on your own**: only what to do. The first hint shows the cards, and from there it's like Level 2.
+   tap it in the line to take it out. Once it's full, "Check" gives it as the answer. Or skip the cards and say the line.
+   It's one or the other, so nobody is asked to say a line they've just put together.
+3. **Talk on your own**: only what to do. A hint shows the words and what they mean, not in order, and saying it is
+   still up to them.
 
-Levels 1 and 2 are done once every line has been got through, however many hints it took. Level 3 also needs every line
-said without seeing the whole of it, and cards are fine. A conversation can end before its level does: agreeing to ₹250 at
-once leaves three of the five lines, and the ending says what's left. A level opens once the one before it is done, and
+Levels 1 and 2 are done once every line has been got through, however many hints it took. Level 3 needs every line said
+out loud, and a hint is fine. A conversation can end before its level does: agreeing to ₹250 at once leaves three of the five lines, and the ending says what's left. A level opens once the one before it is done, and
 nothing is ever taken away. A line from the menu that they've never said is shown first, whatever the level.
 
-"Can't speak now" goes on without talking. It counts for Levels 1 and 2, not for Level 3, and no word counts as said. It
-follows the same bargaining rules and uses no Sarvam credits.
+"Can't speak now" goes on without talking, and in Level 2 the cards do that. It counts for Levels 1 and 2, not for
+Level 3, and no word counts as said. It follows the same bargaining rules and uses no Sarvam credits.
 
 The gold marker is the suggested next step: both places at Level 1, then both at Level 2, then both at Level 3. Biscuit
 waits by it. A conversation ends with what you got done, one thing to take with you, and what comes next. The thing to take
@@ -68,8 +69,9 @@ is Level 1, `hint` is Level 2 and `memory` is Level 3, so earlier progress carri
 saved, it's worked out from the words they'd said and the conversations they'd finished. The screen is
 `components/Explore.tsx`, and how everything looks is in [ui.md](ui.md).
 
-Words are tracked apart from levels. A word only counts as recalled if it wasn't on the screen at all, so saying a line with
-the cards out gets it through Level 3, but its words are still saved as said with help.
+Words are tracked apart from levels. A word only counts as recalled if it wasn't on the screen at all, so saying a line
+after a hint gets it through Level 3, but its words are still saved as said with help. Putting a line together from cards
+counts for Level 2, and not as saying its words.
 
 ## Feedback
 
@@ -156,12 +158,15 @@ never saved. Progress stays on one device and goes if the browser's site data is
 ## Help
 
 - **The level decides how a line starts**: whole, on cards, or only what to do.
-- **A hint** says what goes in each blank, in the learner's own language: "Sakkare [a little] [less] haaki". They still
+- **One tap is the whole hint.** There's never a second one behind it.
+- **In Level 2** it says what goes in each blank, in the learner's own language: "Sakkare [a little] [less] haaki". They still
   have to know the Kannada for it, so it never puts a word in for them. Words with two meanings show the first, so the one
   our lines use is written first in `content/meanings`.
 - **After a hint it's one blank at a time.** The next one is gold, and a wrong card goes straight back. Without a hint,
-  they can fill the whole line before the wrong ones go back.
-- **"Eshtaaytu?"** is one word, and what to do already says what it means. There a hint takes away a wrong card.
+  nothing is checked until they tap "Check".
+- **In Level 3** it's the words of the line and what they mean, in alphabetical order. Tapping one says it. They also come by
+  themselves after an answer that didn't work.
+- **"Eshtaaytu?"** is one word, and what to do already says what it means. In Level 2 a hint there takes away a wrong card.
 - **None of it costs a reply**, and a wrong answer never takes a hint away. The rules are in `lib/build.ts`.
 - **"Tap a word to see what it means"** is on the first line until they've tapped any word, then never again on that device
   (`lib/useTip.ts`).

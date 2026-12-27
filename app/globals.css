@@ -290,6 +290,11 @@ button:disabled { cursor: default; }
 /* It's in the line now, and its place is kept. */
 .cards [data-used] { background: #efe7d2; box-shadow: none; color: transparent; }
 /* Speaking is always in reach, even when a small phone or large text makes the rest scroll. */
+/* A hint on your own. Flat, because these aren't cards to put anywhere. Tap one to hear it. */
+.words-hint { margin: 0.7rem 0 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.words-hint button { min-height: 2.75rem; padding: 0.4rem 0.8rem; border-radius: var(--round-s); background: var(--gold-soft); text-align: left; line-height: 1.25; }
+.words-hint b { display: block; font: 700 min(1.15rem, 5vw)/1.25 var(--display); }
+.words-hint small { display: block; color: var(--muted); font-size: min(0.9rem, 4vw); font-weight: 600; }
 .answer { position: sticky; z-index: 2; bottom: 0; margin: auto calc(-1 * var(--side)) 0; padding: var(--gap-l) var(--side) calc(var(--edge) + 1px); display: grid; background: linear-gradient(transparent, var(--ivory) var(--gap-l)); }
 .later { min-height: 2.75rem; margin: 0.45rem auto -0.5rem; padding: 0 1.5rem; color: var(--muted); font-size: min(0.95rem, 4.2vw); font-weight: 700; }
 .later:disabled { opacity: 0.45; }
@@ -434,8 +439,8 @@ button:disabled { cursor: default; }
   .answer { padding-top: 0.7rem; }
   .mine .sentence { line-height: 1.5; }
   .cards { margin-top: 0.7rem; }
-  /* The cards need the room more than his shoulders do. */
-  .stage:has(.cards) .air { flex-basis: 15cqh; }
+  /* The words need the room more than his shoulders do. */
+  .stage:has(.cards, .words-hint) .air { flex-basis: 15cqh; }
   .levels button { min-height: 3.4rem; padding-block: 0.35rem; }
   .how { font-size: 0.95rem; line-height: 1.25; }
   .action { min-height: 3.3rem; }

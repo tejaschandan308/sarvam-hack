@@ -3,20 +3,21 @@
 import { useContext } from "react";
 import { hasSoftMarks } from "../lib/scripts.ts";
 import type { Cards, Talk } from "../lib/talk.ts";
+import { Action } from "./Action.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kannada } from "./Kannada.tsx";
 import { Bars, MicButton } from "./MicButton.tsx";
 import { Sentence } from "./Sentence.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
-/** Your side of the round: what to do, the line or its words as cards, and the microphone. */
+/** Your side of the round: what to do, the line or its words, and the way to answer. */
 export function Reply({ talk, showMeanings }: {
   talk: Talk;
   /** What each word means, under your line. */
   showMeanings: boolean;
 }) {
   const { task, mic, speaking, play, getHelp, goOn } = talk;
-  const { level, goal, status, line, cards, isFirst, needsTip } = task;
+  const { goal, status, line, cards, words, isFirst, needsTip } = task;
   const explain = useExplain();
   const t = useText();
   const spell = useSpell();
@@ -28,7 +29,7 @@ export function Reply({ talk, showMeanings }: {
     <>
       <div className="aim">
         {/* With nothing else to read, what to do is the headline. */}
-        <p className={line || cards ? "goal" : "goal alone"}>
+        <p className={line || cards || words ? "goal" : "goal alone"}>
           {explain(goal)}
           {status && <small> · {explain(status)}</small>}
         </p>
@@ -52,10 +53,24 @@ export function Reply({ talk, showMeanings }: {
       )}
       {line && needsTip && !showMeanings && <p className="fine">{t("tap-a-word")}</p>}
       {cards && <Build cards={cards} isIdle={isIdle} />}
+      {words && (
+        <ul className="words-hint">
+          {words.map((word) => (
+            <li key={word.kannada}>
+              <button onClick={() => void play(word, "tutor")} disabled={!isIdle}>
+                <Kannada line={word} as="b" />
+                <small>{explain(word.meaning)}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {isFirst && line && hasSoftMarks([line], script) && <p className="fine">{t("soft-letters")}</p>}
       <div className="answer">
-        {/* Speaking is one way to do it while there are cards, and the thing to do once they're in. */}
-        <MicButton mic={mic} tone={cards && level === 2 ? "soft" : "go"} />
+        {/* With cards there are two ways to answer: say it, or put it together and check it. Never one after the other. */}
+        {cards?.check && isIdle
+          ? <Action onClick={cards.check}>{t("check")}</Action>
+          : <MicButton mic={mic} tone={cards ? "soft" : "go"} />}
         {goOn && <button className="later" onClick={goOn} disabled={!isIdle}>{t("cant-speak")}</button>}
       </div>
       {isFirst && <p className="fine note">{t(mic.state === "starting" ? "allow-mic" : "privacy")}</p>}

@@ -54,13 +54,16 @@ export type Task = {
   isFirst: boolean;
 };
 
-/** What the screen may show of it. line and cards are never both there, and with neither it's all up to them. */
+/** What the screen may show of it. Only one of line, cards and words is ever there, and with none it's all up to them. */
 export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
   /** How this line is played. One they've never said is always shown first, whatever level they picked. */
   level: Level;
   /** All of it. */
   line: Line | null;
+  /** The line to put together from cards, or say. */
   cards: Cards | null;
+  /** After a hint on their own: its words and what they mean, but not in order. */
+  words: Word[] | null;
   /** Say that words can be tapped. */
   needsTip: boolean;
 };
@@ -81,6 +84,8 @@ export type Cards = {
   /** Into the first empty blank, and says it. */
   pick: (id: string) => void;
   takeBack: (blank: number) => void;
+  /** Gives it as their answer, or sends the wrong ones back. Null until every blank is full. */
+  check: (() => void) | null;
 };
 
 /** What one answer did. Working it out changes nothing yet. */
@@ -133,9 +138,9 @@ export type Talk = Playback & {
   hearThem: () => void;
   /** Plays your line, or stops it. */
   hearLine: () => void;
-  /** Shows what goes in each blank. With no cards yet, those come first. Null once there's nothing more to show. */
+  /** Shows what goes in each blank, or on their own, the words. It's all there in one go, so then it's null. */
   getHelp: (() => void) | null;
-  /** Goes on without speaking. Null while there's a line to put together first. */
+  /** Goes on without speaking. Null with cards, because those are another way to answer. */
   goOn: (() => void) | null;
   /** They tapped a word to see what it means. */
   onWord: () => void;

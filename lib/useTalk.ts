@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { wordsOf } from "./build.ts";
 import { text } from "./explain.ts";
 import { levelEnd, levelFor, takeawayOf, type Best, type Level } from "./journey.ts";
 import { achieve, bestSoFar, pass, say, useBest, useSeen, visit } from "./learning.ts";
@@ -16,7 +17,7 @@ import { useTip } from "./useTip.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 import { idsIn, word } from "./words.ts";
 
-/** What each level starts a line with: all of it, its words as cards, or only what to do. */
+/** What each level starts a line with: all of it, some of it, or only what to do. */
 const STARTS = { 1: 2, 2: 1, 3: 0 } as const;
 
 /**
@@ -62,16 +63,17 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }, [isTalking, lesson.failed]);
 
   const isYourTurn = isOn && !round.isLast;
-  const line = help === 2 || (help === 1 && build.isDone) ? task.line : null;
-  const isBuilding = help === 1 && !line;
+  const line = help === 2 ? task.line : null;
+  const isBuilding = help === 1 && level === 2;
+  const words = help === 1 && level === 3 ? wordsOf(task.line) : null;
 
   // Saying a word that's on the screen isn't remembering it, so this has to follow what's shown.
   useSeen(isOn ? [...idsIn(round.line.roman), ...(result ? wordsInResult(result) : [])] : [], round);
   useSeen(isYourTurn && help === 2 ? idsIn(task.line.roman) : [], round);
-  useSeen(isYourTurn && help === 1 ? [...idsIn(task.line.roman), ...build.cards] : [], round, true);
+  useSeen(isYourTurn && help === 1 ? [...idsIn(task.line.roman), ...(isBuilding ? build.cards : [])] : [], round, true);
 
   // Ready before they're tapped, so they play right away.
-  const clips = !isYourTurn ? [] : line ? [line.kannada] : isBuilding ? build.cards.map((id) => word(id).kannada) : [];
+  const clips = !isYourTurn ? [] : line ? [line.kannada] : words ? words.map(({ kannada }) => kannada) : isBuilding ? build.cards.map((id) => word(id).kannada) : [];
   useEffect(() => {
     for (const clip of clips) loadClip(clip, "tutor").catch(() => {});
   }, [clips.join()]);
@@ -89,7 +91,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     onMessages(messages);
     setReaction(reaction);
     setFace(reaction.first);
-    // The cards come by themselves. What goes where only when they ask.
+    // On their own, the words come by themselves when it didn't work.
     if (needsHelp && help === 0) more();
     if (next) void lesson.begin(next, result, REACT_MS);
     else lesson.again(result);
@@ -102,6 +104,13 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
 
   /** A card. If the sound doesn't work, it can still be read. */
   const sayWord = (id: string) => void voice.say(word(id).kannada, "tutor");
+
+  /** On without speaking, as if they'd said the line. */
+  function goOn() {
+    lesson.hush();
+    mic.setNotice(null);
+    take(picked(), false);
+  }
 
   const talk: Talk = {
     scene,
@@ -130,7 +139,11 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
           build.place(id);
         },
         takeBack: build.takeBack,
+        check: !build.isFull ? null : () => {
+          if (build.check()) goOn();
+        },
       },
+      words,
       needsTip: tip.isNeeded && done === 0 && help === 2 && level === 1,
     },
     mic,
@@ -145,11 +158,7 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
       if (line) void hearLine();
     },
     getHelp: help === 0 ? more : isBuilding && !build.isHinted ? build.showHint : null,
-    goOn: isBuilding && level === 2 ? null : () => {
-      lesson.hush();
-      mic.setNotice(null);
-      take(picked(), false);
-    },
+    goOn: isBuilding ? null : goOn,
     onWord: tip.tapped,
   };
 

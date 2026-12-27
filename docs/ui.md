@@ -49,11 +49,11 @@ the line between. These are the states to design for:
 
 - **`round`**: what they say. With `isLast` it's goodbye, and nothing is left to answer. `isStuck` means it won't go on
   by itself, usually because the sound is blocked. Only then is there a Continue button.
-- **`task`**: `line` is the whole line, `cards` is the line with blanks and the words to fill them, and with neither it's all
-  up to them. `level` is how this line is played, and `needsTip` says when to mention that words can be tapped.
+- **`task`**: `line` is the whole line, `cards` is the line with blanks and the words to fill them, `words` is
+  a hint on their own, and with none of those it's all up to them. `level` is how this line is played, and `needsTip` says when to mention that words can be tapped.
 - **`cards.clues`** is what goes in each blank after a hint, and `cards.gone` is a card it took away. `cards.wrong` is
-  which blanks are about to be emptied.
-- **`getHelp`** is null once there's nothing more to show, and **`goOn`** while there's a line to put together first. Null means no button.
+  which blanks are about to be emptied. `cards.check` is null until the line is full, and then it takes the place of the microphone.
+- **`getHelp`** is null once there's nothing more to show, and **`goOn`** with cards, which are another way to answer. Null means no button.
 - **`mic.state`**: `idle`, `starting`, `recording`, `thinking`. `mic.notice` is why nothing came of it.
 - **`result`**: null, or how the last answer went.
 

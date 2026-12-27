@@ -10,7 +10,7 @@ const WRONG_MS = 700;
 
 /** Your line as cards. It starts empty for every task. */
 export function useBuild({ id: task, line, hint }: Task, theirs: Line | undefined) {
-  const [state, setState] = useState<{ task: string; placed: Placed; isHinted: boolean } | null>(null);
+  const [state, setState] = useState<{ task: string; placed: Placed; isHinted: boolean; isChecked?: boolean } | null>(null);
   const slots = useMemo(() => slotsOf(line, hint), [line.kannada]);
   // The same cards for as long as the task lasts, whatever they say in between.
   const isOn = theirs !== undefined;
@@ -20,8 +20,8 @@ export function useBuild({ id: task, line, hint }: Task, theirs: Line | undefine
   const placed = isNow ? state.placed : nothingIn(answer);
   const isHinted = isNow && state.isHinted;
   const { clues, gone } = useMemo(() => (isHinted ? hintOn(slots, cards) : { clues: null, gone: null }), [isHinted, slots, cards]);
-  // With the clues out it's one word at a time, so a wrong one goes back at once. Otherwise they get to finish first.
-  const wrong = isFull(placed) || clues ? wrongIn(placed, answer) : [];
+  // With the clues out it's one word at a time, so a wrong one goes back at once. Otherwise only when they check it.
+  const wrong = (isNow && state.isChecked) || clues ? wrongIn(placed, answer) : [];
   const isWrong = wrong.length > 0;
   const put = (placed: Placed) => setState({ task, placed, isHinted });
 
@@ -39,12 +39,18 @@ export function useBuild({ id: task, line, hint }: Task, theirs: Line | undefine
     clues,
     gone,
     isHinted,
-    isDone: isRight(placed, answer),
+    isFull: isFull(placed) && !isWrong,
     place(id: string) {
       if (!isWrong) put(place(placed, id));
     },
     takeBack(blank: number) {
       if (!isWrong) put(placed.with(blank, null));
+    },
+    /** Whether it's right. If not, the wrong ones go back. */
+    check() {
+      const isDone = isRight(placed, answer);
+      if (!isDone) setState({ task, placed, isHinted, isChecked: true });
+      return isDone;
     },
     showHint: () => setState({ task, placed, isHinted: true }),
     reset: () => setState(null),

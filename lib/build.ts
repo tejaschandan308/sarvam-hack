@@ -3,7 +3,7 @@
 
 import { shortOf, type Meaning } from "./explain.ts";
 import type { Line } from "./scene.ts";
-import { idsIn, piecesOf, word, type Piece } from "./words.ts";
+import { idsIn, piecesOf, word, type Piece, type Word } from "./words.ts";
 
 /** More words than this would be a lot of cards, so only the ones that matter most are left out. */
 const MOST_BLANKS = 3;
@@ -46,6 +46,10 @@ export function cardsFor(slots: Slot[], theirs: Line): string[] {
   }
   return cards.sort();
 }
+
+/** Every word of a line and what it means. In alphabetical order, because putting them together is up to them. */
+export const wordsOf = (line: Line): Word[] =>
+  [...new Map(piecesOf(line).flatMap(({ word }) => (word ? [[word.kannada, { ...word, meaning: shortOf(word.meaning) }]] : []))).values()].sort((a, b) => (a.roman < b.roman ? -1 : 1));
 
 /** What's in each blank so far, by id. */
 export type Placed = (string | null)[];
