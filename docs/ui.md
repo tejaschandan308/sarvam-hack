@@ -34,17 +34,18 @@ Getting around should take almost no thought. One objective, one gold button, an
 | `home`, `pushing-in` | `Explore` | `app.street`: which place is next. Tapping a marker opens a `LessonSheet` |
 | `talk` | `Conversation` with Manju | `app.ride.talk`, plus the fare for `FareTag` |
 | `coffee` | `Conversation` with the seller | `app.coffee.talk` |
+| `way` | `Conversation` with Manju, on the way home | `app.way.talk` |
 | `ending` | `Ending` | `app.ending`: which place, how the ride went, what it did for the `level`, the `takeaway`, and what's next |
 | `words` | `Notebook` | `app.words`: every word, today's words and a word's page |
 
 `MenuSheet` is the sheet over any screen. `app.sheet.view` says what's in it, and null means closed.
 
 Each place is a `Place` from `lib/journey.ts`, with three `levels`: done, now or locked. The marker shows the one they're at,
-and the sheet lists all three. Done ones can be played again. The gold marker is a suggestion, and both places always work.
+and the sheet lists all three. Done ones can be played again. The gold marker is a suggestion, and every place always works.
 
 ## A conversation
 
-Both conversations are one `Talk`, described in `lib/talk.ts`. `Bubble` is their side, `Reply` is yours and `Feedback` is
+Every conversation is one `Talk`, described in `lib/talk.ts`. `Bubble` is their side, `Reply` is yours and `Feedback` is
 the line between. These are the states to design for:
 
 - **`round`**: what they say. With `isLast` it's goodbye, and nothing is left to answer. `isStuck` means it won't go on

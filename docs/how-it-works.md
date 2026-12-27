@@ -62,7 +62,7 @@ the conversation is over. In Level 1 the whole line stays there, and its words t
 the line is blank. Cards count for Levels 1 and 2, not for Level 3, and no word counts as said. They follow the same
 bargaining rules, and checking them uses no Sarvam credits.
 
-The gold marker is the suggested next step: both places at Level 1, then both at Level 2, then both at Level 3. Biscuit
+The gold marker is the suggested next step: every place at Level 1, then every place at Level 2, then Level 3. Biscuit
 waits by it. A conversation ends with what you got done, one thing to take with you, and what comes next. The thing to take
 away is never a line you're about to say on your own.
 
@@ -106,7 +106,8 @@ files are its `coffee` picture done the same way. The street in
 shows all of it, and the drive after a ride shows the same street from closer up (`components/World.tsx`).
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
-The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`.
+The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`. The way home is in `lib/way.ts` and
+`content/way.json`. Both always go the same way, so they share `lib/rounds.ts`, `lib/stall.ts` and `/api/coffee`.
 
 ## Languages and letters
 

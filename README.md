@@ -18,7 +18,7 @@ stall, where you order in Kannada too. Bluff about leaving twice and he drives o
 
 Plenty of people move to Bengaluru and never get past "Kannada gothilla" ("I don't know Kannada"). The words
 they need are small ones, and they need them out loud, with someone waiting for an answer. So Swalpa skips
-the grammar tables and puts you in two conversations you'd really have.
+the grammar tables and puts you in conversations you'd really have.
 
 It's made for someone who knows no Kannada at all:
 
@@ -29,7 +29,7 @@ It's made for someone who knows no Kannada at all:
 
 ## What's in it
 
-- **Two conversations:** bargaining with Manju, and ordering a filter coffee, which reuses words from the ride.
+- **Three conversations:** bargaining with Manju, ordering a filter coffee, and guiding Manju to your door.
 - **Five languages:** the app explains Kannada in English, Hindi, Tamil, Telugu or Malayalam.
 - **Kannada in letters you can read:** English letters, your language's own script, or Kannada script.
 - **My Kannada:** every word you've met, marked as heard, practised or recalled. "Recalled" means you said it
@@ -100,7 +100,7 @@ It's a Next.js app in TypeScript, hosted on Vercel.
 | Where | What |
 |---|---|
 | [`app`](app) | The game's screens and its API routes |
-| [`components`](components) | The street, the lessons, the coffee stall and My Kannada |
+| [`components`](components) | The street, the lessons, the conversations and My Kannada |
 | [`lib`](lib) | Bargaining rules, Sarvam calls, scripts and progress, with tests beside them |
-| [`content`](content) | The meanings in each language, and the coffee seller's lines |
+| [`content`](content) | The meanings in each language, and the lines for the coffee stall and the way home |
 | [`docs`](docs) | Design references, and [how it works](docs/how-it-works.md) in more detail |

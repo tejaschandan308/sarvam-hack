@@ -180,7 +180,7 @@ button:disabled { cursor: default; }
 .marker.auto::after { left: 5.4rem; }
 .marker.coffee { top: 45.5%; right: var(--near); }
 .marker.coffee::after { right: 4.2rem; }
-.marker.way { top: 78%; right: var(--near); }
+.marker.way { top: 75%; right: var(--near); }
 .marker.way::after { right: 4.2rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
 .marker:active { filter: brightness(0.92); }

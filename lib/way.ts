@@ -24,6 +24,8 @@ export const TURNS = {
       { id: "straight", intent: "right", kn: "ಸೀದಾ ಹೋಗಿ.", latin: "Seeda hogi.", en: "tells him to go straight on. Not left or right" },
       { id: "formal", intent: "right", kn: "ನೇರವಾಗಿ ಹೋಗಿ.", latin: "Neravaagi hogi.", en: "tells him to go straight" },
       { id: "english-word", intent: "right", kn: "ಸ್ಟ್ರೇಟ್ ಹೋಗಿ.", latin: "Straight hogi.", en: "tells him to go straight, with the English word" },
+      { id: "goes-left", intent: "other", kn: "ಎಡಕ್ಕೆ ತಿರುಗಿ.", latin: "Edakke tirugi.", en: "tells him to turn left, which is the wrong way" },
+      { id: "goes-right", intent: "other", kn: "ಬಲಕ್ಕೆ ತಿರುಗಿ.", latin: "Balakke tirugi.", en: "tells him to turn right, which is the wrong way" },
     ],
   },
   left: {
@@ -37,6 +39,7 @@ export const TURNS = {
       { id: "left", intent: "right", kn: "ಎಡಕ್ಕೆ ತಿರುಗಿ.", latin: "Edakke tirugi.", en: "tells him to turn left. Just saying to the left counts too. Not right, and not straight" },
       { id: "take", intent: "right", kn: "ಲೆಫ್ಟ್ ತಗೊಳ್ಳಿ.", latin: "Left togolli.", en: "tells him to take a left, with the English word" },
       { id: "right-turn", intent: "other", kn: "ಬಲಕ್ಕೆ ತಿರುಗಿ.", latin: "Balakke tirugi.", en: "tells him to turn right, which is the wrong way" },
+      { id: "goes-on", intent: "other", kn: "ಸೀದಾ ಹೋಗಿ.", latin: "Seeda hogi.", en: "tells him to go straight on, which is the wrong way" },
     ],
   },
   stop: {
@@ -49,6 +52,7 @@ export const TURNS = {
     replies: [
       { id: "stop", intent: "right", kn: "ಇಲ್ಲಿ ನಿಲ್ಲಿಸಿ.", latin: "Illi nillisi.", en: "tells him to stop here. Just saying here, or right here, counts too" },
       { id: "short", intent: "right", kn: "ಇಲ್ಲೇ ನಿಲ್ಸಿ.", latin: "Ille nilsi.", en: "tells him to stop right here" },
+      { id: "further", intent: "other", kn: "ಸ್ವಲ್ಪ ಮುಂದೆ ಹೋಗಿ.", latin: "Swalpa munde hogi.", en: "tells him to keep going or to turn, not to stop here" },
     ],
   },
 } satisfies Record<string, Order>;

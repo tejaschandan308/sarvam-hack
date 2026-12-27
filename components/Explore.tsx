@@ -15,7 +15,7 @@ import { useText } from "./useExplain.ts";
 const STOPS = {
   auto: { biscuit: [41, 74.2], door: [23, 73] },
   coffee: { biscuit: [47.5, 58.5], door: [68, 52] },
-  way: { biscuit: [50, 81], door: [70, 82] },
+  way: { biscuit: [66, 81.5], door: [70, 78] },
 } as const;
 
 /** Biscuit's trail, between the auto and the coffee stall. */
