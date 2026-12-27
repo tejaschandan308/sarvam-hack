@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { REACT_MS } from "../lib/reactions.ts";
 import { Character, picturesAt } from "../components/Character.tsx";
 import { Conversation } from "../components/Conversation.tsx";
 import { Ending } from "../components/Ending.tsx";
@@ -72,7 +73,7 @@ export default function Page() {
         <Conversation
           talk={talk}
           pulse={effects.pulse}
-          portrait={<Character key={talk.scene} {...talk} />}
+          portrait={<Character key={talk.scene} {...talk} pulse={effects.pulse} responseMs={REACT_MS} />}
           beside={tag && <FareTag {...tag} />}
           {...around}
         />

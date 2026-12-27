@@ -289,11 +289,36 @@ button:disabled { cursor: default; }
 .manju .head { left: 24.155%; top: 11.594%; width: 47.665%; height: 48.631%; }
 .seller .head { left: 48.309%; top: 10.306%; width: 38.647%; height: 39.936%; }
 .lakshmi .head { left: 28.385%; top: 7.292%; width: 42.969%; height: 46.094%; }
-.head, .head > div { transform-origin: 47% 92%; }
-.head > div { height: 100%; transition: transform 0.35s ease-out; }
-.head > .listening { transform: rotate(3deg) scale(1.04); }
-.head > .talking { animation: chat 0.42s ease-in-out infinite alternate; }
-@keyframes chat { from { transform: rotate(-0.6deg); } to { transform: rotate(1deg) translateY(0.8%); } }
+/* Cutouts pivot at the neck. In the three market portraits only the face moves,
+   keeping the counter, tray and tickets in place. */
+.fruit-seller .head { left: 29.667%; top: 12.444%; width: 40%; height: 40%; --oval: 40% 40% at 53% 56%; }
+.grocer .head { left: 30.102%; top: 11.725%; width: 45.547%; height: 45.547%; --oval: 35% 38% at 62% 53%; }
+.conductor .head { left: 33.596%; top: 10.26%; width: 40.586%; height: 40.586%; --oval: 42% 42% at 51% 55%; }
+.seller .head { --oval: 42% 39% at 45% 57%; }
+.lakshmi .head { --oval: 42% 36% at 51% 50%; }
+.manju .head { --oval: 43% 38% at 52% 57%; }
+.head, .head > div { transform-origin: 49% 89%; }
+.head > div { position: relative; height: 100%; transition: transform 240ms ease-out; }
+/* Three clay poses in one file: listening, speaking, delighted. The feathered
+   edge stays inside the original silhouette, even on a small phone. */
+.expression {
+  position: absolute; inset: 0; pointer-events: none;
+  background-size: 300% 100%; background-repeat: no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse var(--oval), black 73%, transparent 100%);
+  mask-image: radial-gradient(ellipse var(--oval), black 73%, transparent 100%);
+}
+.talking .expression { background-position: 50% 0; }
+@supports not ((mask-image: none) or (-webkit-mask-image: none)) { .expression { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .head > .listening { transform: rotate(1.8deg) scale(1.025); }
+  .head > .talking { animation: chat 1.65s ease-in-out infinite; }
+  @keyframes chat {
+    0%, 100% { transform: none; }
+    20% { transform: rotate(-1deg) translateY(-0.55%); }
+    47% { transform: rotate(0.6deg) translateY(0.65%); }
+    72% { transform: rotate(-0.3deg); }
+  }
+}
 
 .hud { position: relative; z-index: 2; flex: none; padding: max(0.9rem, env(safe-area-inset-top)) var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .hud .steps { width: min(10.5rem, 44cqw); padding: 0.6rem 0.75rem; border-radius: 1rem; background: #15233ae0; }
