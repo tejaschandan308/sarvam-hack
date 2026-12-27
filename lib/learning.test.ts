@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { examplesOf, placeFor } from "./examples.ts";
-import { achieve, bestSoFar, hear, progress, say, see, visit } from "./learning.ts";
+import { achieve as achieveWith, bestSoFar, hear, progress, say, see, visit } from "./learning.ts";
 import { learned, parse, parseFinished } from "./progress.ts";
+import { cluesOf, type Level } from "./journey.ts";
+import type { Scene } from "./scene.ts";
 import { idsIn } from "./words.ts";
 
 const KEY = "swalpa:learning:v1";
@@ -18,6 +20,11 @@ Object.defineProperty(globalThis, "localStorage", {
     setItem: (key: string, value: string) => (guard(), void store.set(key, value)),
   },
 });
+/** The usual line, wherever it is. */
+const achieve = (id: string, about: { level: Level; isOwn: boolean }) => {
+  const scene: Scene = ["coffee", "sugar", "pay"].includes(id) ? "coffee" : "auto";
+  return achieveWith(id, { ...about, clues: cluesOf(scene, id) });
+};
 const levels = () => Object.fromEntries(learned(parse(store.get(KEY) ?? null)).map(({ word, level }) => [word, level]));
 
 beforeEach(() => {
@@ -91,13 +98,15 @@ test("examples only come from places they've met the word, and never give an ans
   assert.deepEqual(romans("kadime", ["auto"], ["auto"]), ["Swalpa kadime maadi."]);
   assert.deepEqual(romans("kadime", ["auto", "coffee"], ["auto", "coffee"]), ["Swalpa kadime maadi.", "Sakkare swalpa kadime haaki."]);
   assert.deepEqual(romans("sakkare", ["coffee"]), ["Sakkare eshtu haakli?"]);
-  assert.deepEqual([placeFor("kadime"), placeFor("maadi")], ["coffee", "auto"]);
+  assert.deepEqual([placeFor("kadime", ["auto", "coffee"]), placeFor("maadi", ["auto", "coffee"])], ["coffee", "auto"]);
+  // Never somewhere that isn't open yet.
+  assert.deepEqual([placeFor("kittale", ["auto", "coffee"]), placeFor("kittale", ["auto", "fruit"])], ["auto", "fruit"]);
 });
 
 test("damaged progress from before lines were saved never breaks it", () => {
   assert.equal(parseFinished(null), null);
   assert.deepEqual(parseFinished('["coffee","auto"]'), ["coffee", "auto"]);
-  assert.deepEqual(parseFinished('["bus","coffee","coffee",3]'), ["coffee"]);
+  assert.deepEqual(parseFinished('["train","coffee","coffee",3]'), ["coffee"]);
   for (const damaged of ["{", "{}", "null", ""]) assert.deepEqual(parseFinished(damaged), []);
 });
 

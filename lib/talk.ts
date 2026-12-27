@@ -2,6 +2,7 @@
 // useTalk.ts runs them, and the components only draw them.
 
 import type { Placed, Slot } from "./build.ts";
+import type { Deal } from "./deal.ts";
 import type { Meaning } from "./explain.ts";
 import type { Level } from "./journey.ts";
 import type { Fix } from "./mistakes.ts";
@@ -15,6 +16,8 @@ import type { Word } from "./words.ts";
 
 /** One thing they say to you, with your answer right under it. */
 export type Round = {
+  /** Who says it. On an errand, the next round can be somewhere else. */
+  scene: Scene;
   line: Line;
   /** They're only saying goodbye, so there's nothing to answer. */
   isLast?: boolean;
@@ -36,6 +39,8 @@ export type Result = {
   fix?: Fix | null;
   /** How the sentence they just said is built. Quotes Kannada as [Meter haaki], so show it with quoting(). */
   pattern?: Meaning | null;
+  /** Which of the good answers they gave, by its id. Null when it wasn't one. */
+  reply?: string | null;
 };
 
 /** Your side of a round. */
@@ -52,6 +57,30 @@ export type Task = {
   hint: string[];
   /** The first reply of this conversation. */
   isFirst: boolean;
+  /** For the cards: which answer the line is, other sentences that are just as good, and words worth having there too. */
+  answer?: string;
+  ways?: { words: string[]; reply: string }[];
+  others?: string[];
+};
+
+/**
+ * Where a round is, for anything that's drawn or animated from it.
+ * asking: it's your turn. listening: you're speaking. checking: it's being worked out. accepted: your last answer worked.
+ * retry: he understood, but it wasn't it. unheard: he couldn't make it out. complete: he's saying goodbye.
+ */
+export type Phase = "asking" | "listening" | "checking" | "accepted" | "retry" | "unheard" | "complete";
+
+/** Everything the art, the motion and the sound need to follow a conversation. See docs/connect.md. */
+export type Stage = {
+  scene: Scene;
+  /** Which round, by the id of its line. */
+  round: string;
+  phase: Phase;
+  /** Which of the good answers they just gave. Null unless phase is accepted or complete. */
+  reply: string | null;
+  deal: Deal;
+  /** What's left to spend on an errand. Null anywhere else. */
+  money: number | null;
 };
 
 /** What the screen may show of it. Only one of line, cards and words is ever there, and with none it's all up to them. */
@@ -149,4 +178,5 @@ export type Talk = Playback & {
   quiet: { isOn: boolean; toggle: () => void } | null;
   /** They tapped a word to see what it means. */
   onWord: () => void;
+  stage: Stage;
 };

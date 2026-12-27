@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import lines from "../content/coffee.json" with { type: "json" };
 import { ORDER_IDS } from "./coffee.ts";
+import { hasPrice, LINES } from "./lines.ts";
 import { beatOf, orderOf, outcomeOf, type OrderId } from "./rounds.ts";
 import { decide, type Speech } from "./judge.ts";
 
 const hear = (said: string, reply: string, kannada: Speech["kannada"] = "correct", understood = true, order: OrderId = "sugar") =>
-  outcomeOf(order, decide(beatOf(order), said, { reply, understood, emotion: "none", reaction: "" }, { soundsLike: "none", kannada }));
+  outcomeOf(order, decide(beatOf(order), said, { reply, understood, emotion: "none", reaction: "" }, { soundsLike: "none", kannada }), said).outcome;
 
 test("only asking for less sugar ends the sugar round", () => {
   assert.equal(hear("Sakkare kammi haaki", "less"), "right");
@@ -48,8 +48,9 @@ test("every way a round can go wrong has an answer, and its own line is right", 
   }
 });
 
-test("every coffee line has its saved audio", () => {
-  for (const { id } of lines) {
+test("every line has saved audio, at both speeds, unless there's a price in it", () => {
+  for (const { id, text } of LINES) {
+    if (hasPrice(text)) continue;
     for (const file of [id, `${id}-slow`]) assert.ok(existsSync(`public/audio/${file}.mp3`), file);
   }
 });

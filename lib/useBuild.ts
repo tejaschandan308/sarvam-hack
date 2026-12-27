@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { answerOf, backAfter, cardsFor, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, type Placed } from "./build.ts";
+import { answerOf, backAfter, cardsFor, closest, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, type Placed } from "./build.ts";
 import type { Line } from "./scene.ts";
 import type { Task } from "./talk.ts";
 
@@ -21,18 +21,19 @@ type State = {
 };
 
 /** Your line as cards. It starts empty for every task, and nothing is right or wrong until you check it. */
-export function useBuild({ id: task, line, hint }: Task, theirs: Line | undefined) {
+export function useBuild({ id: task, line, hint, answer: main = "", ways = [], others }: Task, theirs: Line | undefined) {
   const [state, setState] = useState<State | null>(null);
   const slots = useMemo(() => slotsOf(line, hint), [line.kannada]);
   // The same cards for as long as the task lasts, whatever they say in between.
   const isOn = theirs !== undefined;
-  const cards = useMemo(() => (theirs ? cardsFor(slots, theirs) : []), [slots, task, isOn]);
+  const cards = useMemo(() => (theirs ? cardsFor(slots, theirs, others) : []), [slots, task, isOn]);
   const answer = answerOf(slots);
   const isNow = state?.task === task && state.placed.length === answer.length;
   const now: State = isNow ? state : { task, placed: nothingIn(answer), isHinted: false, tries: 0, isWrong: false };
   const { placed, isHinted, tries, isWrong } = now;
+  const best = closest(placed, [{ words: answer, reply: main }, ...ways.filter(({ words }) => words.length === answer.length)]);
   const { clues, gone } = useMemo(() => (isHinted ? hintOn(slots, cards) : { clues: null, gone: null }), [isHinted, slots, cards]);
-  const wrong = isWrong ? backAfter(tries, placed, answer) : [];
+  const wrong = isWrong ? backAfter(tries, placed, best.words) : [];
 
   useEffect(() => {
     if (!isWrong) return;
@@ -56,11 +57,11 @@ export function useBuild({ id: task, line, hint }: Task, theirs: Line | undefine
     takeBack(blank: number) {
       if (!isWrong) setState({ ...now, placed: without(placed, [blank]) });
     },
-    /** Whether it's right. If not, it says so and the cards go back. */
-    check() {
-      const isDone = isRight(placed, answer);
+    /** Which good answer it is, if it's one. If not, that's null, it says so and the cards go back. */
+    check(): string | null {
+      const isDone = isRight(placed, best.words);
       if (!isDone) setState({ ...now, tries: tries + 1, isWrong: true });
-      return isDone;
+      return isDone ? best.reply : null;
     },
     showHint: () => setState({ ...now, isHinted: true }),
     reset: () => setState(null),

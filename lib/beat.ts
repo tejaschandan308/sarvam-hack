@@ -15,4 +15,6 @@ export type Beat = {
   replies: Reply[];
   /** Notes on how the character should react to replies we didn't write. */
   reactionHints: string[];
+  /** Whoever set this checks the amount afterwards, so "2 coffee kodi" isn't taken for an offer of ₹2. */
+  ignoresAmounts?: boolean;
 };

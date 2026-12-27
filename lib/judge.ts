@@ -53,7 +53,7 @@ export async function judge(turn: Turn): Promise<Verdict> {
 }
 
 export function decide(beat: Beat, transcript: string, meaning: Meaning, speech: Speech): Verdict {
-  const find = (id: string) => beat.replies.find((reply) => reply.id === id && !isOtherAmount(transcript, reply) && !isOpposite(transcript, reply));
+  const find = (id: string) => beat.replies.find((reply) => reply.id === id && (beat.ignoresAmounts || !isOtherAmount(transcript, reply)) && !isOpposite(transcript, reply));
   const meant = find(meaning.reply) ?? beat.replies.find((reply) => isSameOffer(transcript, reply));
   const emotionTag = EMOTIONS.find((emotion) => emotion === meaning.emotion) ?? null;
 

@@ -2,6 +2,8 @@
   { "id": "way/start", "voice": "driver", "text": "ಯಾವ ಕಡೆ ಹೋಗ್ಬೇಕು?", "roman": "Yaava kade hogbeku?" },
   { "id": "way/turn", "voice": "driver", "text": "ಸರಿ. ಈಗ ಯಾವ ಕಡೆ?", "roman": "Sari. Eega yaava kade?" },
   { "id": "way/where", "voice": "driver", "text": "ಸರಿ. ಎಲ್ಲಿ ನಿಲ್ಲಿಸ್ಲಿ?", "roman": "Sari. Elli nillisli?" },
+  { "id": "way/turn-right", "voice": "driver", "text": "ಸರಿ. ಈಗ ಎಡಕ್ಕಾ, ಬಲಕ್ಕಾ?", "roman": "Sari. Eega edakkaa, balakkaa?" },
+  { "id": "way/where-ahead", "voice": "driver", "text": "ಸರಿ. ಇಲ್ಲಿ ನಿಲ್ಲಿಸ್ಲಾ, ಮುಂದೆನಾ?", "roman": "Sari. Illi nillislaa, mundenaa?" },
   { "id": "way/lost", "voice": "driver", "text": "ದಾರಿ ಹೇಳಿ.", "roman": "Daari heli." },
   { "id": "way/where-again", "voice": "driver", "text": "ಎಲ್ಲಿ? ಹೇಳಿ.", "roman": "Elli? Heli." },
   { "id": "way/unclear", "voice": "driver", "text": "ಏನಂದ್ರಿ? ಇನ್ನೊಂದ್ ಸಲ ಹೇಳಿ.", "roman": "Enandri? Innond sala heli." },
@@ -9,5 +11,7 @@
   { "id": "way/bye", "voice": "driver", "text": "ಆಯ್ತು, ಮತ್ತೆ ಸಿಗೋಣ!", "roman": "Aaytu, matte sigona!" },
   { "id": "way/reply-straight", "voice": "tutor", "text": "ಸೀದಾ ಹೋಗಿ.", "roman": "Seeda hogi." },
   { "id": "way/reply-left", "voice": "tutor", "text": "ಎಡಕ್ಕೆ ತಿರುಗಿ.", "roman": "Edakke tirugi." },
-  { "id": "way/reply-stop", "voice": "tutor", "text": "ಇಲ್ಲಿ ನಿಲ್ಲಿಸಿ.", "roman": "Illi nillisi." }
+  { "id": "way/reply-stop", "voice": "tutor", "text": "ಇಲ್ಲಿ ನಿಲ್ಲಿಸಿ.", "roman": "Illi nillisi." },
+  { "id": "way/reply-right", "voice": "tutor", "text": "ಬಲಕ್ಕೆ ತಿರುಗಿ.", "roman": "Balakke tirugi." },
+  { "id": "way/reply-ahead", "voice": "tutor", "text": "ಸ್ವಲ್ಪ ಮುಂದೆ ನಿಲ್ಲಿಸಿ.", "roman": "Swalpa munde nillisi." }
 ]

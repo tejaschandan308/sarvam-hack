@@ -1,6 +1,7 @@
 // The ride with Manju: what each answer does, and what to say next. The bargaining itself is in negotiate.ts.
 // Nothing here touches the browser, so all of it can be tested.
 
+import { NO_DEAL, type Deal } from "./deal.ts";
 import { text, type Meaning, type TextId } from "./explain.ts";
 import { fixFor } from "./mistakes.ts";
 import { driverLine, goalOf, guide, hintFor, NEW_GAME, negotiate, stars, whyHeLeft, type Exit, type GameState, type Heard, type Move, type Said } from "./negotiate.ts";
@@ -21,6 +22,14 @@ export type Ride = {
 export const NEW_RIDE: Ride = { game: NEW_GAME, chosen: null, exit: null };
 
 const rupees = (fare: number | null) => `₹${fare}`;
+
+/** The ride as a deal, like anywhere else. There's nothing to pick, only a fare. */
+export const dealOf = ({ fare, status }: GameState): Deal => ({
+  ...NO_DEAL,
+  asked: fare === null ? null : OPENING_FARE,
+  price: fare,
+  paid: status === "deal" ? fare : null,
+});
 
 /** The line to say now. With one reply left, only agreeing helps. */
 export const lineFor = ({ game, chosen }: Ride): Phrase => (chosen && game.repliesLeft > 1 ? chosen : guide(game));
@@ -92,7 +101,7 @@ export function answerRide(ride: Ride, turn: Turn, before: Event[]): Answer & { 
 
   return {
     ride: next,
-    next: driver && { line: driver, isLast: state.status !== "playing" },
+    next: driver && { scene: "auto", line: driver, isLast: state.status !== "playing" },
     result: {
       kind: !driver ? "unheard" : !isRight ? "wrong" : better ? "better" : "correct",
       text: isRight ? gained(game, state) : title,

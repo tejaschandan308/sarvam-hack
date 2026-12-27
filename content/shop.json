@@ -1,0 +1,22 @@
+[
+  { "id": "shop/start", "voice": "grocer", "text": "ಬನ್ನಿ! ಏನು ಬೇಕು?", "roman": "Banni! Enu beku?" },
+  { "id": "shop/start-stock", "voice": "grocer", "text": "ಬನ್ನಿ! ಇವತ್ತು ಹಾಲು ಇಲ್ಲ. ಮೊಸರು ಬೇಕಾ?", "roman": "Banni! Ivattu haalu illa. Mosaru bekaa?" },
+  { "id": "shop/what", "voice": "grocer", "text": "ಏನು ಬೇಕು? ಹೇಳಿ.", "roman": "Enu beku? Heli." },
+  { "id": "shop/no-milk", "voice": "grocer", "text": "ಹಾಲು ಇಲ್ಲ. ಮೊಸರು ಬೇಕಾ?", "roman": "Haalu illa. Mosaru bekaa?" },
+  { "id": "shop/else", "voice": "grocer", "text": "ಸರಿ. ಬೇರೆ ಏನು ಬೇಕು?", "roman": "Sari. Bere enu beku?" },
+  { "id": "shop/bag", "voice": "grocer", "text": "ಸರಿ. ಕವರ್ ಬೇಕಾ?", "roman": "Sari. Cover bekaa?" },
+  { "id": "shop/bag-again", "voice": "grocer", "text": "ಕವರ್ ಬೇಕಾ, ಬೇಡ್ವಾ?", "roman": "Cover bekaa, bedvaa?" },
+  { "id": "shop/total", "voice": "grocer", "text": "ಎಲ್ಲಾ ಸೇರಿ {fare} ರೂಪಾಯಿ.", "roman": "Ella seri {fare} rupaayi." },
+  { "id": "shop/total-cash", "voice": "grocer", "text": "ಎಲ್ಲಾ ಸೇರಿ {fare} ರೂಪಾಯಿ. ಯುಪಿಐ ಇಲ್ಲ.", "roman": "Ella seri {fare} rupaayi. UPI illa." },
+  { "id": "shop/pay-again", "voice": "grocer", "text": "{fare} ರೂಪಾಯಿ ಕೊಡಿ.", "roman": "{fare} rupaayi kodi." },
+  { "id": "shop/unclear", "voice": "grocer", "text": "ಏನಂದ್ರಿ? ಇನ್ನೊಂದ್ ಸಲ ಹೇಳಿ.", "roman": "Enandri? Innond sala heli." },
+  { "id": "shop/english", "voice": "grocer", "text": "ಸ್ವಲ್ಪ ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ.", "roman": "Swalpa Kannadadalli heli." },
+  { "id": "shop/bye", "voice": "grocer", "text": "ಧನ್ಯವಾದ! ಮತ್ತೆ ಬನ್ನಿ.", "roman": "Dhanyavaada! Matte banni." },
+  { "id": "shop/reply-milk", "voice": "tutor", "text": "ಒಂದು ಪ್ಯಾಕೆಟ್ ಹಾಲು ಕೊಡಿ.", "roman": "Ondu packet haalu kodi." },
+  { "id": "shop/reply-curd", "voice": "tutor", "text": "ಒಂದು ಪ್ಯಾಕೆಟ್ ಮೊಸರು ಕೊಡಿ.", "roman": "Ondu packet mosaru kodi." },
+  { "id": "shop/reply-rice", "voice": "tutor", "text": "ಒಂದು ಕಿಲೋ ಅಕ್ಕಿ ಕೊಡಿ.", "roman": "Ondu kilo akki kodi." },
+  { "id": "shop/reply-no-bag", "voice": "tutor", "text": "ಬೇಡ, ಚೀಲ ಇದೆ.", "roman": "Beda, cheela ide." },
+  { "id": "shop/reply-bag", "voice": "tutor", "text": "ಬೇಕು, ಒಂದು ಕೊಡಿ.", "roman": "Beku, ondu kodi." },
+  { "id": "shop/reply-upi", "voice": "tutor", "text": "ಯುಪಿಐ ಮಾಡ್ಲಾ?", "roman": "UPI maadla?" },
+  { "id": "shop/reply-pay", "voice": "tutor", "text": "ತಗೊಳ್ಳಿ, {fare} ರೂಪಾಯಿ.", "roman": "Togolli, {fare} rupaayi." }
+]

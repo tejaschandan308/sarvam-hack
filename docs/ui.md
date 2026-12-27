@@ -32,17 +32,15 @@ Getting around should take almost no thought. One objective, one gold button, an
 | Screen | Component | Its props |
 | --- | --- | --- |
 | `home`, `pushing-in` | `Explore` | `app.street`: which place is next. Tapping a marker opens a `LessonSheet` |
-| `talk` | `Conversation` with Manju | `app.ride.talk`, plus the fare for `FareTag` |
-| `coffee` | `Conversation` with the seller | `app.coffee.talk` |
-| `way` | `Conversation` with Manju, on the way home | `app.way.talk` |
-| `house` | `Conversation` with Lakshmi, your house help | `app.house.talk` |
+| `talk` | `Conversation`, wherever you are | `app.talk`, plus the fare or the money left for `FareTag`. `app.talk.scene` is who you're with |
 | `ending` | `Ending` | `app.ending`: which place, how the ride went, what it did for the `level`, the `takeaway`, and what's next |
 | `words` | `Notebook` | `app.words`: every word, today's words and a word's page |
 
 `MenuSheet` is the sheet over any screen. `app.sheet.view` says what's in it, and null means closed.
 
 Each place is a `Place` from `lib/journey.ts`, with three `levels`: done, now or locked. The marker shows the one they're at,
-and the sheet lists all three. Done ones can be played again. The gold marker is a suggestion, and every place always works.
+and the sheet lists all three. Done ones can be played again. The gold marker is a suggestion, and every place that's open always works. Jayanagar opens after
+Level 1 of the four places in Koramangala, and its name isn't on the street until then.
 
 ## A conversation
 
@@ -74,6 +72,8 @@ the line between. These are the states to design for:
 
 What to call: `mic.press`, `hearThem`, `hearLine`, `getHelp`, `quiet.toggle`, `task.cards.pick`, `takeBack` and `check`, and `play(line, voice)` for any other line.
 
+For motion and sound, `talk.stage` says where the conversation is and what's being bought. [connect.md](connect.md) has every value.
+
 ## Keep these
 
 They look like details, but the learning depends on them.
@@ -96,4 +96,5 @@ They look like details, but the learning depends on them.
 which are the longest, and once with reduced motion.
 
 Still to draw: a picture made for the endings, which are put together from the clay pieces in `public/art/learning`, and the
-seller handing over the coffee. The moment for it is when `app.coffee.talk.done` goes from 1 to 2.
+seller handing over the coffee. The moment for it is when `app.talk.done` goes from 1 to 2 there.
+The fruit seller, the shopkeeper, the conductor and Jayanagar's own street have stand-ins. [connect.md](connect.md) says where theirs go.

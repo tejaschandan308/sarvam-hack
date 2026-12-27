@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ORDER_IDS, ORDERS } from "./coffee.ts";
 import { LANGUAGES } from "./explain.ts";
 import { hintFor } from "./negotiate.ts";
 import { PATTERNS, patternFor } from "./patterns.ts";
 import type { Event } from "./progress.ts";
+import { orderOf, ROUNDS } from "./rounds.ts";
 import { PHRASES, type Scene } from "./scene.ts";
 import { idsIn, quoting } from "./words.ts";
 
@@ -34,8 +34,9 @@ test("every pattern quotes its own words, in every language, and can be shown in
 
 test("a pattern never gives away the next round", () => {
   for (const [did, words] of Object.entries(PATTERNS)) {
-    const at = ORDER_IDS.findIndex((id) => id === did);
-    const next = at >= 0 ? ORDER_IDS.slice(at + 1, at + 2).flatMap((id) => ORDERS[id].hint) : PHRASES.filter(({ intent }) => intent !== did).flatMap(hintFor);
+    const place = Object.values(ROUNDS).find((ids) => (ids as readonly string[]).includes(did));
+    const at = place?.findIndex((id) => id === did) ?? -1;
+    const next = place ? place.slice(at + 1, at + 2).flatMap((id) => orderOf(id).hint) : PHRASES.filter(({ intent }) => intent !== did).flatMap(hintFor);
     for (const word of words!) assert.ok(!next.includes(word), `${did} shows ${word}`);
   }
 });

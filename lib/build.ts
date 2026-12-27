@@ -31,15 +31,16 @@ export const answerOf = (slots: Slot[]): string[] => slots.flatMap(({ piece, bla
 
 /**
  * What there is to pick from. The other words come from what they were just told, so nothing new is on the screen.
+ * wanted comes first, for rounds where another word would make a good answer too.
  * In alphabetical order, so the order gives nothing away.
  */
-export function cardsFor(slots: Slot[], theirs: Line): string[] {
+export function cardsFor(slots: Slot[], theirs: Line, wanted: string[] = []): string[] {
   const answer = answerOf(slots);
   const own = slots.flatMap(({ piece }) => piece.word?.id ?? []);
   const others = idsIn(theirs.roman).filter((id) => !own.includes(id) && !id.includes(":"));
   const cards = [...answer];
   const most = Math.max(answer.length + 1, Math.min(CARDS, answer.length + MOST_OTHERS));
-  for (const id of others.reverse()) {
+  for (const id of [...wanted.filter((id) => !answer.includes(id)), ...others.reverse().filter((id) => !wanted.includes(id))]) {
     const isRoom = cards.length < most && [...cards, id].join("").length <= LETTERS;
     // There's always one, however long it is, or there'd be nothing to choose.
     if (isRoom || cards.length === answer.length) cards.push(id);
@@ -57,6 +58,12 @@ export type Placed = (string | null)[];
 export const nothingIn = (answer: string[]): Placed => answer.map(() => null);
 export const isFull = (placed: Placed): boolean => !placed.includes(null);
 export const isRight = (placed: Placed, answer: string[]): boolean => answer.every((id, i) => placed[i] === id);
+
+/** One sentence the blanks can make, and which answer that is. */
+export type Way = { words: string[]; reply: string };
+/** The good answer that's closest to what's there, so only what's really wrong is marked. The first one wins a tie. */
+export const closest = (placed: Placed, ways: Way[]): Way =>
+  ways.reduce((best, way) => (wrongIn(placed, way.words).length < wrongIn(placed, best.words).length ? way : best));
 
 /** Into the first empty blank. */
 export function place(placed: Placed, id: string): Placed {

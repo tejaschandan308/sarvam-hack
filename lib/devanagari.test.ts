@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import coffee from "../content/coffee.json" with { type: "json" };
-import house from "../content/house.json" with { type: "json" };
-import way from "../content/way.json" with { type: "json" };
 import { inDevanagari } from "./devanagari.ts";
 import { LANGUAGES } from "./explain.ts";
+import { hasPrice, LINES } from "./lines.ts";
 import { DRIVER_LINES, driverLine, type Said } from "./negotiate.ts";
 import { spelled } from "./scripts.ts";
-import { FARES, OPENING_LINE, PHRASES } from "./scene.ts";
+import { FARES, fillFare, OPENING_LINE, PHRASES, PRICES } from "./scene.ts";
 import { word, wordsIn } from "./words.ts";
 
 test("Kannada is written the way a Hindi reader would say it", () => {
@@ -37,7 +35,7 @@ test("every line has the same words in both spellings, so each one can be tapped
     OPENING_LINE,
     ...PHRASES,
     ...(Object.keys(DRIVER_LINES) as Said[]).flatMap((move) => FARES.map((fare) => driverLine(move, fare))),
-    ...[...coffee, ...way, ...house].map(({ text, roman }) => ({ kannada: text, roman })),
+    ...LINES.flatMap(({ text: kannada, roman }) => (hasPrice(kannada) ? PRICES : [150]).map((price) => fillFare({ kannada, roman, meaning: {} }, price))),
   ];
   const ids = (text: string) => wordsIn(text).map(({ word }) => word && (word.id ?? "price"));
   for (const { roman, kannada } of lines) assert.deepEqual(ids(kannada), ids(roman), roman);

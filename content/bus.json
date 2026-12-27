@@ -1,0 +1,22 @@
+[
+  { "id": "bus/start", "voice": "conductor", "text": "ಹತ್ತಿ, ಹತ್ತಿ!", "roman": "Hatti, hatti!" },
+  { "id": "bus/where", "voice": "conductor", "text": "ಎಲ್ಲಿಗೆ ಹೋಗ್ಬೇಕು?", "roman": "Ellige hogbeku?" },
+  { "id": "bus/yes", "voice": "conductor", "text": "ಹೋಗುತ್ತೆ, ಹತ್ತಿ. ಎಷ್ಟು ಟಿಕೆಟ್?", "roman": "Hogutte, hatti. Eshtu ticket?" },
+  { "id": "bus/yes-two", "voice": "conductor", "text": "ಹೋಗುತ್ತೆ, ಹತ್ತಿ. ಒಂದು ಟಿಕೆಟ್, ಎರಡು ಟಿಕೆಟ್?", "roman": "Hogutte, hatti. Ondu ticket, eradu ticket?" },
+  { "id": "bus/tickets", "voice": "conductor", "text": "ಎಷ್ಟು ಟಿಕೆಟ್ ಬೇಕು?", "roman": "Eshtu ticket beku?" },
+  { "id": "bus/costs", "voice": "conductor", "text": "{fare} ರೂಪಾಯಿ ಕೊಡಿ.", "roman": "{fare} rupaayi kodi." },
+  { "id": "bus/change", "voice": "conductor", "text": "{fare} ರೂಪಾಯಿ. ಚಿಲ್ಲರೆ ಇದೆಯಾ?", "roman": "{fare} rupaayi. Chillare ideyaa?" },
+  { "id": "bus/change-again", "voice": "conductor", "text": "ಚಿಲ್ಲರೆ ಇದೆಯಾ? ಹೇಳಿ.", "roman": "Chillare ideyaa? Heli." },
+  { "id": "bus/ticket", "voice": "conductor", "text": "ಸರಿ, ಟಿಕೆಟ್ ತಗೊಳ್ಳಿ.", "roman": "Sari, ticket togolli." },
+  { "id": "bus/never-mind", "voice": "conductor", "text": "ಪರವಾಗಿಲ್ಲ, ಟಿಕೆಟ್ ತಗೊಳ್ಳಿ.", "roman": "Paravaagilla, ticket togolli." },
+  { "id": "bus/what", "voice": "conductor", "text": "ಏನು ಬೇಕು?", "roman": "Enu beku?" },
+  { "id": "bus/unclear", "voice": "conductor", "text": "ಏನಂದ್ರಿ? ಇನ್ನೊಂದ್ ಸಲ ಹೇಳಿ.", "roman": "Enandri? Innond sala heli." },
+  { "id": "bus/english", "voice": "conductor", "text": "ಸ್ವಲ್ಪ ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ.", "roman": "Swalpa Kannadadalli heli." },
+  { "id": "bus/bye", "voice": "conductor", "text": "ಮೆಜೆಸ್ಟಿಕ್ ಬಂತು! ಇಳೀರಿ.", "roman": "Majestic bantu! Iliri." },
+  { "id": "bus/reply-going", "voice": "tutor", "text": "ಇದು ಮೆಜೆಸ್ಟಿಕ್ ಹೋಗುತ್ತಾ?", "roman": "Idu Majestic hogutta?" },
+  { "id": "bus/reply-one", "voice": "tutor", "text": "ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.", "roman": "Ondu ticket kodi." },
+  { "id": "bus/reply-two", "voice": "tutor", "text": "ಎರಡು ಟಿಕೆಟ್ ಕೊಡಿ.", "roman": "Eradu ticket kodi." },
+  { "id": "bus/reply-pay", "voice": "tutor", "text": "ತಗೊಳ್ಳಿ, {fare} ರೂಪಾಯಿ.", "roman": "Togolli, {fare} rupaayi." },
+  { "id": "bus/reply-no-change", "voice": "tutor", "text": "ಚಿಲ್ಲರೆ ಇಲ್ಲ.", "roman": "Chillare illa." },
+  { "id": "bus/reply-tell", "voice": "tutor", "text": "ಮೆಜೆಸ್ಟಿಕ್ ಬಂದಾಗ ಹೇಳಿ.", "roman": "Majestic bandaaga heli." }
+]

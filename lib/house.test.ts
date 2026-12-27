@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { test } from "node:test";
-import lines from "../content/house.json" with { type: "json" };
 import { CHORE_IDS, CHORES } from "./house.ts";
 import { ROUNDS, settingOf } from "./rounds.ts";
 import { answerStall, pickedAt } from "./stall.ts";
+import { tripTo } from "./trip.ts";
 import { idsIn } from "./words.ts";
 
 test("talking to your house help takes three lines and ends with her goodbye", () => {
-  let done = 0;
+  let trip = tripTo("house");
   for (const id of CHORE_IDS) {
-    const answer = answerStall(done, pickedAt(done, "house"), true, [], "house");
-    done = answer.done;
+    const answer = answerStall(trip, pickedAt(trip), true, []);
+    trip = answer.trip;
     assert.equal(answer.did, id);
-    if (done === CHORE_IDS.length) assert.equal(answer.next!.line.roman, "Dhanyavaada! Naale barteeni.");
+    if (trip.done === CHORE_IDS.length) assert.equal(answer.next!.line.roman, "Dhanyavaada! Naale barteeni.");
   }
 });
 
@@ -27,8 +26,4 @@ test("no two rounds share a name, and she isn't taken for a driver or a coffee s
   const all = Object.values(ROUNDS).flat();
   assert.equal(new Set(all).size, all.length);
   assert.match(settingOf("clean").role, /house helper/);
-});
-
-test("every line has saved audio, at both speeds", () => {
-  for (const { id } of lines) for (const speed of ["", "-slow"]) assert.ok(existsSync(`public/audio/${id}${speed}.mp3`), id);
 });

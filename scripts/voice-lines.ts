@@ -4,6 +4,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { hasPrice } from "../lib/lines.ts";
 import { isVoice, speak, type Voice } from "../lib/sarvam.ts";
 
 const OUT = join(import.meta.dirname, "../public/audio");
@@ -20,6 +21,8 @@ let made = 0;
 let skipped = 0;
 let failed = 0;
 for (const { id, text, voice } of lines) {
+  // It changes every time, so the app has it voiced when it's needed.
+  if (hasPrice(text)) continue;
   await Promise.all(
     Object.entries(PACES).map(async ([suffix, pace]) => {
       const name = `${id}${suffix}.mp3`;

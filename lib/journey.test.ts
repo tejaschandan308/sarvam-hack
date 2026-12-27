@@ -1,36 +1,61 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ORDER_IDS } from "./coffee.ts";
-import { CHORE_IDS } from "./house.ts";
-import { TURN_IDS } from "./way.ts";
 import { bestBefore, journeyOf, leftIn, levelEnd, levelFor, merged, parseBest, placeOf, takeawayOf, withGo, type Best, type How, type Level } from "./journey.ts";
+import { hoodOf } from "./neighbourhoods.ts";
 import { LESSON } from "./negotiate.ts";
 import type { Event } from "./progress.ts";
+import { SCENES } from "./progress.ts";
+import { ROUNDS } from "./rounds.ts";
 import type { Scene } from "./scene.ts";
 
-const all = { auto: LESSON as string[], coffee: ORDER_IDS as string[], way: TURN_IDS as string[], house: CHORE_IDS as string[] };
+const all: Record<Scene, readonly string[]> = { auto: LESSON, ...ROUNDS };
 let time = 0;
-const play = (best: Best, scene: Scene, how: How, ids = all[scene]): Best => ids.reduce((so, id) => withGo(so, scene, id, how, ++time), best);
+const play = (best: Best, scene: Scene, how: How, ids: readonly string[] = all[scene]): Best => ids.reduce((so, id) => withGo(so, scene, id, how, ++time), best);
 const at = (best: Best, scene: Scene) => {
   const { number, count, total, isDone } = placeOf(best, scene);
   return `${number}: ${count}/${total}${isDone ? " done" : ""}`;
 };
 
-test("the suggested path takes each place through one level before the next, in twelve steps", () => {
+test("the suggested path takes each neighbourhood through one level before the next, with the errand once in between", () => {
   let best: Best = {};
+  let errands = 0;
   const path = [];
-  for (const how of ["read", "hint", "memory"] as const) {
-    for (let i = 0; i < 4; i++) {
-      const { next, places, done, total } = journeyOf(best);
-      path.push(`${done}/${total} ${next} ${places[next].number}`);
-      best = play(best, next, how);
-    }
+  for (let i = 0; i < 22; i++) {
+    const { next, places } = journeyOf(best, errands);
+    path.push(next === "errand" ? next : `${next} ${places[next].number}`);
+    if (next === "errand") errands++;
+    else best = play(best, next, (["read", "hint", "memory"] as const)[places[next].number - 1]);
   }
-  assert.deepEqual(path, [1, 2, 3].flatMap((level) => ["auto", "coffee", "way", "house"].map((scene, i) => `${(level - 1) * 4 + i}/12 ${scene} ${level}`)));
-  assert.equal(journeyOf(best).done, 12);
+  const level = (n: number) => ["auto", "coffee", "way", "house", "fruit", "shop", "bus"].map((scene) => `${scene} ${n}`);
+  assert.deepEqual(path, [...level(1), "errand", ...level(2), ...level(3)]);
+  const { done, total, next } = journeyOf(best, errands);
+  assert.deepEqual([done, total], [21, 21]);
   // Then whichever was longest ago.
-  assert.equal(journeyOf(best).next, "auto");
-  assert.equal(journeyOf(play(best, "auto", "read")).next, "coffee");
+  assert.equal(next, "auto");
+  assert.equal(journeyOf(play(best, "auto", "read"), errands).next, "coffee");
+});
+
+test("Jayanagar opens after the four introductions, however they were done, and never closes", () => {
+  let best: Best = {};
+  for (const scene of ["house", "auto", "way"] as const) best = play(best, scene, "memory");
+  assert.deepEqual([journeyOf(best).hoods, journeyOf(best).next], [["koramangala"], "coffee"]);
+  // Half an introduction isn't one.
+  best = play(best, "coffee", "read", ["coffee", "sugar"]);
+  assert.deepEqual(journeyOf(best).hoods, ["koramangala"]);
+  best = play(best, "coffee", "read", ["pay"]);
+  const open = journeyOf(best);
+  assert.deepEqual([open.hoods, open.next, open.isErrandOpen], [["koramangala", "jayanagar"], "fruit", false]);
+  assert.deepEqual(journeyOf(play(best, "auto", "read")).hoods, ["koramangala", "jayanagar"]);
+});
+
+test("someone who had finished everything before Jayanagar was there keeps it all, and has it open", () => {
+  let best: Best = {};
+  for (const scene of ["auto", "coffee", "way", "house"] as const) best = play(best, scene, "memory");
+  const saved = parseBest(JSON.stringify(best))!;
+  assert.deepEqual(saved, best);
+  const { hoods, next, places } = journeyOf(saved);
+  assert.deepEqual([hoods.length, next], [2, "fruit"]);
+  for (const scene of SCENES) assert.equal(places[scene].isDone, hoodOf(scene) === "koramangala", scene);
 });
 
 test("reading the lines out three times gets nobody past learning them", () => {
@@ -89,7 +114,7 @@ test("the end of a level says it's done once, and otherwise what's left", () => 
 });
 
 test("one thing to take away, only from what they said, and a different one each time", () => {
-  const take = (best: Best, said: string[], level: Level = 1) => takeawayOf("auto", said, level, best)?.line.roman;
+  const take = (best: Best, said: readonly string[], level: Level = 1) => takeawayOf("auto", [...said], level, best)?.line.roman;
   const learned = play({}, "auto", "read");
   assert.equal(take(learned, all.auto), "Swalpa kadime");
   assert.equal(take(play({}, "auto", "read", ["destination", "accept"]), ["destination", "accept"]), "Hogbeku");
@@ -99,11 +124,12 @@ test("one thing to take away, only from what they said, and a different one each
 
 test("the takeaway never gives away a line they're about to say on their own", () => {
   // Next is the coffee stall, on their own, where less sugar takes the same words.
-  const best = play(play(play(play({}, "auto", "memory"), "way", "memory"), "house", "memory"), "coffee", "hint");
-  const { next, places } = journeyOf(best);
+  const others = SCENES.filter((scene) => scene !== "coffee").reduce((so, scene) => play(so, scene, "memory"), {} as Best);
+  const best = play(others, "coffee", "hint");
+  const { next, places } = journeyOf(best, 1);
   assert.deepEqual([next, places.coffee.number], ["coffee", 3]);
   for (const level of [1, 2, 3] as const) {
-    const { words } = takeawayOf("auto", all.auto, level, best)!;
+    const { words } = takeawayOf("auto", [...all.auto], level, best, 1)!;
     assert.ok(!words.includes("swalpa") && !words.includes("kadime"));
   }
 });
@@ -138,5 +164,5 @@ test("two tabs keep whichever is further, and damage only loses the damaged part
   assert.equal(both["auto/accept"].how, "read");
   assert.equal(parseBest(null), null);
   assert.deepEqual(parseBest(JSON.stringify(both)), both);
-  for (const damaged of ["{", "[]", "null", "3", '{"auto/meter":{"how":"well","time":1},"bus/meter":{"how":"read","time":1},"coffee/toString":{"how":"read","time":1},"auto/accept":3}']) assert.deepEqual(parseBest(damaged), {});
+  for (const damaged of ["{", "[]", "null", "3", '{"auto/meter":{"how":"well","time":1},"train/meter":{"how":"read","time":1},"coffee/toString":{"how":"read","time":1},"auto/accept":3}']) assert.deepEqual(parseBest(damaged), {});
 });

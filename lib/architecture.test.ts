@@ -20,7 +20,7 @@ test("the logic never depends on how the app looks", () => {
 });
 
 /** Only for turning what a component was given into something to read. None of these keep or decide anything. */
-const FOR_DRAWING = ["explain", "scripts", "words", "scene", "results", "prefersStill"];
+const FOR_DRAWING = ["explain", "scripts", "words", "scene", "results", "prefersStill", "neighbourhoods"];
 
 test("components only draw what they're given, so they can be redesigned freely", () => {
   for (const file of files("components")) {

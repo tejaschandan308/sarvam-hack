@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { wordsOf } from "./build.ts";
+import type { Deal } from "./deal.ts";
 import { text } from "./explain.ts";
-import { levelEnd, levelFor, takeawayOf, type Best, type Level } from "./journey.ts";
-import { achieve, bestSoFar, pass, say, useBest, useSeen, visit } from "./learning.ts";
+import { cluesOf, levelEnd, levelFor, takeawayOf, type Best, type Level } from "./journey.ts";
+import { achieve, bestSoFar, moveTo, pass, say, useBest, useSeen, useVisits, visit } from "./learning.ts";
+import type { Spot } from "./neighbourhoods.ts";
 import { REACT_MS, WAITING, type Face } from "./reactions.ts";
 import { WHO, type Message } from "./results.ts";
 import type { Scene } from "./scene.ts";
-import type { Answer, Result, Round, Talk, Task } from "./talk.ts";
+import type { Answer, Phase, Result, Round, Talk, Task } from "./talk.ts";
 import { useBuild } from "./useBuild.ts";
 import { useHelp } from "./useHelp.ts";
 import { useLesson } from "./useLesson.ts";
@@ -24,26 +26,34 @@ const STARTS = { 1: 2, 2: 1, 3: 0 } as const;
  * Runs one conversation: the voices, the microphone, the help, the reactions and what gets noted. What an answer
  * means is up to onAnswer. The screen gets talk, and nothing on it has to know any of this.
  */
-export function useTalk<T extends { heard: unknown }>({ scene, voice, url, fields, task, done, total, onAnswer, picked, onMessages, onOver }: {
+export function useTalk<T extends { heard: unknown }>({ spot, scene, voice, url, fields, task, clues, deal, money, done, total, onAnswer, picked, onMessages, onOver }: {
+  /** What it's part of. On an errand, scene changes along the way. */
+  spot: Spot;
+  /** Where this round is. */
   scene: Scene;
   voice: VoicePlayer;
   /** Where replies go, and what goes with them. */
   url: string;
   fields: Record<string, string>;
   task: Task;
+  /** The words that give the line away. */
+  clues: string[];
+  deal: Deal;
+  /** What's left to spend. Null when nobody is counting. */
+  money: number | null;
   done: number;
   total: number;
   /** level is the one they picked. isShown: the whole line was on the screen. */
   onAnswer: (answer: T, about: { level: Level; isShown: boolean }) => Answer;
-  /** What the line they were given does when they can't say it now. */
-  picked: () => T;
+  /** What the line they put together does when they can't say it now. reply is which good answer it was. */
+  picked: (reply: string) => T;
   onMessages: (messages: Message[]) => void;
   /** They've said goodbye. */
   onOver: () => void;
 }) {
-  const who = WHO[scene].voice;
   const best = useBest();
-  const lesson = useLesson(voice, who, onOver);
+  const errands = useVisits().errand;
+  const lesson = useLesson(voice, onOver);
   const tip = useTip();
   const [reaction, setReaction] = useState(WAITING);
   const [face, setFace] = useState<Face>(WAITING.first);
@@ -51,6 +61,9 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const [start, setStart] = useState<{ level: Level; best: Best }>({ level: 1, best: {} });
   const [goes, setGoes] = useState<string[]>([]);
   const { round, result } = lesson;
+  /** After the last answer, it's whoever is saying goodbye. */
+  const at = round?.scene ?? scene;
+  const who = WHO[at].voice;
   const level = levelFor(best, scene, task.id, start.level);
   const { help, more, reset: resetHelp } = useHelp(task.id, STARTS[level]);
   const build = useBuild(task, round?.line);
@@ -89,11 +102,12 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, { level: start.level, isShown });
     if (did) {
       const isGiven = did === task.id;
-      achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && isShown) });
+      achieve(did, { level: isGiven ? level : levelFor(best, scene, did, start.level), isOwn: isSaid && !(isGiven && isShown), clues: isGiven ? clues : cluesOf(scene, did) });
       setGoes((all) => [...all.filter((id) => id !== did), did]);
     }
     if (!isSaid) pass();
     else if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
+    if (next) moveTo(next.scene);
     onMessages(messages);
     setReaction(reaction);
     setFace(reaction.first);
@@ -115,7 +129,8 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   function check() {
     lesson.hush();
     mic.setNotice(null);
-    if (build.check()) take(picked(), false);
+    const reply = build.check();
+    if (reply !== null) take(picked(reply), false);
     // He shakes his head, and keeps the face he had.
     else setReaction({ ...reaction, gesture: "shake" });
   }
@@ -125,8 +140,17 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     setQuiet(!isQuiet);
   }
 
+  const how = mic.notice ? "unheard" : build.isWrong ? "wrong" : result?.kind;
+  const phase: Phase = round?.isLast ? "complete"
+    : mic.state === "thinking" ? "checking"
+    : mic.state !== "idle" ? "listening"
+    : how === "wrong" ? "retry"
+    : how === "unheard" ? "unheard"
+    : how ? "accepted" : "asking";
+
   const talk: Talk = {
-    scene,
+    scene: at,
+    stage: { scene: at, round: task.id, phase, reply: (phase === "accepted" || phase === "complete") && result?.reply || null, deal, money },
     round,
     // A problem with the microphone is about now, and this is about the last answer.
     result: mic.notice ? null : result,
@@ -179,8 +203,9 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     talk,
     /** What to look back on. It stays after they leave, for the ending. */
     summary: {
-      takeaway: takeawayOf(scene, goes, start.level, best),
-      level: levelEnd(scene, start.level, start.best, best),
+      takeaway: takeawayOf(spot, goes, start.level, best, errands),
+      /** Null after an errand, which has no levels. */
+      level: spot === "errand" ? null : levelEnd(spot, start.level, start.best, best),
     },
     /** Starts from the first round. */
     begin(first: Round, level: Level) {

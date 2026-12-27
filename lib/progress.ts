@@ -1,6 +1,7 @@
 // What a learner has met, as a list of small events. No recordings, no transcripts, and no meanings,
 // so it doesn't matter which language they learn through. Levels are worked out from the events.
 
+import { NEIGHBOURHOODS } from "./neighbourhoods.ts";
 import type { Scene } from "./scene.ts";
 
 /**
@@ -27,7 +28,7 @@ export type Learned = {
 };
 
 /** The conversations on the street, in the order to do them. */
-export const SCENES: readonly Scene[] = ["auto", "coffee", "way", "house"];
+export const SCENES: readonly Scene[] = NEIGHBOURHOODS.flatMap(({ scenes }) => [...scenes]);
 
 /** The conversations they'd got to the end of, from before lines were saved. Null when nothing was. */
 export function parseFinished(saved: string | null): Scene[] | null {

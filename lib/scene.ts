@@ -10,8 +10,8 @@ export const MAX_REPLIES = 8;
 export const START_MONEY = 500;
 
 /** Where a conversation happens. Progress is saved with these, so don't rename one. */
-export type Scene = "auto" | "coffee" | "way" | "house";
-/** The ones that always go the same way. */
+export type Scene = "auto" | "coffee" | "way" | "house" | "fruit" | "shop" | "bus";
+/** All but the ride, which can go in any order. */
 export type Stop = Exclude<Scene, "auto">;
 
 export type Line = { kannada: string; roman: string; meaning: Meaning };
@@ -115,6 +115,23 @@ const FARE_WORDS: Record<number, [kannada: string, roman: string]> = {
   250: ["ಇನ್ನೂರ ಐವತ್ತು", "innoora aivattu"],
 };
 
+/** What everything else costs, up to where the fares start. */
+const PRICE_WORDS: Record<number, [kannada: string, roman: string]> = {
+  10: ["ಹತ್ತು", "hattu"],
+  20: ["ಇಪ್ಪತ್ತು", "ippattu"],
+  30: ["ಮೂವತ್ತು", "moovattu"],
+  40: ["ನಲವತ್ತು", "nalavattu"],
+  50: ["ಐವತ್ತು", "aivattu"],
+  60: ["ಅರವತ್ತು", "aravattu"],
+  70: ["ಎಪ್ಪತ್ತು", "eppattu"],
+  80: ["ಎಂಬತ್ತು", "embattu"],
+  90: ["ತೊಂಬತ್ತು", "tombattu"],
+  100: ["ನೂರು", "nooru"],
+  110: ["ನೂರಾ ಹತ್ತು", "noora hattu"],
+};
+/** Every price there are words for. */
+export const PRICES = [PRICE_WORDS, FARE_WORDS].flatMap(Object.keys).map(Number);
+
 export const FARES = Object.keys(FARE_WORDS).map(Number);
 
 export function isFare(value: unknown): value is number {
@@ -123,7 +140,7 @@ export function isFare(value: unknown): value is number {
 
 /** How a fare appears in each version of a line, so the screen can point it out. */
 export function fareText(fare: number): { kannada: string; roman: string; figure: string } {
-  const [kannada, roman] = FARE_WORDS[fare];
+  const [kannada, roman] = FARE_WORDS[fare] ?? PRICE_WORDS[fare];
   return { kannada, roman, figure: `₹${fare}` };
 }
 
@@ -133,7 +150,8 @@ export function fillFare(line: Line, fare: number): Line {
   const meanings = Object.entries(line.meaning).map(([language, text]) => [language, text.replaceAll("{fare}", figure)]);
   return {
     kannada: line.kannada.replaceAll("{fare}", kannada),
-    roman: line.roman.replaceAll("{fare}", roman),
+    // It can be the first word.
+    roman: line.roman.replace(/^\{fare\}/, roman[0].toUpperCase() + roman.slice(1)).replaceAll("{fare}", roman),
     meaning: Object.fromEntries(meanings),
   };
 }

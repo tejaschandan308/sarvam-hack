@@ -16,6 +16,9 @@ const VOICES = {
   seller: "prajwal_kn_narration",
   /** Lakshmi, who helps at home. */
   helper: "sahana_kn_customer",
+  fruit: "yashas_kn_sales",
+  grocer: "darshan_kn_customer",
+  conductor: "manjunath_kn_ivr",
 } as const;
 export type Voice = keyof typeof VOICES;
 
@@ -82,7 +85,7 @@ async function run(audio: Blob, contentType: string, mode: "codemix" | "verbatim
 }
 
 // Slower for phrases the learner is about to copy.
-const USUAL_PACE = { driver: 1, tutor: 0.85, seller: 1, helper: 1 } as const;
+const USUAL_PACE = { driver: 1, tutor: 0.85, seller: 1, helper: 1, fruit: 1, grocer: 1, conductor: 1 } as const;
 
 /** Spoken Kannada as mp3. pace runs from 0.5 to 2. */
 export async function speak(text: string, voice: Voice, pace: number = USUAL_PACE[voice]): Promise<Buffer> {

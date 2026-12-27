@@ -39,21 +39,21 @@ export function Ending(props: Props) {
   );
 }
 
-function Celebration({ scene, ride, level, next, again, ...rest }: Props) {
+function Celebration({ spot, ride, money, level, opened, next, again, ...rest }: Props) {
   const t = useText();
-  const title = !ride ? t(PLACES[scene].done) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
+  const title = !ride ? t(PLACES[spot].done, { fare: `₹${money ?? 0}` }) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
     <>
-      <div className={`party ${scene}`} aria-hidden="true">
+      <div className={`party ${spot}`} aria-hidden="true">
         <i className="rays" />
         {Array.from({ length: 12 }, (_, i) => <i key={i} className="petal" />)}
-        <img className="prize" src={PLACES[scene].picture} width={512} height={512} alt="" />
+        <img className="prize" src={PLACES[spot].picture} width={512} height={512} alt="" />
         <img className="joy" src="/art/learning/joy.webp" width={512} height={512} alt="" />
       </div>
       <After
         title={title}
-        note={level.isNew || level.left.length > 0 ? <LevelNote {...level} /> : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
-        action={<Action icon={PLACES[next.scene].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.scene].go)}, {t("level", { n: next.level })}</Action>}
+        note={opened ? t("now-open", { place: t(opened) }) : level && (level.isNew || level.left.length > 0) ? <LevelNote {...level} /> : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
+        action={<Action icon={PLACES[next.spot].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.spot].go)}{next.level && `, ${t("level", { n: next.level })}`}</Action>}
         {...rest}
       />
     </>
@@ -61,7 +61,7 @@ function Celebration({ scene, ride, level, next, again, ...rest }: Props) {
 }
 
 /** What it did for the level: done, or which lines are still to say. */
-function LevelNote({ number, left }: Props["level"]) {
+function LevelNote({ number, left }: NonNullable<Props["level"]>) {
   const t = useText();
   const explain = useExplain();
   if (left.length === 0) return number === 3 ? t("last-level-done", { n: number }) : t("level-done", { n: number, next: number + 1 });
@@ -71,7 +71,7 @@ function LevelNote({ number, left }: Props["level"]) {
 }
 
 /** He leaves without you. It says why, and you can go straight back. */
-function DroveOff({ ride, again, scene, level, next, ...rest }: Props) {
+function DroveOff({ ride, again, spot, money, level, opened, next, ...rest }: Props) {
   const t = useText();
   const isBluff = ride!.exit === "bluff";
   return (

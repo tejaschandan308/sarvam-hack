@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Voice } from "./sarvam.ts";
-import type { Line } from "./scene.ts";
+import { WHO } from "./results.ts";
 import type { Result, Round } from "./talk.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
@@ -11,7 +10,7 @@ const OVER_AFTER_MS = 1_200;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Takes you through a conversation. They speak, you answer, and their reply is the next round. */
-export function useLesson(voice: VoicePlayer, who: Voice, onOver: () => void) {
+export function useLesson(voice: VoicePlayer, onOver: () => void) {
   const [round, setRound] = useState<Round | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
@@ -31,10 +30,10 @@ export function useLesson(voice: VoicePlayer, who: Voice, onOver: () => void) {
     voice.stop();
   }
 
-  async function say(line: Line) {
+  async function say({ scene, line }: Round) {
     setFailed(false);
     const mine = ++turn.current;
-    const ending = await voice.say(line.kannada, who);
+    const ending = await voice.say(line.kannada, WHO[scene].voice);
     if (mine !== turn.current) return false;
     if (ending === "failed") setFailed(true);
     return ending === "ended";
@@ -48,10 +47,10 @@ export function useLesson(voice: VoicePlayer, who: Voice, onOver: () => void) {
   }
 
   /** Their last line, and then on by itself once there's been time to take it in. */
-  async function sayGoodbye(line: Line, pauseMs = 0) {
+  async function sayGoodbye(to: Round, pauseMs = 0) {
     const mine = ++goodbye.current;
     setIsStuck(false);
-    const isOver = (pauseMs === 0 || (await afterPause(pauseMs))) && (await say(line)) && (await afterPause(OVER_AFTER_MS));
+    const isOver = (pauseMs === 0 || (await afterPause(pauseMs))) && (await say(to)) && (await afterPause(OVER_AFTER_MS));
     if (isOver) onOver();
     // Unless they're already saying it again.
     else if (mine === goodbye.current) setIsStuck(true);
@@ -63,9 +62,9 @@ export function useLesson(voice: VoicePlayer, who: Voice, onOver: () => void) {
     setResult(how);
     setFailed(false);
     setIsStuck(false);
-    if (pauseMs > 0) loadClip(to.line.kannada, who).catch(() => {});
-    if (to.isLast) await sayGoodbye(to.line, pauseMs);
-    else if (pauseMs === 0 || (await afterPause(pauseMs))) await say(to.line);
+    if (pauseMs > 0) loadClip(to.line.kannada, WHO[to.scene].voice).catch(() => {});
+    if (to.isLast) await sayGoodbye(to, pauseMs);
+    else if (pauseMs === 0 || (await afterPause(pauseMs))) await say(to);
   }
 
   function end() {
@@ -76,6 +75,6 @@ export function useLesson(voice: VoicePlayer, who: Voice, onOver: () => void) {
     goodbye.current++;
   }
 
-  const hear = () => void (round && (round.isLast ? sayGoodbye(round.line) : say(round.line)));
+  const hear = () => void (round && (round.isLast ? sayGoodbye(round) : say(round)));
   return { round, result, failed, isStuck, begin, end, hush, again: setResult, hear };
 }

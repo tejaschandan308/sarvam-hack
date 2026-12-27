@@ -33,9 +33,9 @@ look comes from `docs/learning` and `docs/clay`.
 ## Where things are
 
 - **Rules**: `lib/ride.ts` and `lib/stall.ts` say what each answer does, on top of `lib/negotiate.ts` and
-  `lib/coffee.ts`. `lib/journey.ts` says how far you've got. They are plain functions that never touch the browser, so the tests play whole conversations.
+  `lib/rounds.ts`. `lib/journey.ts` says how far you've got. They are plain functions that never touch the browser, so the tests play whole conversations.
 - **Running them**: `lib/useTalk.ts` runs either conversation: the voices, the microphone, the help, the reactions and
-  what gets noted. `lib/useRide.ts` and `lib/useCoffee.ts` give it the rules. `lib/useApp.ts` puts them together with
+  what gets noted. `lib/useRide.ts` and `lib/useStall.ts` give it the rules. `lib/useApp.ts` puts them together with
   the street, the menu, My Kannada and the settings.
 - **Drawing them**: `app/page.tsx` and `components`. They get everything as props and decide nothing.
   `lib/architecture.test.ts` fails if a component starts using the game's logic, or the logic a component.
@@ -62,7 +62,8 @@ the conversation is over. In Level 1 the whole line stays there, and its words t
 the line is blank. Cards count for Levels 1 and 2, not for Level 3, and no word counts as said. They follow the same
 bargaining rules, and checking them uses no Sarvam credits.
 
-The gold marker is the suggested next step: every place at Level 1, then every place at Level 2, then Level 3. Biscuit
+The gold marker is the suggested next step: Level 1 in Koramangala, Level 1 in Jayanagar and the errand, then every place at
+Level 2, then Level 3. Jayanagar opens once all four places in Koramangala are through Level 1, with cards or out loud. Biscuit
 waits by it. A conversation ends with what you got done, one thing to take with you, and what comes next. The thing to take
 away is never a line you're about to say on your own.
 
@@ -108,7 +109,23 @@ shows all of it, and the drive after a ride shows the same street from closer up
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`. The way home is in `lib/way.ts` and
-`content/way.json`. Your house help is in `lib/house.ts` and `content/house.json`. All three always go the same way, so they share `lib/rounds.ts`, `lib/stall.ts` and `/api/coffee`.
+`content/way.json`. Your house help is in `lib/house.ts` and `content/house.json`. The fruit seller, the grocery shop and the bus are
+`lib/fruit.ts`, `lib/shop.ts` and `lib/bus.ts`, with their lines beside the others. They all have a set order of questions, so they share
+`lib/rounds.ts`, `lib/trip.ts`, `lib/stall.ts` and `/api/coffee`.
+
+### Buying things, and visits that change
+
+What's being bought is a `Deal` in `lib/deal.ts`: the item, how much of it, the price asked, the price now and what was paid. Every
+price is plain code there. Which fruit, how many and how much money are read from the words themselves, not guessed by a model, and a
+request with an impossible deal is refused.
+
+After the first visit, one thing changes each time: bananas are sold out, you need only half a kilo, your turn is on the right. That's
+a twist, and it changes what the right answer is. `twistFor` in `lib/trip.ts` picks the next one, and skips any with a word you
+haven't met, unless he says it in his question. How often you've been somewhere is in the browser under `swalpa:visits:v1`.
+
+The ₹200 errand takes eight of the same questions from the bus, the fruit seller and the shop. The money is kept by the app. Asking for
+more fruit than leaves ₹30 for milk gets a kind no, and costs nothing. `lib/trip.test.ts` plays every way through every version, so
+nobody can end up short. What they say there counts for the places it came from.
 
 ## Languages and letters
 

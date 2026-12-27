@@ -3,10 +3,12 @@
 
 import { meaningOf, type Meaning } from "./explain.ts";
 import { hintFor, LESSON } from "./negotiate.ts";
+import { openHoods, type NeighbourhoodId, type Spot } from "./neighbourhoods.ts";
 import { PATTERNS } from "./patterns.ts";
 import { SCENES, type Event } from "./progress.ts";
-import { orderOf, ROUNDS, type OrderId } from "./rounds.ts";
+import { orderOf, ROUNDS, stopOf, type OrderId } from "./rounds.ts";
 import { PHRASES, type Intent, type Line, type Scene } from "./scene.ts";
+import { ERRAND_STEPS } from "./trip.ts";
 import { word } from "./words.ts";
 
 /** 1: read the line and say it. 2: put it together from cards. 3: say it on your own. */
@@ -80,7 +82,7 @@ export function placeOf(best: Best, scene: Scene): Place {
   };
 }
 
-/** What a conversation did for its level. */
+/** What a conversation did for its level. An errand has none. */
 export type LevelEnd = {
   number: Level;
   /** Done just now, for the first time. */
@@ -96,24 +98,38 @@ export function levelEnd(scene: Scene, number: Level, was: Best, best: Best): Le
 
 export type Journey = {
   places: Record<Scene, Place>;
-  /** What to do next. It's only a suggestion, and every place stays open. */
-  next: Scene;
+  /** The neighbourhoods that are open, in order. Once one is open, it stays open. */
+  hoods: NeighbourhoodId[];
+  /** The ₹200 errand opens once every place it goes to has been introduced. */
+  isErrandOpen: boolean;
+  /** The one thing to do next. It's only a suggestion, and everything that's open can be played. */
+  next: Spot;
   /** Levels behind you in every place together, out of how many. */
   done: number;
   total: number;
 };
 
-/** Every place at one level, and then every place at the next. After that, whichever they did longest ago. */
-export function journeyOf(best: Best): Journey {
+/**
+ * Every place in a neighbourhood at one level, then the next neighbourhood, and then every place at the next level.
+ * The errand comes once, as soon as it opens. After all of it, whichever they did longest ago.
+ * errands is how many of those they've finished.
+ */
+export function journeyOf(best: Best, errands = 0): Journey {
   const steps = SCENES.map((scene) => passed(best, scene));
+  const hoods = openHoods((scene) => passed(best, scene));
   const least = Math.min(...steps);
+  const isErrandOpen = least >= 1;
   const lastIn = (scene: Scene) => Math.max(...LINES[scene].map((id) => best[lineKey(scene, id)]?.time ?? 0));
   return {
     places: Object.fromEntries(SCENES.map((scene) => [scene, placeOf(best, scene)])) as Journey["places"],
+    hoods,
+    isErrandOpen,
     next:
-      least === LEVELS.length
-        ? SCENES.reduce((oldest, scene) => (lastIn(scene) < lastIn(oldest) ? scene : oldest))
-        : SCENES[steps.indexOf(least)],
+      isErrandOpen && errands === 0
+        ? "errand"
+        : least === LEVELS.length
+          ? SCENES.reduce((oldest, scene) => (lastIn(scene) < lastIn(oldest) ? scene : oldest))
+          : SCENES[steps.indexOf(least)],
     done: steps.reduce((sum, each) => sum + each, 0),
     total: LEVELS.length * SCENES.length,
   };
@@ -128,23 +144,30 @@ export type Takeaway = {
 type Spellings = Pick<Line, "roman" | "kannada">;
 
 /** A different one each time, starting with the one that's useful in the most places. */
-const TAKEAWAYS: Record<Scene, (keyof typeof PATTERNS)[]> = {
+const TAKEAWAYS: Record<Spot, (keyof typeof PATTERNS)[]> = {
   auto: ["ask_reduce", "meter", "too_costly", "destination"],
   coffee: ["sugar", "coffee", "pay"],
   way: ["left", "stop", "straight"],
   house: ["dayoff", "time", "clean"],
+  fruit: ["less", "settle", "price"],
+  shop: ["bag", "total", "rice"],
+  bus: ["tell", "going"],
+  errand: ["less", "settle"],
 };
 
 /**
  * Only from what they said, by the ids of the lines. They've just read it when the next conversation starts, so it's
  * never one they still have to say there on their own.
  */
-export function takeawayOf(scene: Scene, said: string[], level: Level, best: Best): Takeaway | null {
-  const { next, places } = journeyOf(best);
-  const toRecall = places[next].number === 3 ? leftIn(best, next, 3) : [];
-  const spoilt = new Set(toRecall.flatMap((id) => cluesOf(next, id)));
+export function takeawayOf(spot: Spot, said: string[], level: Level, best: Best, errands = 0): Takeaway | null {
+  const { next, places } = journeyOf(best, errands);
+  const spoilt = new Set(
+    next === "errand"
+      ? ERRAND_STEPS.flatMap((id) => cluesOf(stopOf(id), id))
+      : places[next].number === 3 ? leftIn(best, next, 3).flatMap((id) => cluesOf(next, id)) : [],
+  );
   const from = level - 1;
-  const all = TAKEAWAYS[scene];
+  const all = TAKEAWAYS[spot];
   const id = [...all.slice(from), ...all.slice(0, from)].find((each) => said.includes(each) && !PATTERNS[each]!.some((word) => spoilt.has(word)));
   if (!id) return null;
   const words = PATTERNS[id]!;

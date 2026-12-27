@@ -50,12 +50,13 @@ export type Detail = {
   shown: string[];
 };
 
-export function detailOf(id: string, events: Event[]): Detail {
+/** open is where they can go. */
+export function detailOf(id: string, events: Event[], open?: readonly Scene[]): Detail {
   const examples = examplesOf(learned(events).find((each) => each.word === id)!);
   return {
     note: meaningOf("notes", id),
     examples,
-    place: placeFor(id),
+    place: placeFor(id, open),
     shown: [id, ...examples.flatMap(({ line }) => idsIn(line.roman))],
   };
 }

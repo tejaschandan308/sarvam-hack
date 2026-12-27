@@ -14,7 +14,7 @@ export type Example = { scene: Scene; line: Line; voice: Voice };
 const SAMPLE_FARE = 150;
 
 const STOPS = Object.keys(ROUNDS) as Stop[];
-const ordersAt = (at: Stop) => ROUNDS[at].map(orderOf);
+const ordersAt = (at: Stop) => ROUNDS[at].map((id) => orderOf(id));
 const lines = (scene: Scene, voice: Voice, all: Line[]) => all.map((line): Example => ({ scene, line, voice }));
 
 const YOURS = [
@@ -45,7 +45,8 @@ export function examplesOf({ word, scenes, said }: Pick<Learned, "word" | "scene
 }
 
 const wordsAt = (at: Stop) => ordersAt(at).flatMap(({ says, reply }) => idsIn(`${says.roman} ${reply.roman}`));
-const AT = new Map(STOPS.toReversed().flatMap((at) => wordsAt(at).map((word) => [word, at] as const)));
+const AT = STOPS.map((at) => [at, new Set(wordsAt(at))] as const);
 
-/** The best place to use a word next. */
-export const placeFor = (word: string): Scene => AT.get(word) ?? "auto";
+/** The best place to use a word next, out of the ones that are open. */
+export const placeFor = (word: string, open: readonly Scene[] = SCENES): Scene =>
+  AT.find(([at, words]) => open.includes(at) && words.has(word))?.[0] ?? "auto";

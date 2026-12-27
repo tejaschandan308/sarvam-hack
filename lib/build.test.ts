@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerOf, backAfter, cardsFor, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, wordsOf, wrongIn } from "./build.ts";
+import { answerOf, backAfter, cardsFor, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, wordsOf, wrongIn, type Slot } from "./build.ts";
 import { ORDER_IDS } from "./coffee.ts";
-import { orderOf } from "./rounds.ts";
+import { orderOf, ROUNDS, type OrderId } from "./rounds.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { driverLine, hintFor, type Said } from "./negotiate.ts";
-import { OPENING_LINE, PHRASES, type Intent } from "./scene.ts";
+import { OPENING_LINE, PHRASES, type Intent, type Line } from "./scene.ts";
 import { isWord } from "./words.ts";
 
 const phrase = (intent: Intent) => PHRASES.find((each) => each.intent === intent)!;
 const ride = (intent: Intent) => slotsOf(phrase(intent), hintFor(phrase(intent)));
-const order = (id: (typeof ORDER_IDS)[number]) => slotsOf(orderOf(id).reply, orderOf(id).hint);
+const ALL = Object.values(ROUNDS).flat();
+const order = (id: OrderId) => slotsOf(orderOf(id).reply, orderOf(id).hint);
 
 test("a short line is built whole, and a long one keeps the words that matter least", () => {
   assert.deepEqual(answerOf(ride("too_costly")), ["tumba", "jaasti", "aaytu"]);
@@ -25,11 +26,11 @@ test("every line has something to choose from, four cards at most, and only word
     { slots: ride("destination"), theirs: OPENING_LINE },
     ...PHRASES.filter(({ intent }) => intent !== "destination").flatMap(({ intent }) =>
       (["quote", "drop", "hold", "repeat", "lowball", "last_price"] as Said[]).map((move) => ({ slots: ride(intent), theirs: driverLine(move, 200) }))),
-    ...ORDER_IDS.map((id) => ({ slots: order(id), theirs: orderOf(id).says })),
+    ...ALL.map((id) => ({ slots: order(id), theirs: orderOf(id).says, others: orderOf(id).others })),
   ];
-  for (const { slots, theirs } of rounds) {
+  for (const { slots, theirs, others } of rounds as { slots: Slot[]; theirs: Line; others?: string[] }[]) {
     const answer = answerOf(slots);
-    const cards = cardsFor(slots, theirs);
+    const cards = cardsFor(slots, theirs, others);
     const about = `${answer} from ${cards}`;
     assert.ok(answer.length > 0 && cards.length > answer.length, about);
     assert.ok(cards.length <= 4 && new Set(cards).size === cards.length, about);
@@ -85,7 +86,7 @@ test("when the line is one word, a hint takes away a wrong card, and never leave
 test("on their own, a hint gives every word and what it means, but not the order", () => {
   const { reply } = orderOf("sugar");
   assert.deepEqual(wordsOf(reply).map(({ roman }) => roman), ["haaki", "kadime", "sakkare", "swalpa"]);
-  for (const line of [...PHRASES, ...ORDER_IDS.map((id) => orderOf(id).reply)]) {
+  for (const line of [...PHRASES, ...ALL.map((id) => orderOf(id).reply)]) {
     const words = wordsOf(line);
     assert.ok(words.length > 0 && words.every(({ meaning }) => meaning.en), line.roman);
     assert.equal(new Set(words.map(({ kannada }) => kannada)).size, words.length, line.roman);

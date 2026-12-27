@@ -22,6 +22,14 @@ export const PATTERNS: Partial<Record<Intent | OrderId, string[]>> = {
   clean: ["gudisi"],
   time: ["gantege"],
   dayoff: ["paravaagilla"],
+  price: ["eshtu", "aagutte"],
+  less: ["swalpa", "kadime"],
+  settle: ["togolli"],
+  rice: ["kodi"],
+  bag: ["beda"],
+  total: ["maadla"],
+  going: ["hogutta"],
+  tell: ["bandaaga"],
 };
 
 /** After that they've got it, and it would only be more to read. */

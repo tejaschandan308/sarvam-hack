@@ -129,9 +129,9 @@ button:disabled { cursor: default; }
 
 /* ---- The street ---- */
 
-.stage.home, .stage.pushing-in { --district: max(100cqw, 50cqh); }
+.stage.home, .stage.pushing-in { --district: max(100cqw, 50cqh); --above: calc((2 * var(--district) - 100cqh) * 0.6); }
 /* When it's taller than the screen, more is cut from the sky than from the auto stand. */
-.district { position: absolute; top: calc((100cqh - 2 * var(--district)) * 0.6); left: 50%; width: var(--district); aspect-ratio: 887 / 1774; translate: -50%; transform-origin: var(--x) var(--y); }
+.district { position: absolute; top: calc(-1 * var(--above)); left: 50%; width: var(--district); aspect-ratio: 887 / 1774; translate: -50%; transform-origin: var(--x) var(--y); }
 .district > img:first-child { display: block; width: 100%; height: 100%; }
 .district::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 49% 28%, #ffbd4736, transparent 6%), radial-gradient(ellipse at 74% 51%, #ffae342d, transparent 16%); pointer-events: none; animation: glow 3.9s infinite alternate; }
 @keyframes glow { from { opacity: 0.3; } }
@@ -145,6 +145,8 @@ button:disabled { cursor: default; }
 .topbar { position: relative; z-index: 2; flex: none; padding: max(1.1rem, env(safe-area-inset-top)) var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-s); color: var(--on-navy); }
 .topbar .kicker { color: var(--gold-soft); }
 .topbar h2 { font-size: min(2.05rem, 8.2vw); }
+.other-hood { min-height: 2.75rem; margin: -0.35rem 0 -0.8rem; display: flex; align-items: center; gap: 0.15rem; color: var(--gold-soft); font-size: min(1.05rem, 4.4vw); font-weight: 700; }
+.other-hood .icon { width: 1.1em; height: 1.1em; }
 .topbar h2:lang(en) { letter-spacing: -0.02em; }
 .topbar h2:not(:lang(en)) { font-size: min(1.9rem, 7.4vw); }
 .language { min-height: 2.75rem; padding: 0 min(0.95rem, 3.8vw); display: flex; align-items: center; gap: 0.45rem; border: 1px solid var(--rim); border-radius: 2rem; background: #15233ae6; font-size: min(1.05rem, 4.5vw); font-weight: 700; }
@@ -184,6 +186,15 @@ button:disabled { cursor: default; }
 .marker.house::after { right: 1.8rem; }
 .marker.way { top: 75%; right: var(--near); }
 .marker.way::after { right: 4.2rem; }
+.marker.fruit { top: max(28%, 15.2rem + var(--above)); left: var(--near); }
+.marker.fruit::after { left: 3.4rem; }
+/* These two stay clear of the header on a small phone. */
+.marker.bus { top: max(20%, 11.4rem + var(--above)); right: var(--near); }
+.marker.bus::after { right: 4.2rem; }
+.marker.shop { top: 75%; right: var(--near); }
+.marker.shop::after { right: 4.2rem; }
+.marker.errand { top: 63.5%; left: var(--near); }
+.marker.errand::after { left: 5.4rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
 .marker:active { filter: brightness(0.92); }
 
@@ -208,7 +219,7 @@ button:disabled { cursor: default; }
 
 /* ---- Talking to someone: they fill the screen, and your turn is at the bottom ---- */
 
-.stage.talk, .stage.coffee, .stage.way, .stage.house { --tall: 79cqh; overflow: hidden auto; }
+.stage.talk { --tall: 79cqh; overflow: hidden auto; }
 .portrait { position: absolute; inset: 0 0 auto; height: var(--tall); overflow: hidden; }
 /* A square as tall as the portrait. The head is placed on it in the picture's own proportions, and turns at the neck. */
 .character { --size: max(100cqw, var(--tall)); position: absolute; top: calc((var(--tall) - var(--size)) * 0.3); left: calc((100cqw - var(--size)) * var(--from-left)); width: var(--size); height: var(--size); }
@@ -218,6 +229,10 @@ button:disabled { cursor: default; }
 /* With nothing left to answer, they come closer and fill the screen. */
 .stage:not(:has(.panel)) { --tall: 100cqh; }
 .portrait, .character { transition: height 0.5s ease-out, width 0.5s ease-out, left 0.5s ease-out; }
+/* Part of the street, until they have a picture. */
+.character.scenery { --from-left: 0.5; background: url(/art/explore/street.webp) no-repeat; }
+.character.fruit { background-size: 330% auto; background-position: 7.5% 32.8%; }
+.character.bus { background-size: 260% auto; background-position: 92% 12%; }
 .character img { width: 100%; height: 100%; }
 .portrait::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f1c3180, transparent 20%, transparent 70%, #0f1c3180); }
 .head { position: absolute; }
@@ -404,6 +419,7 @@ button:disabled { cursor: default; }
 .examples .sentence { font-size: min(1.15rem, 5vw); font-weight: 700; }
 /* Always in reach, even when large text makes the sheet scroll. */
 .detail .action, .lesson .action { position: sticky; bottom: 0.4rem; }
+.lesson > p + .action { margin-top: 1.1rem; }
 .detail .action { margin-top: 1rem; }
 
 /* ---- What comes up from the bottom ---- */

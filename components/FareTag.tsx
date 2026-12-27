@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "../lib/prefersStill.ts";
 import { Icon } from "./Icon.tsx";
+import { useText } from "./useExplain.ts";
 
 const COUNT_MS = 900;
 const GREEN_MS = 2_600;
 
-/** What he's asking for now, in the picture next to him. When you bring it down, you see it fall. */
-export function FareTag({ fare, isAgreed }: { fare: number; isAgreed: boolean }) {
+/**
+ * What he's asking for now, in the picture next to him. When you bring it down, you see it fall. On an errand it's your
+ * own money, so when it falls you've paid, and that isn't a win.
+ */
+export function FareTag({ amount: fare, isAgreed, isYours }: { amount: number; isAgreed: boolean; isYours: boolean }) {
   const [shown, setShown] = useState(fare);
   const [drop, setDrop] = useState(0);
   const before = useRef(fare);
@@ -34,9 +38,11 @@ export function FareTag({ fare, isAgreed }: { fare: number; isAgreed: boolean })
     };
   }, [fare]);
 
-  const isWon = drop > 0 || isAgreed;
+  const t = useText();
+  const isWon = !isYours && (drop > 0 || isAgreed);
   return (
     <div className={isWon ? "fare-tag won" : "fare-tag"}>
+      {isYours && <span className="sr-only">{t("money-left")} </span>}
       {isWon && <Icon name="check" />}
       ₹{shown}
       {drop > 0 && <i key={fare}>−₹{drop}</i>}

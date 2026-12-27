@@ -1,6 +1,7 @@
 "use client";
 
 import type { Level, Place } from "../lib/journey.ts";
+import type { Spot } from "../lib/neighbourhoods.ts";
 import type { Scene } from "../lib/scene.ts";
 import { Action } from "./Action.tsx";
 import { Icon } from "./Icon.tsx";
@@ -10,18 +11,24 @@ import { useText } from "./useExplain.ts";
 
 const NAMES = { 1: "level-1", 2: "level-2", 3: "level-3" } as const;
 
-/** What you're about to do, and its three levels: the ones behind you, the one you're at, and what's still locked. */
+/** What you're about to do, and its three levels: the ones behind you, the one you're at, and what's still locked. An errand has none. */
 export function LessonSheet({ scene, places, onStart, onClose }: {
   /** Null while it's closed. */
-  scene: Scene | null;
+  scene: Spot | null;
   places: Record<Scene, Place>;
-  onStart: (scene: Scene, level: Level) => void;
+  onStart: (spot: Spot, level?: Level) => void;
   onClose: () => void;
 }) {
   const t = useText();
-  const place = scene && places[scene];
+  const place = scene && scene !== "errand" ? places[scene] : null;
   return (
     <Sheet title={scene ? t(PLACES[scene].go) : ""} isOpen={scene !== null} onClose={onClose}>
+      {scene === "errand" && (
+        <div className="lesson">
+          <p>{t(PLACES.errand.goal)}</p>
+          <Action icon="arrow" onClick={() => onStart("errand")}>{t("start-errand")}</Action>
+        </div>
+      )}
       {scene && place && (
         <div className="lesson">
           <p>{t(PLACES[scene].goal)}</p>

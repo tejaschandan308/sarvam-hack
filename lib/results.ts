@@ -36,8 +36,9 @@ export type TurnResult =
 /**
  * mistake: he understood, but there is a better way to say it.
  * spoken: the same reply in Kannada script, only for letters that are made from that.
+ * reply: which of the good answers it was, by its id. Null when it wasn't one.
  */
-export type CoffeeResult = { heard: null } | { heard: string; spoken: string; outcome: Outcome; mistake: boolean };
+export type CoffeeResult = { heard: null } | { heard: string; spoken: string; outcome: Outcome; reply: string | null; mistake: boolean };
 
 /** Who you talk to in each place. */
 export const WHO = {
@@ -45,6 +46,9 @@ export const WHO = {
   coffee: { place: "darshini", speaker: "coffee-seller", voice: "seller" },
   way: { place: "manju", speaker: "manju", voice: "driver" },
   house: { place: "lakshmi", speaker: "lakshmi", voice: "helper" },
+  fruit: { place: "fruit-stall", speaker: "fruit-seller", voice: "fruit" },
+  shop: { place: "grocery-shop", speaker: "shopkeeper", voice: "grocer" },
+  bus: { place: "the-bus", speaker: "conductor", voice: "conductor" },
 } satisfies Record<Scene, { place: TextId; speaker: TextId; voice: Voice }>;
 
 export type Message =

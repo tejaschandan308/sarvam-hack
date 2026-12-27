@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { journeyOf, type Level } from "./journey.ts";
-import { useBest, useProgress, useSeen, visit } from "./learning.ts";
+import { finishVisit, useBest, useProgress, useSeen, useVisits, visit } from "./learning.ts";
+import { NEIGHBOURHOODS, type NeighbourhoodId, type Spot } from "./neighbourhoods.ts";
 import type { Choice } from "./negotiate.ts";
 import { detailOf, notebookOf } from "./notebook.ts";
 import { prefersStill } from "./prefersStill.ts";
 import { romansIn, WHO, type Message } from "./results.ts";
 import { outcomeOfRide, scoreOf } from "./ride.ts";
-import { MAX_REPLIES, OPENING_LINE, PHRASES, type Scene } from "./scene.ts";
-import { roundAt } from "./stall.ts";
+import { MAX_REPLIES, OPENING_LINE, PHRASES, type Line, type Scene } from "./scene.ts";
 import { useRide } from "./useRide.ts";
 import { useSettings } from "./useSettings.ts";
 import { useStall } from "./useStall.ts";
@@ -19,14 +19,13 @@ import { idsIn } from "./words.ts";
 
 const PUSH_IN_MS = 450;
 
-export type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "way" | "house" | "words";
+export type Screen = "home" | "pushing-in" | "talk" | "ending" | "words";
 export type Tab = "explore" | "words";
 /** What the sheet over the screen shows. menu is the list of the others. */
 export type View = "menu" | "choices" | "original" | "phrases" | "chat" | "help" | "language" | "review";
 
 /** What they say first, for the conversation in the menu. */
-const openingOf = (scene: Scene): Message =>
-  ({ from: "them", scene, line: scene === "auto" ? OPENING_LINE : roundAt(0, scene).line, fare: null });
+const openingOf = ({ scene, line }: { scene: Scene; line: Line }): Message => ({ from: "them", scene, line, fare: null });
 
 /**
  * The whole app without how it looks: which screen you're on, the conversations, the menu, your words and
@@ -34,18 +33,21 @@ const openingOf = (scene: Scene): Message =>
  */
 export function useApp() {
   const [screen, setScreen] = useState<Screen>("home");
-  /** Who you're walking up to. */
-  const [toward, setToward] = useState<{ scene: Scene; level: Level }>({ scene: "auto", level: 1 });
+  /** Where you're going, or where you are. hoods is what was open when you set off. */
+  const [toward, setToward] = useState<{ spot: Spot; level: Level; hoods: NeighbourhoodId[] }>({ spot: "auto", level: 1, hoods: [] });
   const [messages, setMessages] = useState<Message[]>([]);
   const [view, setView] = useState<View | null>(null);
   const settings = useSettings();
   const voice = useVoice();
   const events = useProgress();
-  const journey = journeyOf(useBest());
+  const journey = journeyOf(useBest(), useVisits().errand);
   const onMessages = (more: Message[]) => setMessages((all) => [...all, ...more]);
   const ride = useRide({ voice, language: settings.language, onMessages, onOver: finish });
-  const about = { voice, script: settings.script, onMessages, onOver: finish };
-  const talks = { auto: ride, coffee: useStall("coffee", about), way: useStall("way", about), house: useStall("house", about) };
+  const stall = useStall({ voice, script: settings.script, onMessages, onOver: finish });
+  const { spot } = toward;
+  const isRide = spot === "auto";
+  /** Whichever conversation you're in, or were in last. */
+  const { talk, summary } = isRide ? ride : stall;
 
   // Have his first line ready, so he speaks the moment you walk up.
   useEffect(() => void loadClip(OPENING_LINE.kannada, "driver").catch(() => {}), []);
@@ -53,15 +55,16 @@ export function useApp() {
   useEffect(() => {
     if (screen !== "pushing-in") return;
     const timer = setTimeout(() => {
-      setScreen(toward.scene === "auto" ? "talk" : toward.scene);
-      talks[toward.scene].begin(toward.level);
+      setScreen("talk");
+      (isRide ? ride : stall).begin(toward.level);
     }, prefersStill() ? 0 : PUSH_IN_MS);
     return () => clearTimeout(timer);
   }, [screen]);
 
   function leaveTo(to: Screen) {
     setView(null);
-    for (const each of Object.values(talks)) each.end();
+    ride.end();
+    stall.end();
     setScreen(to);
   }
 
@@ -69,40 +72,49 @@ export function useApp() {
    * From the street or My Kannada. Without a level, it's the one they're at. justRead is what they were looking at,
    * which they can't recall a moment later.
    */
-  function go(to: Scene, { level = journey.places[to].number, justRead }: { level?: Level; justRead?: string[] } = {}) {
+  function go(to: Spot, { level = levelAt(to), justRead }: { level?: Level; justRead?: string[] } = {}) {
     leaveTo("pushing-in");
     ride.reset();
-    setToward({ scene: to, level });
-    setMessages([openingOf(to)]);
-    visit(to, justRead);
+    const first = walkUpTo(to, level);
+    setMessages([openingOf(first)]);
+    visit(first.scene, justRead);
     voice.unlock();
+  }
+
+  /** An errand plays every line at the level that line is at, so it's all up to them where they're ready for it. */
+  const levelAt = (to: Spot): Level => (to === "errand" ? 3 : journey.places[to].number);
+
+  function walkUpTo(to: Spot, level: Level) {
+    setToward({ spot: to, level, hoods: journey.hoods });
+    return to === "auto" ? { scene: to, line: OPENING_LINE } : stall.walkUpTo(to);
   }
 
   /** How it went stays, for the ending and the review. */
   function finish() {
+    finishVisit(spot);
     leaveTo("ending");
   }
 
   /** On to whatever is next, straight from the end of a conversation. */
   function carryOn() {
     const to = journey.next;
-    if (scene !== "auto" || to === "auto") return go(to, { justRead });
+    if (!isRide || to === "auto") return go(to, { justRead });
     // Straight after a ride, the review still has it.
-    leaveTo(to);
-    onMessages([openingOf(to)]);
-    visit(to, justRead);
-    talks[to].begin(journey.places[to].number);
+    leaveTo("talk");
+    const level = levelAt(to);
+    const first = walkUpTo(to, level);
+    onMessages([openingOf(first)]);
+    visit(first.scene, justRead);
+    stall.begin(level, first);
   }
 
   // The menu is about whoever you're with, and after a ride, about him.
   const scene: Scene = messages.at(-1)?.scene ?? "auto";
-  const { talk, summary } = talks[scene];
   /** On the screen right before the next conversation, so they can't recall it there. */
   const justRead = summary.takeaway?.words ?? [];
-  const isRide = scene === "auto";
   const { game } = ride.ride;
   const said = messages.findLast((message) => message.from === "them")?.line ?? OPENING_LINE;
-  const here = messages.filter((message) => message.scene === scene);
+  const here = messages.filter((message) => (message.scene === "auto") === isRide);
   const views: View[] = [
     ...(isRide && ride.choices.length > 0 ? ["choices" as const] : []),
     "original",
@@ -112,7 +124,7 @@ export function useApp() {
     "language",
     "help",
   ];
-  const isTalking = screen === "talk" || screen === "coffee" || screen === "way" || screen === "house";
+  const isTalking = screen === "talk";
   /** Your line, when all of it is there. */
   const yours = talk.task.line ?? talk.task.cards?.whole ?? null;
 
@@ -131,35 +143,39 @@ export function useApp() {
     playback: { speaking: voice.speaking, play: voice.play, stop: voice.stop },
     /** The street. */
     street: {
-      toward: toward.scene,
+      toward: spot,
       next: journey.next,
       isAllDone: journey.done === journey.total,
       places: journey.places,
+      hoods: journey.hoods,
+      isErrandOpen: journey.isErrandOpen,
       language: LANGUAGES[settings.language].name,
     },
     go,
     openTab: (tab: Tab) => leaveTo(tab === "words" ? "words" : "home"),
-    /** With Manju. */
-    ride: { talk: ride.talk, fare: game.fare, isAgreed: game.status === "deal" },
-    /** At the stall. */
-    coffee: { talk: talks.coffee.talk },
-    /** On the way home. */
-    way: { talk: talks.way.talk },
-    /** With Lakshmi. */
-    house: { talk: talks.house.talk },
+    /** Whoever you're talking to. */
+    talk,
+    /** What to show next to them: his fare, or what's left to spend on an errand. Null when there's neither. */
+    tag: isRide
+      ? game.fare === null ? null : { amount: game.fare, isAgreed: game.status === "deal", isYours: false }
+      : stall.money === null ? null : { amount: stall.money, isAgreed: false, isYours: true },
     /** Leaves for the ending, when it doesn't happen by itself. */
     finish,
     /** After any of them. ride is null after the others. */
     ending: {
-      scene,
+      spot,
       ride: isRide ? outcomeOfRide(ride.ride) : null,
+      /** What's left after an errand. */
+      money: stall.money,
       ...summary,
-      next: { scene: journey.next, level: journey.places[journey.next].number, go: carryOn },
+      /** The neighbourhood that just opened, if one did. */
+      opened: journey.hoods.find((hood) => !toward.hoods.includes(hood)) ?? null,
+      next: { spot: journey.next, level: journey.next === "errand" ? null : journey.places[journey.next].number, go: carryOn },
       /** The same level once more. */
-      again: () => go(scene, { level: summary.level.number }),
+      again: () => go(spot, { level: toward.level }),
     },
     /** My Kannada. */
-    words: { ...notebookOf(events), detailOf: (id: string) => detailOf(id, events) },
+    words: { ...notebookOf(events), detailOf: (id: string) => detailOf(id, events, NEIGHBOURHOODS.filter(({ id }) => journey.hoods.includes(id)).flatMap(({ scenes }) => [...scenes])) },
     /** The sheet. view is null while it's closed. */
     sheet: {
       view,
@@ -184,7 +200,7 @@ export function useApp() {
         hasHint: talk.getHelp !== null,
         canBeQuiet: talk.quiet !== null && !talk.quiet.isOn,
         /** Only at the last level can a reply be wasted. */
-        replies: isRide && summary.level.number === 3 ? { left: game.repliesLeft, total: MAX_REPLIES } : null,
+        replies: isRide && toward.level === 3 ? { left: game.repliesLeft, total: MAX_REPLIES } : null,
       },
       review: { score: scoreOf(game, messages), messages },
       pickLanguage(next: Language) {
