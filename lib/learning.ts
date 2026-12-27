@@ -81,9 +81,9 @@ export function parseVisits(saved: string | null): Visits {
 
 /** They got to the end of one. */
 export function finishVisit(spot: Spot) {
-  // Read again first, in case another tab has saved something since.
-  visits = null;
-  visits = { ...visitsSoFar(), [spot]: (visitsSoFar()[spot] ?? 0) + 1 };
+  // Not worked out again from their lines, because this conversation has just added some. Another tab may have saved more.
+  const known = { ...visitsSoFar(), ...parseVisits(read(VISITS)) };
+  visits = { ...known, [spot]: (known[spot] ?? 0) + 1 };
   write(VISITS, JSON.stringify(visits));
   tellAll();
 }

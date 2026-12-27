@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { examplesOf, placeFor } from "./examples.ts";
-import { achieve as achieveWith, bestSoFar, hear, progress, say, see, visit } from "./learning.ts";
+import { achieve as achieveWith, bestSoFar, finishVisit, hear, parseVisits, progress, say, see, visit, visitsSoFar } from "./learning.ts";
 import { learned, parse, parseFinished } from "./progress.ts";
 import { cluesOf, type Level } from "./journey.ts";
 import type { Scene } from "./scene.ts";
@@ -151,4 +151,33 @@ test("lines are remembered until you leave when the browser won't save", () => {
   isBlocked = true;
   achieve("accept", { level: 3, isOwn: true });
   assert.equal(bestSoFar()["auto/accept"].how, "memory");
+});
+
+test("anyone who had been somewhere before visits were counted gets something different the next time", () => {
+  visit("coffee");
+  achieve("coffee", { level: 1, isOwn: false });
+  assert.equal(visitsSoFar().coffee, 1);
+  finishVisit("coffee");
+  finishVisit("errand");
+  assert.deepEqual([visitsSoFar().coffee, visitsSoFar().errand], [2, 1]);
+  // Somewhere new, the lines they've just said don't count as an earlier visit.
+  visit("fruit");
+  achieveWith("pick", { level: 1, isOwn: false, clues: [] });
+  finishVisit("fruit");
+  assert.equal(visitsSoFar().fruit, 1);
+});
+
+test("damaged visits are left out, and the good ones are kept", () => {
+  assert.deepEqual(parseVisits('{"way":2,"fruit":-1,"shop":"3","bus":1.5,"errand":1}'), { way: 2, errand: 1 });
+  for (const bad of [null, "", "{", "null", "[2]", "7"]) assert.deepEqual(parseVisits(bad), {});
+});
+
+test("fruit bought with cards counts for the first two levels, never as said on their own", () => {
+  visit("fruit");
+  const clues = ["baalehannu"];
+  assert.deepEqual(([1, 2, 3] as const).map((level) => achieveWith("pick", { level, isOwn: false, clues })), ["read", "hint", "hint"]);
+  assert.equal(achieveWith("pick", { level: 3, isOwn: true, clues }), "memory");
+  // Doing it with cards again later takes nothing away.
+  achieveWith("pick", { level: 1, isOwn: false, clues });
+  assert.equal(bestSoFar()["fruit/pick"].how, "memory");
 });
