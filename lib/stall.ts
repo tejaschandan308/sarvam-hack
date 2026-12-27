@@ -1,4 +1,4 @@
-// The coffee stall and the way home: what each answer does, and what to say next. The rounds are in coffee.ts and way.ts.
+// The coffee stall, the way home and your house help: what each answer does, and what to say next. The rounds are in coffee.ts, way.ts and house.ts.
 // Nothing here touches the browser, so all of it can be tested.
 
 import { text } from "./explain.ts";

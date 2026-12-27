@@ -19,7 +19,7 @@ import { idsIn } from "./words.ts";
 
 const PUSH_IN_MS = 450;
 
-export type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "way" | "words";
+export type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "way" | "house" | "words";
 export type Tab = "explore" | "words";
 /** What the sheet over the screen shows. menu is the list of the others. */
 export type View = "menu" | "choices" | "original" | "phrases" | "chat" | "help" | "language" | "review";
@@ -45,7 +45,7 @@ export function useApp() {
   const onMessages = (more: Message[]) => setMessages((all) => [...all, ...more]);
   const ride = useRide({ voice, language: settings.language, onMessages, onOver: finish });
   const about = { voice, script: settings.script, onMessages, onOver: finish };
-  const talks = { auto: ride, coffee: useStall("coffee", about), way: useStall("way", about) };
+  const talks = { auto: ride, coffee: useStall("coffee", about), way: useStall("way", about), house: useStall("house", about) };
 
   // Have his first line ready, so he speaks the moment you walk up.
   useEffect(() => void loadClip(OPENING_LINE.kannada, "driver").catch(() => {}), []);
@@ -112,7 +112,7 @@ export function useApp() {
     "language",
     "help",
   ];
-  const isTalking = screen === "talk" || screen === "coffee" || screen === "way";
+  const isTalking = screen === "talk" || screen === "coffee" || screen === "way" || screen === "house";
   /** Your line, when all of it is there. */
   const yours = talk.task.line ?? talk.task.cards?.whole ?? null;
 
@@ -145,6 +145,8 @@ export function useApp() {
     coffee: { talk: talks.coffee.talk },
     /** On the way home. */
     way: { talk: talks.way.talk },
+    /** With Lakshmi. */
+    house: { talk: talks.house.talk },
     /** Leaves for the ending, when it doesn't happen by itself. */
     finish,
     /** After any of them. ride is null after the others. */

@@ -15,6 +15,7 @@ import { useText } from "./useExplain.ts";
 const STOPS = {
   auto: { biscuit: [41, 74.2], door: [23, 73] },
   coffee: { biscuit: [47.5, 58.5], door: [68, 52] },
+  house: { biscuit: [59, 35.5], door: [88, 31] },
   way: { biscuit: [66, 81.5], door: [70, 78] },
 } as const;
 
@@ -50,7 +51,7 @@ export function Explore({ toward, next, isAllDone, places, onGo, onTab, language
     const from = wasAt;
     wasAt = next;
     if (!from || from === next || prefersStill()) return;
-    const steps = from === "way" || next === "way" ? [] : from === "auto" ? TRAIL : TRAIL.toReversed();
+    const steps = from === "auto" && next === "coffee" ? TRAIL : from === "coffee" && next === "auto" ? TRAIL.toReversed() : [];
     const way = [STOPS[from].biscuit, ...steps, STOPS[next].biscuit];
     biscuit.current!.animate(way.map(spot), { duration: WALK_MS, easing: "ease-in-out" });
   }, []);

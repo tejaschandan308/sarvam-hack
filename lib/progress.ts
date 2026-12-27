@@ -27,7 +27,7 @@ export type Learned = {
 };
 
 /** The conversations on the street, in the order to do them. */
-export const SCENES: readonly Scene[] = ["auto", "coffee", "way"];
+export const SCENES: readonly Scene[] = ["auto", "coffee", "way", "house"];
 
 /** The conversations they'd got to the end of, from before lines were saved. Null when nothing was. */
 export function parseFinished(saved: string | null): Scene[] | null {

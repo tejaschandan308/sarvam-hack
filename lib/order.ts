@@ -1,4 +1,4 @@
-// One round of a conversation that always goes the same way, like the coffee stall and the way home.
+// One round of a conversation that always goes the same way, like the coffee stall or your house help.
 
 import type { Reply } from "./beat.ts";
 import { meaningOf, type Meaning } from "./explain.ts";

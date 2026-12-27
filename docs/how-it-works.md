@@ -101,13 +101,14 @@ check sees it. Stars count both the fare and how many sentences were correct.
 
 The people and autos are in `public/art/clay`, from the design in `docs/clay`. The `manju` files are its `listen`,
 `quote` and `laugh` pictures with his head cut out, so it can move, and the auto painted in behind it. The `seller`
-files are its `coffee` picture done the same way. The street in
+files are its `coffee` picture done the same way. The `lakshmi` files were made with an image model to match, and cut
+out the same way. The street in
 `public/art/explore` is the one from `docs/explore` with its shine and road reflections toned down. Explore
 shows all of it, and the drive after a ride shows the same street from closer up (`components/World.tsx`).
 
 The phrases, fares and driver's lines are in `lib/scene.ts` and `lib/negotiate.ts`.
 The coffee stall is in `lib/coffee.ts`, and its lines are in `content/coffee.json`. The way home is in `lib/way.ts` and
-`content/way.json`. Both always go the same way, so they share `lib/rounds.ts`, `lib/stall.ts` and `/api/coffee`.
+`content/way.json`. Your house help is in `lib/house.ts` and `content/house.json`. All three always go the same way, so they share `lib/rounds.ts`, `lib/stall.ts` and `/api/coffee`.
 
 ## Languages and letters
 

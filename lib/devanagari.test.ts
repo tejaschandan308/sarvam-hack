@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
+import house from "../content/house.json" with { type: "json" };
 import way from "../content/way.json" with { type: "json" };
 import { inDevanagari } from "./devanagari.ts";
 import { LANGUAGES } from "./explain.ts";
@@ -36,7 +37,7 @@ test("every line has the same words in both spellings, so each one can be tapped
     OPENING_LINE,
     ...PHRASES,
     ...(Object.keys(DRIVER_LINES) as Said[]).flatMap((move) => FARES.map((fare) => driverLine(move, fare))),
-    ...[...coffee, ...way].map(({ text, roman }) => ({ kannada: text, roman })),
+    ...[...coffee, ...way, ...house].map(({ text, roman }) => ({ kannada: text, roman })),
   ];
   const ids = (text: string) => wordsIn(text).map(({ word }) => word && (word.id ?? "price"));
   for (const { roman, kannada } of lines) assert.deepEqual(ids(kannada), ids(roman), roman);

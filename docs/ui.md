@@ -35,6 +35,7 @@ Getting around should take almost no thought. One objective, one gold button, an
 | `talk` | `Conversation` with Manju | `app.ride.talk`, plus the fare for `FareTag` |
 | `coffee` | `Conversation` with the seller | `app.coffee.talk` |
 | `way` | `Conversation` with Manju, on the way home | `app.way.talk` |
+| `house` | `Conversation` with Lakshmi, your house help | `app.house.talk` |
 | `ending` | `Ending` | `app.ending`: which place, how the ride went, what it did for the `level`, the `takeaway`, and what's next |
 | `words` | `Notebook` | `app.words`: every word, today's words and a word's page |
 

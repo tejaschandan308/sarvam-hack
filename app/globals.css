@@ -180,6 +180,8 @@ button:disabled { cursor: default; }
 .marker.auto::after { left: 5.4rem; }
 .marker.coffee { top: 45.5%; right: var(--near); }
 .marker.coffee::after { right: 4.2rem; }
+.marker.house { top: 31%; right: var(--near); }
+.marker.house::after { right: 1.8rem; }
 .marker.way { top: 75%; right: var(--near); }
 .marker.way::after { right: 4.2rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
@@ -206,12 +208,13 @@ button:disabled { cursor: default; }
 
 /* ---- Talking to someone: they fill the screen, and your turn is at the bottom ---- */
 
-.stage.talk, .stage.coffee, .stage.way { --tall: 79cqh; overflow: hidden auto; }
+.stage.talk, .stage.coffee, .stage.way, .stage.house { --tall: 79cqh; overflow: hidden auto; }
 .portrait { position: absolute; inset: 0 0 auto; height: var(--tall); overflow: hidden; }
 /* A square as tall as the portrait. The head is placed on it in the picture's own proportions, and turns at the neck. */
 .character { --size: max(100cqw, var(--tall)); position: absolute; top: calc((var(--tall) - var(--size)) * 0.3); left: calc((100cqw - var(--size)) * var(--from-left)); width: var(--size); height: var(--size); }
 .character.manju { --from-left: 0.5; }
 .character.seller { --from-left: 0.72; }
+.character.lakshmi { --from-left: 0.5; }
 /* With nothing left to answer, they come closer and fill the screen. */
 .stage:not(:has(.panel)) { --tall: 100cqh; }
 .portrait, .character { transition: height 0.5s ease-out, width 0.5s ease-out, left 0.5s ease-out; }
@@ -220,6 +223,7 @@ button:disabled { cursor: default; }
 .head { position: absolute; }
 .manju .head { left: 24.155%; top: 11.594%; width: 47.665%; height: 48.631%; }
 .seller .head { left: 48.309%; top: 10.306%; width: 38.647%; height: 39.936%; }
+.lakshmi .head { left: 28.385%; top: 7.292%; width: 42.969%; height: 46.094%; }
 .head, .head > div { transform-origin: 47% 92%; }
 .head > div { height: 100%; transition: transform 0.35s ease-out; }
 .head > .listening { transform: rotate(3deg) scale(1.04); }
@@ -343,6 +347,8 @@ button:disabled { cursor: default; }
 .party { container-type: size; }
 .prize { width: min(64cqw, 72cqh); left: 50%; bottom: 12cqh; translate: -80% 0; }
 .party.coffee .prize { width: min(52cqw, 60cqh); translate: -92% 0; }
+/* She stops at the waist, so she fades out there. */
+.party.house .prize { width: min(74cqw, 84cqh); translate: -72% 0; mask: linear-gradient(#000 72%, transparent 97%); }
 .joy { width: min(66cqw, 76cqh); left: 50%; bottom: 10cqh; translate: -17% 0; transform-origin: 50% 90%; animation: jump 0.7s 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 @keyframes jump { from { opacity: 0; transform: translateY(35%) scale(0.7) rotate(-8deg); } }
 .petal { position: absolute; top: -5%; left: var(--at); width: 0.7rem; height: 0.55rem; border-radius: 80% 20% 70% 30%; background: #f9a825; animation: fall 5.5s var(--wait) linear infinite backwards; }

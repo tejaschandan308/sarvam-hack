@@ -1,0 +1,14 @@
+[
+  { "id": "house/start", "voice": "helper", "text": "ನಮಸ್ಕಾರ! ಇವತ್ತು ಏನು ಮಾಡ್ಲಿ?", "roman": "Namaskara! Ivattu enu maadli?" },
+  { "id": "house/when", "voice": "helper", "text": "ಸರಿ. ನಾಳೆ ಯಾವಾಗ ಬರ್ಲಿ?", "roman": "Sari. Naale yaavaaga barli?" },
+  { "id": "house/leave", "voice": "helper", "text": "ಸರಿ. ನಾಡಿದ್ದು ರಜಾ ಬೇಕು.", "roman": "Sari. Naadiddu raja beku." },
+  { "id": "house/what", "voice": "helper", "text": "ಏನು ಮಾಡ್ಲಿ? ಹೇಳಿ.", "roman": "Enu maadli? Heli." },
+  { "id": "house/when-again", "voice": "helper", "text": "ಯಾವಾಗ? ಹೇಳಿ.", "roman": "Yaavaaga? Heli." },
+  { "id": "house/please", "voice": "helper", "text": "ರಜಾ ಕೊಡ್ತೀರಾ?", "roman": "Raja kodteera?" },
+  { "id": "house/unclear", "voice": "helper", "text": "ಏನಂದ್ರಿ? ಇನ್ನೊಂದ್ ಸಲ ಹೇಳಿ.", "roman": "Enandri? Innond sala heli." },
+  { "id": "house/english", "voice": "helper", "text": "ಸ್ವಲ್ಪ ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ.", "roman": "Swalpa Kannadadalli heli." },
+  { "id": "house/bye", "voice": "helper", "text": "ಧನ್ಯವಾದ! ನಾಳೆ ಬರ್ತೀನಿ.", "roman": "Dhanyavaada! Naale barteeni." },
+  { "id": "house/reply-clean", "voice": "tutor", "text": "ಮನೆ ಗುಡಿಸಿ, ಒರೆಸಿ.", "roman": "Mane gudisi, oresi." },
+  { "id": "house/reply-time", "voice": "tutor", "text": "ಎಂಟು ಗಂಟೆಗೆ ಬನ್ನಿ.", "roman": "Entu gantege banni." },
+  { "id": "house/reply-dayoff", "voice": "tutor", "text": "ಪರವಾಗಿಲ್ಲ, ರಜಾ ತಗೊಳ್ಳಿ.", "roman": "Paravaagilla, raja togolli." }
+]

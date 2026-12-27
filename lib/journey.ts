@@ -132,6 +132,7 @@ const TAKEAWAYS: Record<Scene, (keyof typeof PATTERNS)[]> = {
   auto: ["ask_reduce", "meter", "too_costly", "destination"],
   coffee: ["sugar", "coffee", "pay"],
   way: ["left", "stop", "straight"],
+  house: ["dayoff", "time", "clean"],
 };
 
 /**

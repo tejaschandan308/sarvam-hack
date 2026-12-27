@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
+import house from "../content/house.json" with { type: "json" };
 import way from "../content/way.json" with { type: "json" };
 import { ORDER_IDS } from "./coffee.ts";
 import { orderOf } from "./rounds.ts";
@@ -12,7 +13,7 @@ const plain = (text: string) => text.replace(/[^\p{L}\p{M}]/gu, "");
 
 test("every word of every line can be tapped, and matches the Kannada", () => {
   const his = FARES.flatMap((fare) => (Object.keys(DRIVER_LINES) as Said[]).map((move) => driverLine(move, fare)));
-  const atTheStall = [...coffee, ...way].map(({ text, roman }) => ({ kannada: text, roman }));
+  const atTheStall = [...coffee, ...way, ...house].map(({ text, roman }) => ({ kannada: text, roman }));
   for (const line of [OPENING_LINE, ...PHRASES, ...his, ...atTheStall]) {
     const words = wordsIn(line.roman);
     for (const { text, word } of words) assert.ok(word, `"${text}" in "${line.roman}" has no meaning`);

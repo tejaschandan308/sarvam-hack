@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import coffee from "../content/coffee.json" with { type: "json" };
+import house from "../content/house.json" with { type: "json" };
 import way from "../content/way.json" with { type: "json" };
 import { problems } from "./draft.ts";
 import { explain, LANGUAGES, text } from "./explain.ts";
@@ -13,7 +14,7 @@ const { en } = LANGUAGES;
 
 test("every line and word has an English meaning, and none is left over", () => {
   for (const line of [OPENING_LINE, ...PHRASES, ...Object.values(DRIVER_LINES)]) assert.ok(line.meaning.en, line.roman);
-  const expected = ["auto/opening", ...PHRASES.map(({ intent }) => `auto/reply-${intent}`), ...Object.keys(DRIVER_LINES).map((move) => `auto/${move}`), ...[...coffee, ...way].map(({ id }) => id)];
+  const expected = ["auto/opening", ...PHRASES.map(({ intent }) => `auto/reply-${intent}`), ...Object.keys(DRIVER_LINES).map((move) => `auto/${move}`), ...[...coffee, ...way, ...house].map(({ id }) => id)];
   assert.deepEqual(Object.keys(en.meanings.lines).sort(), expected.sort());
   for (const id of Object.keys(en.meanings.words)) assert.ok(word(id).kannada, id);
   for (const id of Object.keys(en.meanings.notes)) assert.ok(word(id).kannada, id);

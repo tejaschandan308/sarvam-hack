@@ -6,7 +6,7 @@ import type { Face, Gesture, Reaction } from "../lib/reactions.ts";
 import { art } from "./World.tsx";
 
 /** Each picture is the scene without the head, and then the head once for every face they have. */
-const FACES = { manju: ["listen", "quote", "laugh"], seller: ["smile"] };
+const FACES = { manju: ["listen", "quote", "laugh"], seller: ["smile"], lakshmi: ["smile"] };
 /** Until someone has a picture for a face, they keep their first one. */
 const faceOf = (who: Who, face: Face) => (FACES[who].includes(face) ? face : FACES[who][0]);
 type Who = keyof typeof FACES;

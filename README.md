@@ -29,7 +29,7 @@ It's made for someone who knows no Kannada at all:
 
 ## What's in it
 
-- **Three conversations:** bargaining with Manju, ordering a filter coffee, and guiding Manju to your door.
+- **Four conversations:** bargaining with Manju, ordering a filter coffee, guiding Manju to your door, and talking to your house help.
 - **Five languages:** the app explains Kannada in English, Hindi, Tamil, Telugu or Malayalam.
 - **Kannada in letters you can read:** English letters, your language's own script, or Kannada script.
 - **My Kannada:** every word you've met, marked as heard, practised or recalled. "Recalled" means you said it
@@ -42,7 +42,7 @@ It's made for someone who knows no Kannada at all:
 | `saaras:v4` speech to text | Hears what you say. In the auto it listens twice, once tidied up and once word for word, so fewer mistakes get hidden |
 | `sarvam-105b-conversations` | Works out what you were trying to say, even when the Kannada is rough |
 | `gemma4`, through Sarvam's API | Checks the sentence for mistakes, and rescues phrases that were misheard |
-| `bulbul:v4-flash` text to speech | Gives Manju, the coffee seller and the tutor their Kannada voices |
+| `bulbul:v4-flash` text to speech | Gives Manju, the coffee seller, Lakshmi and the tutor their Kannada voices |
 | `sarvam-translate:v1` | Drafted the Hindi, Tamil, Telugu and Malayalam, which were then corrected and checked against the English |
 
 One reply in the auto goes like this:
@@ -102,5 +102,5 @@ It's a Next.js app in TypeScript, hosted on Vercel.
 | [`app`](app) | The game's screens and its API routes |
 | [`components`](components) | The street, the lessons, the conversations and My Kannada |
 | [`lib`](lib) | Bargaining rules, Sarvam calls, scripts and progress, with tests beside them |
-| [`content`](content) | The meanings in each language, and the lines for the coffee stall and the way home |
+| [`content`](content) | The meanings in each language, and the lines for every conversation but the ride |
 | [`docs`](docs) | Design references, and [how it works](docs/how-it-works.md) in more detail |

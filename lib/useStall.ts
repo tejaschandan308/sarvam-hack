@@ -11,7 +11,7 @@ import { answerStall, orderAt, pickedAt, roundAt, stallTask } from "./stall.ts";
 import { useTalk } from "./useTalk.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
-/** The coffee stall or the way home, one round after another. */
+/** The coffee stall, the way home or your house help, one round after another. */
 export function useStall(at: Stop, { voice, script, onMessages, onOver }: {
   voice: VoicePlayer;
   /** Some letters are made from Kannada script, so the server has to send that too. */

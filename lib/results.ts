@@ -44,6 +44,7 @@ export const WHO = {
   auto: { place: "manju", speaker: "manju", voice: "driver" },
   coffee: { place: "darshini", speaker: "coffee-seller", voice: "seller" },
   way: { place: "manju", speaker: "manju", voice: "driver" },
+  house: { place: "lakshmi", speaker: "lakshmi", voice: "helper" },
 } satisfies Record<Scene, { place: TextId; speaker: TextId; voice: Voice }>;
 
 export type Message =
