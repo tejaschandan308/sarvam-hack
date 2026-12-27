@@ -149,6 +149,15 @@ export function wordsIn(line: string): { text: string; word: Word | null }[] {
   return found;
 }
 
+/** One word of a line as it's written there, in both spellings. */
+export type Piece = { roman: string; kannada: string; word: Word | null };
+
+/** Both spellings have the same words, in the same order. */
+export function piecesOf({ roman, kannada }: { roman: string; kannada: string }): Piece[] {
+  const written = wordsIn(kannada);
+  return wordsIn(roman).map(({ text, word }, i) => ({ roman: text, kannada: written[i]?.text ?? "", word }));
+}
+
 /** The words in a line that are worth collecting. */
 export const idsIn = (line: string): string[] => [
   ...new Set(wordsIn(line).flatMap(({ word }) => (word?.id && !BORROWED.includes(word.id) ? word.id : []))),

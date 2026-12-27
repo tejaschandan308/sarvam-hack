@@ -18,13 +18,13 @@ looks, start with [ui.md](ui.md).
    so that every word can be explained when you tap it.
 
 The coffee stall has three rounds: order a coffee, ask for less sugar and ask what it costs. The sugar round
-reuses words from bargaining, so it hides the line until you need it. `/api/coffee` hears you
+reuses words from bargaining, so if you've said them to Manju it leaves them out: "Sakkare [a little less] haaki". `/api/coffee` hears you
 with `saaras:v4`, and `lib/judge.ts` decides what you said: two models read your reply side by side, one
 for what you meant and one for how you said it. The seller's lines are saved audio, so
 he answers right away.
 
-Each question is its own round, on one screen. He speaks, and your answer is right under his line, with what each
-word means below it. Nobody says it for you unless you tap "Hear it". You tap to speak and tap to finish, and what he says
+Each question is its own round, on one screen. He speaks, and your answer is right under his line. Tap a
+word to see what it means. Nobody says it for you unless you tap "Hear it". You tap to speak and tap to finish, and what he says
 back starts the next round, with one short line on how it went. If the browser won't play his voice by itself, his
 line is still there to read, with a button to hear it. Dotted words show what they mean when you tap them, and the words are in
 `lib/words.ts`. A ride has five rounds, listed as `LESSON` in `lib/negotiate.ts`. The
@@ -42,25 +42,34 @@ look comes from `docs/learning` and `docs/clay`.
 
 ## The street
 
-The street is the way through the app. Each place has three stages, and its sign says which one is next:
+The street is the way through the app. Tapping a place opens a sheet with what you'll do there, how far along you are and
+a start button. Each place has three stages, and the sheet says in plain words what to expect:
 
-1. **Learn the lines**: the whole line is there to say.
-2. **With hints**: only the words that matter most.
+1. **Learning the lines**: the whole line is there to say.
+2. **With gaps**: the words that matter most are left out, and what they mean is in the gap. Tap it to see them, or pick
+   them from a few words.
 3. **On your own**: only what to do. A hint is still one tap away.
 
 A stage ends when every line there has been said that way or better, not when a conversation does. Agreeing to ₹250 at
 once finishes the ride with two of five lines learned, and asking to see a line in stage 2 leaves that line there. A
-line said from memory counts at once, whatever stage it's in, and nothing is ever taken away. A check means every line
-has been said from memory.
+line said from memory counts at once, whatever stage it's in, and nothing is ever taken away.
 
-Gold is the suggested next step: both places at stage 1, then both at stage 2, then both at stage 3. That's the "steps" at
-the top. Both places are always open, and Biscuit waits by the next one. Each conversation starts with a line on what's
-different this time, and ends with what you got done, how you said each line, and what comes next.
+The gold marker is the suggested next step: both places at stage 1, then both at stage 2, then both at stage 3. Both
+places are always open, and Biscuit waits by the next one. A conversation ends with what you got done, one thing to take
+with you, and what comes next. The thing to take away is never a line you're about to say from memory.
 
 The rules are in `lib/journey.ts`. For each line it keeps the best way it was ever said and when, in the browser under
 `swalpa:lines:v1`. For anyone who played before that was saved, it's worked out from the words they'd said and the
-conversations they'd finished, and the old progress stays as it was. The fruit stall and the bus stop have no
-conversation yet, so they say "Coming soon". The screen is `components/Explore.tsx`, and its design is in `docs/explore`.
+conversations they'd finished, and the old progress stays as it was. The screen is `components/Explore.tsx`, and how
+everything looks is in [ui.md](ui.md).
+
+### What counts as what
+
+- The whole line was on screen, or they tapped a gap to see it: **read**.
+- They saw the line with a gap, or opened the words to pick from, then said it: **with a hint**.
+- Nothing but what to do was on screen: **from memory**.
+- They picked the words and sent them without speaking: the conversation goes on, but it only counts as read, and no word
+  counts as said. This follows the same bargaining rules and uses no Sarvam credits.
 
 ## Feedback
 
@@ -135,8 +144,9 @@ The notebook lists every word a learner has met, today or ever, with a level:
 - **Recalled**: they said it and were understood, without seeing it first.
 
 A reply he understood counts for the words in it even if it didn't bring the price down. The level never goes down.
-If you've recalled a word but then needed help with it twice in a row, it says "Practise again" next to the level. The
-top of the page counts what you can say from memory and what to practise.
+If you've recalled a word but then needed help with it twice in a row, it's marked for revision. None of
+this is on the page. It has only the words and what they mean, starting with the ones you've said. The levels decide how
+much help a line starts with.
 
 Only words Sarvam really heard count. Asking for less sugar with "kammi" finishes the round, but says nothing
 about "kadime". `lib/progress.ts` has the rules, and `lib/learning.ts` saves small events in the browser under
@@ -148,9 +158,9 @@ never saved. Progress stays on one device and goes if the browser's site data is
 The stages above decide how much help a line starts with. A line that's further along than its place gets less, so
 nobody has to read out what they already know.
 
-- **A line they've never said here** starts whole, unless they know its words from somewhere else. `lib/help.ts` works
-  that out from their words, so the sugar line can start from memory the first time, because most of it was already said
-  to Manju.
+- **A line they've never said here** starts whole, unless they know its words from somewhere else. The sugar line starts
+  with a gap, because the missing words were already said to Manju. `lib/help.ts` works that out from their words, and
+  there's always something to go on the first time.
 - **A word they've never met** is always shown, at any stage.
 - **More help** is always one tap away and never costs a reply, and a wrong answer brings the next step by itself. It
   only means that line wasn't said from memory this time.

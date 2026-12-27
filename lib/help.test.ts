@@ -46,8 +46,8 @@ test("someone new always has the whole line or its new words in front of them", 
   const rounds = [...LESSON.map((intent) => PHRASES.find((phrase) => phrase.intent === intent)!).map((phrase) => ({ hint: hintFor(phrase), roman: phrase.roman })), ...ORDER_IDS.map(orderOf).map(({ hint, reply }) => ({ hint, roman: reply.roman }))];
   for (const { hint, roman } of rounds) {
     const fresh = untaught(events, [], roman);
-    // Sugar can start from memory, so the word they haven't met has to be shown.
-    assert.ok(helpFor(events, hint) === 2 || fresh.length === 0, roman);
+    // Otherwise only the hint words can be left out, so those can't be new.
+    assert.ok(helpFor(events, hint) === 2 || !fresh.some((id) => hint.includes(id)), roman);
     if (roman.startsWith("Sakkare")) assert.deepEqual(fresh, ["sakkare"]);
     events = [...events, ...say(roman)];
   }

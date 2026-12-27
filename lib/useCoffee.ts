@@ -5,20 +5,21 @@ import { ORDER_IDS, orderOf } from "./coffee.ts";
 import { progress, useProgress } from "./learning.ts";
 import type { CoffeeResult, Message } from "./results.ts";
 import type { Script } from "./scripts.ts";
-import { answerStall, orderAt, roundAt, stallTask } from "./stall.ts";
+import { answerStall, orderAt, pickedAt, roundAt, stallTask } from "./stall.ts";
 import { useTalk } from "./useTalk.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
 /** Order a coffee, say how you like it, and pay. */
-export function useCoffee({ voice, script, onMessages }: {
+export function useCoffee({ voice, script, onMessages, onOver }: {
   voice: VoicePlayer;
   /** Some letters are made from Kannada script, so the server has to send that too. */
   script: Script;
   onMessages: (messages: Message[]) => void;
+  onOver: () => void;
 }) {
   const [done, setDone] = useState(0);
   const id = orderAt(done);
-  const { talk, recap, begin, end } = useTalk<CoffeeResult & { heard: string }>({
+  const { talk, summary, begin, end } = useTalk<CoffeeResult & { heard: string }>({
     scene: "coffee",
     voice,
     url: "/api/coffee",
@@ -31,7 +32,9 @@ export function useCoffee({ voice, script, onMessages }: {
       setDone(next);
       return answer;
     },
+    picked: () => pickedAt(done),
     onMessages,
+    onOver,
   });
   const isOn = talk.round !== null;
 
@@ -43,7 +46,7 @@ export function useCoffee({ voice, script, onMessages }: {
 
   return {
     talk,
-    recap,
+    summary,
     begin() {
       setDone(0);
       begin(roundAt(0));

@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ORDERS } from "./coffee.ts";
+import { ORDERS, REUSED } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
-import { journeyOf } from "./journey.ts";
+import { journeyOf, previewOf } from "./journey.ts";
 import { useBest, useProgress, useSeen, visit } from "./learning.ts";
 import type { Choice } from "./negotiate.ts";
-import { countsOf, detailOf, notebookOf } from "./notebook.ts";
+import { detailOf, notebookOf } from "./notebook.ts";
 import { prefersStill } from "./prefersStill.ts";
 import { romansIn, WHO, type Message } from "./results.ts";
 import { outcomeOfRide, scoreOf } from "./ride.ts";
 import { MAX_REPLIES, OPENING_LINE, PHRASES, type Scene } from "./scene.ts";
+import { stallTask } from "./stall.ts";
 import { useCoffee } from "./useCoffee.ts";
 import { useRide } from "./useRide.ts";
 import { useSettings } from "./useSettings.ts";
@@ -43,8 +44,8 @@ export function useApp() {
   const events = useProgress();
   const journey = journeyOf(useBest());
   const onMessages = (more: Message[]) => setMessages((all) => [...all, ...more]);
-  const ride = useRide({ voice, language: settings.language, onMessages, onOver: leaveRide });
-  const coffee = useCoffee({ voice, script: settings.script, onMessages });
+  const ride = useRide({ voice, language: settings.language, onMessages, onOver: finish });
+  const coffee = useCoffee({ voice, script: settings.script, onMessages, onOver: finish });
 
   // Have his first line ready, so he speaks the moment you walk up.
   useEffect(() => void loadClip(OPENING_LINE.kannada, "driver").catch(() => {}), []);
@@ -75,24 +76,38 @@ export function useApp() {
     voice.unlock();
   }
 
-  /** How the ride went stays, for the ending and the review. */
-  function leaveRide() {
+  /** How it went stays, for the ending and the review. */
+  function finish() {
     leaveTo("ending");
   }
 
   /** On to whatever is next, straight from the end of a conversation. */
   function carryOn() {
-    if (screen !== "ending" || journey.next !== "coffee") return go(journey.next);
+    if (scene === "coffee" || journey.next === "auto") return go(journey.next, justRead);
     // Straight after a ride, the review still has it.
     leaveTo("coffee");
     onMessages([openingOf("coffee")]);
-    visit("coffee");
+    visit("coffee", justRead);
     coffee.begin();
+  }
+
+  /** Before you walk up: how far along you are, and what it will be like this time. */
+  function lessonAt(scene: Scene) {
+    const place = journey.places[scene];
+    return {
+      scene,
+      place,
+      preview: previewOf(place),
+      /** Something they said to Manju comes up here for the first time: the words, by id. */
+      reused: scene === "coffee" && place.stage === "learn" && stallTask(1, events).isFamiliar ? REUSED : null,
+    };
   }
 
   // The menu is about whoever you're with, and after a ride, about him.
   const scene: Scene = messages.at(-1)?.scene ?? "auto";
-  const { talk } = scene === "auto" ? ride : coffee;
+  const { talk, summary } = scene === "auto" ? ride : coffee;
+  /** On the screen right before the next conversation, so they can't recall it there. */
+  const justRead = summary.takeaway?.words ?? [];
   const isRide = scene === "auto";
   const { game } = ride.ride;
   const said = messages.findLast((message) => message.from === "them")?.line ?? OPENING_LINE;
@@ -124,21 +139,28 @@ export function useApp() {
     /** The street. */
     street: {
       toward,
-      journey,
+      next: journey.next,
+      isAllDone: journey.done === journey.total,
+      lessons: { auto: lessonAt("auto"), coffee: lessonAt("coffee") },
       language: LANGUAGES[settings.language].name,
     },
     go,
-    /** At the end of a conversation: where to go next, and at which stage. */
-    next: { scene: journey.next, place: journey.places[journey.next], go: carryOn },
     openTab: (tab: Tab) => leaveTo(tab === "words" ? "words" : "home"),
     /** With Manju. */
-    ride: { talk: ride.talk, fare: game.fare, isAgreed: game.status === "deal", leave: leaveRide },
+    ride: { talk: ride.talk, fare: game.fare, isAgreed: game.status === "deal" },
     /** At the stall. */
-    coffee: { talk: coffee.talk, recap: coffee.recap },
-    /** After the ride. */
-    ending: { ...outcomeOfRide(ride.ride), recap: ride.recap },
+    coffee: { talk: coffee.talk },
+    /** Leaves for the ending, when it doesn't happen by itself. */
+    finish,
+    /** After either of them. ride is null after a coffee. */
+    ending: {
+      scene,
+      ride: isRide ? outcomeOfRide(ride.ride) : null,
+      ...summary,
+      next: { ...lessonAt(journey.next), go: carryOn },
+    },
     /** My Kannada. */
-    words: { ...notebookOf(events), countsOf, detailOf: (id: string) => detailOf(id, events) },
+    words: { ...notebookOf(events), detailOf: (id: string) => detailOf(id, events) },
     /** The sheet. view is null while it's closed. */
     sheet: {
       view,
@@ -167,4 +189,5 @@ export function useApp() {
     },
   };
 }
+export type Lesson = App["street"]["lessons"]["auto"];
 export type App = ReturnType<typeof useApp>;

@@ -19,7 +19,7 @@ type Miss = Exclude<Outcome, "right">;
 export type Order = {
   /** What he says to you. */
   says: Line;
-  /** The first hint, by word. See Help. */
+  /** The words that give the line away, which are left out of it once they've said it. See Help. */
   hint: string[];
   /** What to do, while the line itself is still hidden. */
   task: Meaning;
@@ -55,7 +55,8 @@ export const ORDERS = {
   },
   sugar: {
     says: line("ask"),
-    hint: ["sakkare", ...REUSED],
+    // He asks about the sugar himself, so that word is never a hint.
+    hint: REUSED,
     task: meaningOf("tasks", "sugar"),
     reply: line("reply-less"),
     done: text("less-sugar"),

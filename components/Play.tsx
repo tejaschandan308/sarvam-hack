@@ -1,31 +1,25 @@
+"use client";
+
+import { useState } from "react";
 import type { Line } from "../lib/scene.ts";
 import type { Playback } from "../lib/talk.ts";
 import type { Voice } from "../lib/sarvam.ts";
+import { Icon } from "./Icon.tsx";
 import { useSpell, useText } from "./useExplain.ts";
 
-export const SPEAKER = "M5 9.5v5h3.5l4.5 4v-13l-4.5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11";
-export const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-export const AGAIN = "M18.5 12a6.5 6.5 0 1 1-2-4.7M18.5 4v4h-4";
-export const CROSS = "M7 7l10 10M17 7L7 17";
-
-export function Play({ line, voice, speaking, play }: { line: Line; voice: Voice } & Playback) {
+/** Says a line out loud, or stops it. If the sound didn't play, it says so and can be tapped again. */
+export function Play({ line, voice, speaking, play }: { line: Pick<Line, "roman" | "kannada">; voice: Voice } & Playback) {
+  const [failed, setFailed] = useState(false);
   const t = useText();
   const spell = useSpell();
+  const isOn = speaking === line.kannada;
   return (
     <button
-      className={speaking === line.kannada ? "play on" : "play"}
-      onClick={() => void play(line, voice)}
-      aria-label={t(speaking === line.kannada ? "stop-line" : "hear-line", { line: spell(line) })}
+      className={isOn ? "play on" : "play"}
+      onClick={async () => setFailed((await play(line, voice)) === "failed")}
+      aria-label={t(failed ? "sound-failed-retry" : isOn ? "stop-line" : "hear-line", { line: spell(line) })}
     >
-      <Icon path={SPEAKER} />
+      {failed ? "!" : <Icon name="speaker" />}
     </button>
-  );
-}
-
-export function Icon({ path }: { path: string }) {
-  return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={path} />
-    </svg>
   );
 }

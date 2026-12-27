@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { record, type Recording } from "../lib/recorder.ts";
 import styles from "./HoldToTalk.module.css";
-import { Icon } from "./Play.tsx";
+import { Icon } from "./Icon.tsx";
 
 type State = "idle" | "starting" | "live";
 
@@ -127,7 +127,7 @@ export function HoldToTalk({ busy, onReply }: {
         onContextMenu={(event) => event.preventDefault()}
         {...handlers}
       >
-        <Icon path="M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+        <Icon name="mic" />
       </button>
       {notice && <p className={styles.notice} role="alert">{notice}</p>}
       <label className={styles.mode}>

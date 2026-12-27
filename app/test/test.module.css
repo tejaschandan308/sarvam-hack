@@ -1,9 +1,9 @@
-.page { max-width: 420px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; gap: 1.25rem; }
+.page { max-width: 420px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; gap: 1.25rem; min-height: 100dvh; align-content: start; background: var(--ivory); }
 .page h1 { font-size: 1.6rem; font-weight: 700; }
-.error { color: var(--red); font-weight: 550; text-align: center; }
+.error { color: var(--brick); font-weight: 550; text-align: center; }
 .replies li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
 .transcript { font-size: 1.25rem; font-weight: 600; }
-.match { color: var(--green); font-weight: 600; }
+.match { color: var(--forest); font-weight: 600; }
 .timing { font-size: 0.94rem; color: var(--muted); }
 .voice { display: grid; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .voice h2 { font-size: 1.25rem; font-weight: 700; }

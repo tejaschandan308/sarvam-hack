@@ -54,12 +54,13 @@ function keepBest(next: Best) {
 }
 
 /**
- * They got a line's job done, in whatever words. Call it before say(), which starts the next round. isShown: the
- * whole line was on the screen. A guess at what they said is never called remembered. Returns how they said it.
+ * They got a line's job done, in whatever words. Call it before say() or pass(), which start the next round. isShown:
+ * the whole line was on the screen. isHelped: part of it was. A guess at what they said is never called remembered.
+ * Returns how they said it.
  */
-export function achieve(id: string, { isShown, isGuess }: { isShown: boolean; isGuess: boolean }): How {
+export function achieve(id: string, { isShown, isHelped = false, isGuess }: { isShown: boolean; isHelped?: boolean; isGuess: boolean }): How {
   const { scene, seen } = turn!;
-  const how = isShown ? "read" : isGuess || cluesOf(scene, id).some((word) => seen.has(word)) ? "hint" : "memory";
+  const how = isShown ? "read" : isHelped || isGuess || cluesOf(scene, id).some((word) => seen.has(word)) ? "hint" : "memory";
   // Read again first, in case another tab has saved something since.
   keepBest(withGo(merged(bestSoFar(), parseBest(read(LINES)) ?? {}), scene, id, how, Date.now()));
   tellAll();
@@ -108,7 +109,12 @@ export function say(transcript: string, { isGuess = false, isDone = true } = {})
     // A guess at what they said is good enough to go on, but not to call it remembered.
     note(word, { kind: "said" as const, help: isGuess || seen.has(word) ? "shown" as const : "none" as const }),
   ));
-  if (isDone) turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead) };
+  if (isDone) pass();
+}
+
+/** On to the next round, with nothing on screen yet. By itself, it's for an answer they didn't say out loud. */
+export function pass() {
+  if (turn) turn = { ...turn, round: turn.round + 1, seen: new Set(turn.justRead) };
 }
 
 /** For the words on the screen during a conversation. again: something that changes when they should count anew. */

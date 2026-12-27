@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countsOf, detailOf, notebookOf } from "./notebook.ts";
+import { detailOf, notebookOf } from "./notebook.ts";
 import { dayOf, type Event } from "./progress.ts";
 
 const now = Date.now();
@@ -18,7 +18,7 @@ test("needing help twice in a row asks for another go, and never takes the level
   assert.equal(entry([...twice, event("kadime", "none", "d-1")]).needsRevision, false);
 });
 
-test("the counts say what they can do alone and what to go over", () => {
+test("words they've said are told apart from ones they've only heard", () => {
   const { words, today } = notebookOf([
     event("sari", "heard", "a-1"),
     event("swalpa", "shown", "a-2"),
@@ -27,8 +27,8 @@ test("the counts say what they can do alone and what to go over", () => {
     event("gone", "none", "a-1"),
   ]);
   assert.deepEqual(words.map(({ id }) => id).sort(), ["hogona", "kadime", "sari", "swalpa"]);
-  assert.deepEqual(countsOf(words), { alone: 1, practise: 2 });
-  assert.deepEqual(countsOf(today), { alone: 0, practise: 2 });
+  assert.deepEqual(words.filter(({ isSaid }) => !isSaid).map(({ id }) => id), ["sari"]);
+  assert.ok(!today.some(({ id }) => id === "hogona"));
 });
 
 test("everything on a word's page counts as just read", () => {

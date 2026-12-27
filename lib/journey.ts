@@ -1,14 +1,16 @@
 // How far they've got with each place on the street, from the best way they've ever said each of its lines.
 // Getting to the end of a conversation moves nothing on by itself. Nothing here touches the browser.
 
-import { ORDER_IDS, ORDERS, orderOf, REUSED, type OrderId } from "./coffee.ts";
-import { text, type Meaning, type TextId } from "./explain.ts";
+import { ORDER_IDS, ORDERS, orderOf, type OrderId } from "./coffee.ts";
+import { meaningOf, text, type Meaning, type TextId } from "./explain.ts";
 import type { Help } from "./help.ts";
 import { hintFor, LESSON } from "./negotiate.ts";
+import { PATTERNS } from "./patterns.ts";
 import { SCENES, type Event } from "./progress.ts";
 import { PHRASES, type Intent, type Line, type Scene } from "./scene.ts";
+import { word } from "./words.ts";
 
-/** How they said a line: with all of it on the screen, with only a hint, or with neither. */
+/** How they said a line: with all of it on the screen, with part of it, or with neither. */
 export const HOWS = ["read", "hint", "memory"] as const;
 export type How = (typeof HOWS)[number];
 
@@ -22,18 +24,9 @@ export type Best = Record<string, { how: How; time: number }>;
 const LINES: Record<Scene, readonly string[]> = { auto: LESSON, coffee: ORDER_IDS };
 const lineKey = (scene: Scene, id: string) => `${scene}/${id}`;
 
-/** What they were given to say, by the task's id. */
-export const lineOf = (scene: Scene, id: string): Line =>
-  scene === "auto" ? PHRASES.find(({ intent }) => intent === (id as Intent))! : orderOf(id as OrderId).reply;
-
-/**
- * The words that give a line away. With any of them on the screen, they had a hint. The seller asks about the
- * sugar himself, so that word is always there.
- */
-export function cluesOf(scene: Scene, id: string): string[] {
-  if (scene === "auto") return hintFor(PHRASES.find(({ intent }) => intent === (id as Intent))!);
-  return id === "sugar" ? REUSED : orderOf(id as OrderId).hint;
-}
+/** The words that give a line away. With any of them on the screen, they had a hint. */
+export const cluesOf = (scene: Scene, id: string): string[] =>
+  scene === "auto" ? hintFor(PHRASES.find(({ intent }) => intent === (id as Intent))!) : orderOf(id as OrderId).hint;
 
 /** 0 is never said. After that, one more than its place in HOWS. */
 const stepOf = (best: Best, scene: Scene, id: string): number => HOWS.indexOf(best[lineKey(scene, id)]?.how) + 1;
@@ -52,10 +45,13 @@ export const merged = (a: Best, b: Best): Best =>
     return withGo(best, scene as Scene, id, how, time);
   }, a);
 
-/** What a line starts with. Until it's been said here, that's up to how well they know its words from elsewhere. */
+/**
+ * What a line starts with. Until it's been said here, that's up to how well they know its words from elsewhere. The
+ * sentence itself is new then, so they always get at least the rest of it.
+ */
 export function startingHelp(best: Best, scene: Scene, id: string, fromWords: Help): Help {
   const step = stepOf(best, scene, id);
-  return step === 0 ? fromWords : (Math.max(0, 2 - step) as Help);
+  return step === 0 ? (Math.max(1, fromWords) as Help) : (Math.max(0, 2 - step) as Help);
 }
 
 export type Place = {
@@ -110,32 +106,43 @@ export function journeyOf(best: Best): Journey {
   };
 }
 
-const INTRO = { learn: "intro-learn", hints: "intro-hints", alone: "intro-alone" } satisfies Record<Stage, TextId>;
-const LEFT = { learn: "left-learn", hints: "left-hints", alone: "left-alone" } satisfies Record<Stage, TextId>;
+const PREVIEW = { learn: "preview-learn", hints: "preview-hints", alone: "preview-alone" } satisfies Record<Stage, TextId>;
 
-/** What's different this time, before their first reply. isNew: they've never said anything yet. */
-export const introTo = ({ stage, count }: Place, isNew: boolean): Meaning =>
-  text(isNew ? "intro-first" : stage === "learn" && count > 0 ? "intro-rest" : INTRO[stage]);
+/** What it will be like this time, in their words and not ours. */
+export const previewOf = ({ stage, isDone }: Place): Meaning => text(isDone ? "preview-done" : PREVIEW[stage]);
 
-export type Go = { id: string; how: How };
+/** One thing to take away from a conversation: a few words, and what else they're good for. */
+export type Takeaway = {
+  words: string[];
+  line: Spellings;
+  note: Meaning;
+};
+type Spellings = Pick<Line, "roman" | "kannada">;
 
-/** What to look back on once a conversation is over. */
-export type Recap = {
-  /** Every line they said, in the order they first said it, and how. */
-  said: { line: Line; how: How }[];
-  /** What changes next time, or what's left to do before it does. */
-  ahead: Meaning;
+/** A different one each time, starting with the one that's useful in the most places. */
+const TAKEAWAYS: Record<Scene, (keyof typeof PATTERNS)[]> = {
+  auto: ["ask_reduce", "meter", "too_costly", "destination"],
+  coffee: ["sugar", "coffee", "pay"],
 };
 
-/** before is the place as it was when they walked up. */
-export function recapOf(scene: Scene, goes: Go[], before: Place, now: Place): Recap {
+/**
+ * Only from what they said, by the ids of the lines. They've just read it when the next conversation starts, so it's
+ * never one they still have to say there from memory. was is the place as they walked up.
+ */
+export function takeawayOf(scene: Scene, said: string[], was: Place, best: Best): Takeaway | null {
+  const { next, places } = journeyOf(best);
+  const toRecall = places[next].stage === "alone" ? LINES[next].filter((id) => stepOf(best, next, id) < STAGES.length) : [];
+  const spoilt = new Set(toRecall.flatMap((id) => cluesOf(next, id)));
+  const from = was.number - 1;
+  const all = TAKEAWAYS[scene];
+  const id = [...all.slice(from), ...all.slice(0, from)].find((each) => said.includes(each) && !PATTERNS[each]!.some((word) => spoilt.has(word)));
+  if (!id) return null;
+  const words = PATTERNS[id]!;
+  const roman = words.join(" ");
   return {
-    said: goes.map(({ id, how }) => ({ line: lineOf(scene, id), how })),
-    ahead: now.isDone
-      ? text("all-from-memory")
-      : now.number > before.number
-        ? text(now.stage === "hints" ? "next-hints" : "next-alone")
-        : text(LEFT[now.stage], { count: now.total - now.count }),
+    words,
+    line: { roman: roman[0].toUpperCase() + roman.slice(1), kannada: words.map((each) => word(each).kannada).join(" ") },
+    note: meaningOf("patterns", id),
   };
 }
 

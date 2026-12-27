@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
-import { answerStall, stallTask } from "./stall.ts";
+import { answerStall, pickedAt, stallTask } from "./stall.ts";
 
 const said = (word: string, scene: Scene): Event => ({ kind: "said", help: "none", word, scene, turn: "a-1", date: "2026-12-26", time: 1 });
 const reply = (heard: string, outcome = "right", mistake = false) => ({ heard, spoken: "", outcome, mistake }) as Parameters<typeof answerStall>[1];
@@ -36,10 +36,15 @@ test("a small mistake is named, and still moves on", () => {
   assert.deepEqual(result.fix, { text: "fix-ending", word: { roman: "haaki", kannada: "ಹಾಕಿ" } });
 });
 
-test("the sugar line starts from memory once they've bargained, and says where they used it", () => {
-  assert.equal(stallTask(1, []).unsure, undefined);
-  assert.equal(stallTask(1, []).reminder, null);
-  const task = stallTask(1, [said("swalpa", "auto"), said("kadime", "auto")]);
-  assert.deepEqual([task.unsure, task.reminder], [[], ["swalpa", "kadime"]]);
-  assert.equal(stallTask(1, [said("swalpa", "coffee"), said("kadime", "coffee")]).reminder, null);
+test("it says so when they've used the sugar words with Manju", () => {
+  assert.equal(stallTask(1, []).isFamiliar, false);
+  assert.equal(stallTask(1, [said("swalpa", "auto"), said("kadime", "auto")]).isFamiliar, true);
+  assert.equal(stallTask(1, [said("swalpa", "coffee"), said("kadime", "coffee")]).isFamiliar, false);
+});
+
+test("picking the words of an order gets it done", () => {
+  for (const done of [0, 1, 2]) {
+    const { isDone, did, result } = answerStall(done, pickedAt(done), 1, []);
+    assert.deepEqual([isDone, did, result.kind], [true, stallTask(done, []).id, "correct"]);
+  }
 });

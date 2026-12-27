@@ -5,20 +5,20 @@ import { isLanguage, LANGUAGES, type Language } from "./explain.ts";
 import { isScript, type Script } from "./scripts.ts";
 import { read, write } from "./store.ts";
 
-const HIDE_ENGLISH = "hide-english";
+const SHOW_MEANINGS = "swalpa:meanings:v1";
 export const LANGUAGE = "swalpa:language:v1";
 const SCRIPT = "swalpa:script:v1";
 
 /** What the learner picked, kept on this device. */
 export function useSettings() {
-  const [showEnglish, setShowEnglish] = useState(true);
+  const [showMeanings, setShowMeanings] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
   /** Null until they pick, so it starts in letters their language uses. */
   const [picked, setPicked] = useState<Script | null>(null);
 
   // After the first render, because the server doesn't know any of it.
   useEffect(() => {
-    if (read(HIDE_ENGLISH)) setShowEnglish(false);
+    if (read(SHOW_MEANINGS)) setShowMeanings(true);
     const savedLanguage = read(LANGUAGE);
     if (isLanguage(savedLanguage)) setLanguage(savedLanguage);
     const savedScript = read(SCRIPT);
@@ -34,8 +34,8 @@ export function useSettings() {
     language,
     /** Kannada is written in these letters. */
     script: picked ?? LANGUAGES[language].script,
-    /** Meanings under the lines. */
-    showEnglish,
+    /** What each word means, under your line. Off until they want it, because a word explains itself when tapped. */
+    showMeanings,
     pickLanguage(next: Language) {
       write(LANGUAGE, next);
       setLanguage(next);
@@ -44,9 +44,9 @@ export function useSettings() {
       write(SCRIPT, next);
       setPicked(next);
     },
-    toggleEnglish() {
-      write(HIDE_ENGLISH, showEnglish ? "yes" : null);
-      setShowEnglish(!showEnglish);
+    toggleMeanings() {
+      write(SHOW_MEANINGS, showMeanings ? null : "yes");
+      setShowMeanings(!showMeanings);
     },
   };
 }

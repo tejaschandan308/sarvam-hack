@@ -23,13 +23,12 @@ const TITLES: Record<View, TextId> = {
 /** Everything that's kept off the main screen until you ask for it. */
 export function MenuSheet({ sheet, settings, playback, onAgain }: Pick<App, "sheet" | "settings" | "playback"> & { onAgain: () => void }) {
   const { view, original } = sheet;
-  const { showEnglish } = settings;
   const t = useText();
   return (
     <Sheet title={t(TITLES[view ?? "menu"])} isOpen={view !== null} onBack={sheet.back} onClose={sheet.close}>
       {view === "menu" && <Menu views={sheet.views.map((each) => [each, t(TITLES[each])])} onOpen={sheet.open} />}
       {view === "language" && (
-        <Languages onPick={sheet.pickLanguage} onPickScript={settings.pickScript} showEnglish={showEnglish} onToggleEnglish={settings.toggleEnglish} />
+        <Languages onPick={sheet.pickLanguage} onPickScript={settings.pickScript} showMeanings={settings.showMeanings} onToggleMeanings={settings.toggleMeanings} />
       )}
       {view === "original" && (
         <>
@@ -37,11 +36,11 @@ export function MenuSheet({ sheet, settings, playback, onAgain }: Pick<App, "she
           {original.yours && <Original title={t("you-could-say")} line={original.yours} voice="tutor" {...playback} />}
         </>
       )}
-      {view === "phrases" && <PhraseList phrases={sheet.phrases} showEnglish={showEnglish} {...playback} />}
-      {view === "chat" && <Chat messages={sheet.messages} showEnglish={showEnglish} {...playback} />}
+      {view === "phrases" && <PhraseList phrases={sheet.phrases} {...playback} />}
+      {view === "chat" && <Chat messages={sheet.messages} {...playback} />}
       {view === "help" && <HowTo {...sheet.help} />}
       {view === "choices" && <Choices choices={sheet.choices} onChoose={sheet.choose} />}
-      {view === "review" && <Review {...sheet.review} showEnglish={showEnglish} onAgain={onAgain} {...playback} />}
+      {view === "review" && <Review {...sheet.review} onAgain={onAgain} {...playback} />}
     </Sheet>
   );
 }
@@ -51,7 +50,9 @@ function HowTo({ scene, replies, repliesLeft, isLineHidden }: App["sheet"]["help
   return (
     <ul className="help">
       <li>{t("help-words")}</li>
-      <li>{isLineHidden ? t("help-hint") : t("help-speak", { hear: t("hear-it"), speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
+      <li>{t("help-speak", { speak: t("tap-to-speak"), finish: t("tap-to-finish") })}</li>
+      {isLineHidden && <li>{t("help-hint")}</li>}
+      <li>{t("help-pick", { words: t("words") })}</li>
       {scene === "auto" ? (
         <>
           <li>{t("help-aim", { fare: `₹${LOCAL_FARE}` })}</li>

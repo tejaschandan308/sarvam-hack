@@ -5,12 +5,12 @@ import { fareText } from "../lib/scene.ts";
 import { SCRIPTS } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
 import { InScript, Kannada } from "./Kannada.tsx";
-import { CHECK, CROSS, Icon, Play } from "./Play.tsx";
+import { Icon } from "./Icon.tsx";
+import { Play } from "./Play.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
-export function MessageView({ message, showEnglish, ...playback }: {
+export function MessageView({ message, ...playback }: {
   message: Message;
-  showEnglish: boolean;
 } & Playback) {
   const { line } = message;
   const meaning = useExplain()(line.meaning);
@@ -26,7 +26,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
         <div>
           <p className="roman" lang={SCRIPTS[script].lang}><WithFare text={spell(line)} fare={fare ? spell(fare) : undefined} /></p>
           <InScript as="p" className="kannada"><WithFare text={line.kannada} fare={fare?.kannada} /></InScript>
-          {showEnglish && <p className="english"><WithFare text={meaning} fare={fare?.figure} /></p>}
+          <p className="english"><WithFare text={meaning} fare={fare?.figure} /></p>
         </div>
         <Play line={line} voice={voice} {...playback} />
       </li>
@@ -37,7 +37,7 @@ export function MessageView({ message, showEnglish, ...playback }: {
       <span className="sr-only">{t("you")}:</span>
       <div className="words">
         <Kannada as="p" className="roman" line={line} />
-        {showEnglish && meaning && <p className="english">{meaning}</p>}
+        {meaning && <p className="english">{meaning}</p>}
       </div>
       <FeedbackView feedback={message.feedback} reason={message.reason} {...playback} />
     </li>
@@ -51,7 +51,7 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
   if (feedback.kind === "correct") {
     return (
       <p className="feedback correct">
-        <Icon path={CHECK} /> {t("correct")}
+        <Icon name="check" /> {t("correct")}
       </p>
     );
   }
@@ -60,7 +60,7 @@ function FeedbackView({ feedback, reason, ...playback }: { feedback: Feedback; r
     <div className={`feedback ${feedback.kind}`}>
       <div>
         <p className="feedback-title">
-          <Icon path={better ? "M4 14c3-6 5-6 8-2s5 4 8-2" : CROSS} />
+          <Icon name={better ? "wave" : "close"} />
           {better ? t("better-was") : t("try-this", { reason: explain(reason ?? {}) })}
         </p>
         <Kannada as="p" className="roman" line={feedback.line} />

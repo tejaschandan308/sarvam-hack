@@ -3,7 +3,7 @@
 
 import { text, type Meaning, type TextId } from "./explain.ts";
 import { fixFor } from "./mistakes.ts";
-import { goalOf, guide, hintFor, NEW_GAME, stars, type Exit, type GameState, type Move } from "./negotiate.ts";
+import { driverLine, goalOf, guide, hintFor, NEW_GAME, negotiate, stars, whyHeLeft, type Exit, type GameState, type Heard, type Move, type Said } from "./negotiate.ts";
 import { patternFor } from "./patterns.ts";
 import type { Event } from "./progress.ts";
 import { reactionTo } from "./reactions.ts";
@@ -30,22 +30,38 @@ export function rideTask(ride: Ride): Task {
   const line = lineFor(ride);
   return {
     id: line.intent,
-    goal: goalOf(line.intent, fare),
-    status: statusOf(ride.game),
+    goal: fare !== null && repliesLeft === 1 ? text("last-chance", { fare: rupees(fare) }) : goalOf(line.intent, fare),
+    status: repliesLeft <= 2 ? text(repliesLeft === 1 ? "reply-left" : "replies-left", { count: repliesLeft }) : null,
     line,
     hint: hintFor(line),
-    reminder: null,
+    isFamiliar: false,
     isFirst: repliesLeft === MAX_REPLIES,
   };
 }
 
-function statusOf({ fare, repliesLeft }: GameState): Meaning | null {
-  if (fare !== null && repliesLeft === 1) return text("last-chance", { fare: rupees(fare) });
-  if (repliesLeft <= 2) return text(repliesLeft === 1 ? "reply-left" : "replies-left", { count: repliesLeft });
-  return null;
-}
-
 type Turn = Exclude<TurnResult, { heard: null }>;
+
+/** What it says in PHRASES. */
+const OFFER = 150;
+
+/** What picking the right words does. Nobody spoke, so there's nothing to check, but it's still a reply. */
+export function pickedIn(ride: Ride): Turn {
+  const { game } = ride;
+  const line = lineFor(ride);
+  const heard: Heard = { intent: line.intent, offer: line.intent === "offer" ? OFFER : null, inKannada: true };
+  const { state, move } = negotiate(game, heard);
+  return {
+    heard: line,
+    spoken: line.kannada,
+    isGuess: false,
+    inKannada: true,
+    feedback: { kind: "unchecked" },
+    driver: driverLine(move as Said, state.fare),
+    state,
+    move,
+    exit: whyHeLeft(game, heard, state),
+  };
+}
 
 /** before is what they'd said up to now. */
 export function answerRide(ride: Ride, turn: Turn, before: Event[]): Answer & { ride: Ride } {

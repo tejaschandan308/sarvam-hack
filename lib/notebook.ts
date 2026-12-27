@@ -12,6 +12,8 @@ export type Entry = {
   word: Word;
   /** The furthest they've got with it. It never goes down. */
   level: Level;
+  /** They've said it, and not only heard it. */
+  isSaid: boolean;
   /** They've recalled it, but have needed help with it since. */
   needsRevision: boolean;
   /** Met today, on this device's calendar. */
@@ -32,17 +34,12 @@ export function notebookOf(events: Event[], now = Date.now()): Notebook {
       id: each.word,
       word: word(each.word),
       level: each.level,
+      isSaid: each.said.length > 0,
       needsRevision: slipped(each.word, events),
       isToday: each.date === dayOf(now),
     }));
   return { words, today: words.filter(({ isToday }) => isToday) };
 }
-
-/** alone: they can say it from memory now. practise: they've said it, but with help. The rest they've only heard. */
-export const countsOf = (words: Entry[]): { alone: number; practise: number } => ({
-  alone: words.filter(({ level, needsRevision }) => level === "recalled" && !needsRevision).length,
-  practise: words.filter(({ level, needsRevision }) => level === "practised" || needsRevision).length,
-});
 
 export type Detail = {
   note: Meaning;

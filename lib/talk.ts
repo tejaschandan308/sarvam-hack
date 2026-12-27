@@ -3,6 +3,7 @@
 
 import type { Meaning } from "./explain.ts";
 import type { Help } from "./help.ts";
+import type { Part } from "./frame.ts";
 import type { Fix } from "./mistakes.ts";
 import type { Ending } from "./player.ts";
 import type { Face, Reaction } from "./reactions.ts";
@@ -47,24 +48,35 @@ export type Task = {
   status: Meaning | null;
   /** A line that does it. */
   line: Line;
-  /** Its most useful words, by id. */
+  /** The words that give it away, by id. They're left out of it once they've said it. */
   hint: string[];
-  /** The hint words that decide how much help there is, if that's not all of them. */
-  unsure?: string[];
-  /** Words they've used somewhere else before, to remind them. */
-  reminder: string[] | null;
+  /** They've said those words to someone else before. */
+  isFamiliar: boolean;
   /** The first reply of this conversation. */
   isFirst: boolean;
 };
 
-/** What the screen may show of it. line and words are never both there. */
+/** What the screen may show of it. line and parts are never both there, and with neither it's all up to them. */
 export type ShownTask = Pick<Task, "goal" | "status" | "isFirst"> & {
   help: Help;
-  /** Null while it's up to them. */
+  /** All of it. */
   line: Line | null;
-  /** The words to show instead: the hint, and any they've never met. */
-  words: Word[];
-  reminder: Word[] | null;
+  /** All but the missing words. */
+  parts: Part[] | null;
+  /** They've said the missing part to someone else, which is worth telling them. */
+  isFamiliar: boolean;
+};
+
+/** Picking the missing words instead of remembering them, or instead of speaking. */
+export type Bank = {
+  /** Null while it's closed. Picked words are gone from it. */
+  words: Word[] | null;
+  toggle: () => void;
+  /** False if it's not the next word. That costs nothing. */
+  pick: (id: string) => boolean;
+  /** Every word is in. They can say the line now, or send it as it is. */
+  isReady: boolean;
+  send: () => void;
 };
 
 /** What one answer did. Working it out changes nothing yet. */
@@ -102,12 +114,13 @@ export type Talk = Playback & {
   result: Result | null;
   /** Their voice couldn't be played, so the line has to be read. */
   isSilent: boolean;
+  /** They've said goodbye, and it won't carry on by itself. */
+  isStuck: boolean;
   /** Rounds behind you, out of how many. */
   done: number;
   total: number;
-  /** What's different this time. Only there until their first reply. */
-  intro: Meaning | null;
   task: ShownTask;
+  bank: Bank;
   mic: Mic;
   face: Face;
   reaction: Reaction;
@@ -117,6 +130,6 @@ export type Talk = Playback & {
   hearThem: () => void;
   /** Plays your line, or stops it. */
   hearLine: () => void;
-  /** One more step of help. */
+  /** One more step of help, or the whole line if part of it is there. */
   getHelp: () => void;
 };

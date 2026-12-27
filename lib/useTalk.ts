@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { text } from "./explain.ts";
-import { helpFor } from "./help.ts";
-import { introTo, placeOf, recapOf, startingHelp, type Go } from "./journey.ts";
-import { achieve, bestSoFar, newWords, say, useBest, useProgress, useSeen, visit } from "./learning.ts";
+import { helpFor, type Help } from "./help.ts";
+import { bankFor, frameOf, isGap, missingIn } from "./frame.ts";
+import { placeOf, startingHelp, takeawayOf } from "./journey.ts";
+import { achieve, bestSoFar, newWords, pass, say, useBest, useProgress, useSeen, visit } from "./learning.ts";
 import { REACT_MS, WAITING, type Face } from "./reactions.ts";
 import { WHO, type Message } from "./results.ts";
 import type { Scene } from "./scene.ts";
@@ -19,7 +20,7 @@ import { idsIn, word } from "./words.ts";
  * Runs one conversation: the voices, the microphone, the help, the reactions and what gets noted. What an answer
  * means is up to onAnswer. The screen gets talk, and nothing on it has to know any of this.
  */
-export function useTalk<T extends { heard: unknown }>({ scene, voice, url, fields, task, done, total, onAnswer, onMessages, onOver }: {
+export function useTalk<T extends { heard: unknown }>({ scene, voice, url, fields, task, done, total, onAnswer, picked, onMessages, onOver }: {
   scene: Scene;
   voice: VoicePlayer;
   /** Where replies go, and what goes with them. */
@@ -29,9 +30,11 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   done: number;
   total: number;
   onAnswer: (answer: T, help: ShownTask["help"]) => Answer;
+  /** What the line they were given does when it's picked word by word instead of said. */
+  picked: () => T;
   onMessages: (messages: Message[]) => void;
   /** They've said goodbye. */
-  onOver?: () => void;
+  onOver: () => void;
 }) {
   const who = WHO[scene].voice;
   const events = useProgress();
@@ -39,10 +42,12 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   const lesson = useLesson(voice, who, onOver);
   const [reaction, setReaction] = useState(WAITING);
   const [face, setFace] = useState<Face>(WAITING.first);
-  /** The place as it was when they walked up, and what they've said since. */
+  /** The place as it was when they walked up, and the lines they've got done since. */
   const [start, setStart] = useState(() => placeOf({}, scene));
-  const [goes, setGoes] = useState<Go[]>([]);
-  const { help, more, reset: resetHelp } = useHelp(task.id, startingHelp(best, scene, task.id, helpFor(events, task.unsure ?? task.hint)));
+  const [goes, setGoes] = useState<string[]>([]);
+  /** The words they're picking, and how many they have. It closes by itself when the task changes. */
+  const [bank, setBank] = useState<{ task: string; picked: number } | null>(null);
+  const { help: given, more, all, reset: resetHelp } = useHelp(task.id, startingHelp(best, scene, task.id, helpFor(events, task.hint)));
   const mic = useMic<T>({ url, fields, onStart: lesson.hush, onAnswer: take });
   const { round, result } = lesson;
   const isOn = round !== null;
@@ -53,35 +58,58 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
   }, [isTalking, lesson.failed]);
 
   const isYourTurn = isOn && !round.isLast;
-  const line = help === 2 ? task.line : null;
   // A word they've never met is always shown, because nobody can remember that.
   const fresh = isYourTurn ? newWords(task.line.roman) : [];
-  const words = line ? [] : idsIn(task.line.roman).filter((id) => fresh.includes(id) || (help === 1 && task.hint.includes(id)));
-  const reminder = help === 1 ? task.reminder : null;
+  const missing = missingIn(task.line, task.hint).filter((id) => !fresh.includes(id));
+  const least = missing.length === 0 ? 2 : fresh.length > 0 ? 1 : 0;
+  const help = Math.max(given, least) as Help;
+
+  // Picking puts the missing words back one at a time, whatever was there before.
+  const toPick = missingIn(task.line, task.hint);
+  const isPicking = isYourTurn && bank?.task === task.id;
+  const isReady = isPicking && bank.picked === toPick.length;
+  const line = isPicking ? (isReady ? task.line : null) : help === 2 ? task.line : null;
+  const parts = line ? null : isPicking ? frameOf(task.line, toPick, bank.picked) : help === 1 ? frameOf(task.line, missing) : null;
+  const words = isPicking && !isReady ? bankFor(task.line, toPick, round.line).filter((id) => !toPick.slice(0, bank.picked).includes(id)) : null;
+  const shown = parts?.flatMap((part) => (isGap(part) ? part.filled : part)) ?? [];
 
   // Saying a word that's on the screen isn't remembering it, so this has to follow what's shown.
   useSeen(isOn ? [...idsIn(round.line.roman), ...(result ? wordsInResult(result) : [])] : [], round);
-  useSeen(isYourTurn ? [...(line ? idsIn(line.roman) : words), ...(reminder ?? [])] : [], round);
+  useSeen(isYourTurn ? [...(line ? idsIn(line.roman) : shown.flatMap(({ roman }) => idsIn(roman))), ...(isPicking ? [...toPick, ...(words ?? [])] : [])] : [], round);
 
   // Ready for "Hear it", so it plays right away.
   useEffect(() => {
     if (isYourTurn && line) loadClip(line.kannada, "tutor").catch(() => {});
   }, [isYourTurn, line?.kannada]);
 
-  function take(answer: T) {
+  /** isSaid: out loud. Otherwise they picked the words. */
+  function take(answer: T, isSaid = true) {
     const { next, result, reaction, messages, isDone, did, understood, needsHelp } = onAnswer(answer, help);
     if (did) {
-      const isShown = help === 2 && did === task.id;
-      const how = achieve(did, { isShown, isGuess: understood?.isGuess ?? false });
-      setGoes((all) => [...all.filter(({ id }) => id !== did), { id: did, how }]);
+      const isGiven = did === task.id;
+      // Picked and never said is no more than having read it.
+      achieve(did, {
+        isShown: !isSaid || (isGiven && help === 2),
+        isHelped: isGiven && (isPicking || shown.length > 0),
+        isGuess: understood?.isGuess ?? false,
+      });
+      setGoes((all) => [...all.filter((id) => id !== did), did]);
     }
-    if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
+    if (!isSaid) pass();
+    else if (understood) say(understood.transcript, { isGuess: understood.isGuess, isDone });
+    setBank(null);
     onMessages(messages);
     setReaction(reaction);
     setFace(reaction.first);
     if (needsHelp) more();
     if (next) void lesson.begin(next, result, REACT_MS);
     else lesson.again(result);
+  }
+
+  function pick(id: string) {
+    if (!isPicking || id !== toPick[bank.picked]) return false;
+    setBank({ task: task.id, picked: bank.picked + 1 });
+    return true;
   }
 
   async function hearLine() {
@@ -96,10 +124,21 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     // A problem with the microphone is about now, and this is about the last answer.
     result: mic.notice ? null : result,
     isSilent: lesson.failed,
+    isStuck: lesson.isStuck,
     done,
     total,
-    intro: isOn && done === 0 && !result ? introTo(start, !events.some(({ kind }) => kind === "said")) : null,
-    task: { goal: task.goal, status: task.status, isFirst: task.isFirst, help, line, words: words.map(word), reminder: reminder && reminder.map(word) },
+    task: { goal: task.goal, status: task.status, isFirst: task.isFirst, help, line, parts, isFamiliar: task.isFamiliar && parts !== null && !isPicking },
+    bank: {
+      words: words?.map(word) ?? null,
+      toggle: () => setBank(isPicking ? null : { task: task.id, picked: 0 }),
+      pick,
+      isReady,
+      send() {
+        lesson.hush();
+        mic.setNotice(null);
+        take(picked(), false);
+      },
+    },
     mic,
     face: mic.state === "idle" ? face : "listen",
     reaction,
@@ -109,17 +148,22 @@ export function useTalk<T extends { heard: unknown }>({ scene, voice, url, field
     stop: lesson.hush,
     hearThem: () => (voice.speaking === round?.line.kannada ? lesson.hush() : lesson.hear()),
     hearLine: () => void hearLine(),
-    getHelp: more,
+    getHelp() {
+      setBank(null);
+      if (parts) all();
+      else more();
+    },
   };
 
   return {
     talk,
-    /** How it went. It stays after they leave, for the ending. */
-    recap: recapOf(scene, goes, start, placeOf(best, scene)),
+    /** What to look back on. It stays after they leave, for the ending. */
+    summary: { takeaway: takeawayOf(scene, goes, start, best), isAllKnown: placeOf(best, scene).isDone },
     /** Starts from the first round. */
     begin(first: Round) {
       setStart(placeOf(bestSoFar(), scene));
       setGoes([]);
+      setBank(null);
       setReaction(WAITING);
       setFace(WAITING.first);
       resetHelp();

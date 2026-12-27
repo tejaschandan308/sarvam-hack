@@ -4,22 +4,21 @@ import type { Playback } from "../lib/talk.ts";
 import { MessageView } from "./Message.tsx";
 import { useText } from "./useExplain.ts";
 
-export function Chat({ messages, showEnglish, ...playback }: { messages: Message[]; showEnglish: boolean } & Playback) {
+export function Chat({ messages, ...playback }: { messages: Message[] } & Playback) {
   return (
     <ol className="chat">
       {messages.map((message, i) => (
-        <MessageView key={i} message={message} showEnglish={showEnglish} {...playback} />
+        <MessageView key={i} message={message} {...playback} />
       ))}
     </ol>
   );
 }
 
 /** How the ride went, with every correction. */
-export function Review({ score, messages, showEnglish, onAgain, ...playback }: {
+export function Review({ score, messages, onAgain, ...playback }: {
   /** Null if they haven't taken a ride. */
   score: Score | null;
   messages: Message[];
-  showEnglish: boolean;
   onAgain: () => void;
 } & Playback) {
   const t = useText();
@@ -36,7 +35,7 @@ export function Review({ score, messages, showEnglish, onAgain, ...playback }: {
         {score.fare !== null && score.stars < 3 && <p className="fine">{t("three-stars", { fare: `₹${score.target}` })}</p>}
         <button className="link" onClick={onAgain}>{t("ride-again")}</button>
       </section>}
-      <Chat messages={messages} showEnglish={showEnglish} {...playback} />
+      <Chat messages={messages} {...playback} />
     </>
   );
 }

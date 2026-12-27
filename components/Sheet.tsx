@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Icon } from "./Play.tsx";
+import { Icon } from "./Icon.tsx";
 import { useText } from "./useExplain.ts";
 
+/** Comes up from the bottom, over whatever you were doing. */
 export function Sheet({ title, isOpen, onBack, onClose, children }: {
   title: string;
   isOpen: boolean;
@@ -29,11 +30,9 @@ export function Sheet({ title, isOpen, onBack, onClose, children }: {
     >
       <div className="sheet-body">
         <div className="sheet-head">
-          {onBack && (
-            <button className="link" onClick={onBack} aria-label={t("back-to-menu")}><Icon path="M14.5 5.5 8 12l6.5 6.5" /></button>
-          )}
+          {onBack && <button className="round" onClick={onBack} aria-label={t("back-to-menu")}><Icon name="back" /></button>}
           <h2>{title}</h2>
-          <button className="link" onClick={() => sheet.current?.close()}>{t("close")}</button>
+          <button className="round" onClick={() => sheet.current?.close()} aria-label={t("close")}><Icon name="close" /></button>
         </div>
         {children}
       </div>

@@ -5,7 +5,7 @@ import type { Language } from "./explain.ts";
 import { progress } from "./learning.ts";
 import { choices, LESSON, roundsDone } from "./negotiate.ts";
 import type { Message, TurnResult } from "./results.ts";
-import { answerRide, NEW_RIDE, rideTask } from "./ride.ts";
+import { answerRide, NEW_RIDE, pickedIn, rideTask } from "./ride.ts";
 import { OPENING_LINE, type Phrase } from "./scene.ts";
 import { useTalk } from "./useTalk.ts";
 import type { VoicePlayer } from "./useVoice.ts";
@@ -20,7 +20,7 @@ export function useRide({ voice, language, onMessages, onOver }: {
 }) {
   const [ride, setRide] = useState(NEW_RIDE);
   const { game } = ride;
-  const { talk, recap, begin, end } = useTalk<TurnResult & { heard: object }>({
+  const { talk, summary, begin, end } = useTalk<TurnResult & { heard: object }>({
     scene: "auto",
     voice,
     url: "/api/turn",
@@ -33,13 +33,14 @@ export function useRide({ voice, language, onMessages, onOver }: {
       setRide(next);
       return answer;
     },
+    picked: () => pickedIn(ride),
     onMessages,
     onOver,
   });
 
   return {
     talk,
-    recap,
+    summary,
     ride,
     /** Other things to say, once he has named a price. */
     choices: talk.round?.isLast ? [] : choices(game),

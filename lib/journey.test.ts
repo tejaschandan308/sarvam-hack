@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ORDER_IDS } from "./coffee.ts";
-import { bestBefore, introTo, journeyOf, merged, parseBest, placeOf, recapOf, startingHelp, withGo, type Best, type How } from "./journey.ts";
+import { bestBefore, journeyOf, merged, parseBest, placeOf, previewOf, startingHelp, takeawayOf, withGo, type Best, type How } from "./journey.ts";
 import { LESSON } from "./negotiate.ts";
 import type { Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
@@ -61,23 +61,36 @@ test("the coffee stall can come first", () => {
 
 test("a line starts with the help its stage promises, and never more", () => {
   assert.deepEqual((["read", "hint", "memory"] as const).map((how) => startingHelp(play({}, "auto", how), "auto", "meter", 2)), [1, 0, 0]);
-  // Until it's been said here, that depends on the words.
-  assert.deepEqual([startingHelp({}, "coffee", "sugar", 0), startingHelp({}, "coffee", "pay", 2)], [0, 2]);
+  // The sentence is new until it's been said here, so there's always something to go on.
+  assert.deepEqual([startingHelp({}, "coffee", "sugar", 0), startingHelp({}, "coffee", "pay", 2)], [1, 2]);
 });
 
-test("the start and the end say what changes", () => {
-  const before = placeOf({}, "auto");
-  const goes = LESSON.map((id) => ({ id, how: "read" as const }));
-  assert.match(introTo(before, true).en!, /Tap a dotted word/);
-  assert.match(introTo(before, false).en!, /learn the lines/);
-  assert.match(introTo(placeOf(play({}, "auto", "read", ["accept"]), "auto"), false).en!, /only where it's new/);
-  const some = recapOf("auto", goes.slice(0, 2), before, placeOf(play({}, "auto", "read", ["destination", "too_costly"]), "auto"));
-  assert.deepEqual([some.said.map(({ line }) => line.roman), some.ahead.en], [["Koramangala-kke hogbeku.", "Tumba jaasti aaytu!"], "Lines still to learn: 3"]);
-  const learned = placeOf(play({}, "auto", "read"), "auto");
-  assert.match(recapOf("auto", goes, before, learned).ahead.en!, /only a hint/);
-  assert.match(recapOf("auto", goes, learned, learned).ahead.en!, /only a hint: 5/);
-  assert.match(recapOf("auto", goes, learned, placeOf(play({}, "auto", "hint"), "auto")).ahead.en!, /on your own/);
-  assert.match(recapOf("auto", goes, learned, placeOf(play({}, "auto", "memory"), "auto")).ahead.en!, /every line/);
+test("the preview says how much of it is up to them", () => {
+  const previews = [{}, play({}, "auto", "read"), play({}, "auto", "hint"), play({}, "auto", "memory")].map((best) => previewOf(placeOf(best, "auto")).en!);
+  assert.equal(new Set(previews).size, 4);
+  assert.match(previews[0], /what to say/);
+  assert.match(previews[1], /fill in/);
+  assert.match(previews[2], /do the talking/);
+});
+
+test("one thing to take away, only from what they said, and a different one each time", () => {
+  const take = (best: Best, said: string[], was = placeOf(best, "auto")) => takeawayOf("auto", said, was, best)?.line.roman;
+  const learned = play({}, "auto", "read");
+  assert.equal(take(learned, all.auto, placeOf({}, "auto")), "Swalpa kadime");
+  assert.equal(take(play({}, "auto", "read", ["destination", "accept"]), ["destination", "accept"]), "Hogbeku");
+  assert.equal(take({}, []), undefined);
+  assert.equal(take(learned, all.auto), "Haaki");
+});
+
+test("the takeaway never gives away a line they're about to say from memory", () => {
+  // Next is the coffee stall, on their own, where less sugar takes the same words.
+  const best = play(play(play({}, "auto", "memory"), "coffee", "hint"), "auto", "memory");
+  const { next, places } = journeyOf(best);
+  assert.deepEqual([next, places.coffee.stage], ["coffee", "alone"]);
+  for (const was of [placeOf({}, "auto"), placeOf(best, "auto")]) {
+    const { words } = takeawayOf("auto", all.auto, was, best)!;
+    assert.ok(!words.includes("swalpa") && !words.includes("kadime"));
+  }
 });
 
 const said = (scene: Scene, turn: string, words: string[], help: "none" | "shown" = "shown"): Event[] =>

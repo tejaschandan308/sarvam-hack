@@ -7,7 +7,8 @@ import { SCRIPTS, scriptsFor, spelled, type Script } from "../lib/scripts.ts";
 import type { Playback } from "../lib/talk.ts";
 import type { View } from "../lib/useApp.ts";
 import { word } from "../lib/words.ts";
-import { CHECK, Icon, Play } from "./Play.tsx";
+import { Icon } from "./Icon.tsx";
+import { Play } from "./Play.tsx";
 import { LanguageContext, ScriptContext, useExplain, useText } from "./useExplain.ts";
 
 /** Everything you might want, kept off the screen until you ask. None of it uses up a reply. */
@@ -18,7 +19,7 @@ export function Menu({ views, onOpen }: { views: [View, string][]; onOpen: (view
       {views.map(([view, label]) => (
         <li key={view}>
           <button onClick={() => onOpen(view)}>
-            {label} {view === "language" && <span className="now">{name}</span>} <Icon path="M9.5 5.5 16 12l-6.5 6.5" />
+            {label} {view === "language" && <span className="now">{name}</span>} <Icon name="next" />
           </button>
         </li>
       ))}
@@ -44,11 +45,11 @@ export function Choices({ choices, onChoose }: { choices: Choice[]; onChoose: (c
 const SAMPLE = word("swalpa");
 
 /** Which language to read everything in, which letters to read the Kannada in, and whether to show the meaning under your line. */
-export function Languages({ onPick, onPickScript, showEnglish, onToggleEnglish }: {
+export function Languages({ onPick, onPickScript, showMeanings, onToggleMeanings }: {
   onPick: (language: Language) => void;
   onPickScript: (script: Script) => void;
-  showEnglish: boolean;
-  onToggleEnglish: () => void;
+  showMeanings: boolean;
+  onToggleMeanings: () => void;
 }) {
   const current = useContext(LanguageContext);
   const script = useContext(ScriptContext);
@@ -58,7 +59,7 @@ export function Languages({ onPick, onPickScript, showEnglish, onToggleEnglish }
       {(Object.keys(LANGUAGES) as Language[]).map((language) => (
         <li key={language}>
           <button onClick={() => onPick(language)} aria-pressed={language === current} lang={language}>
-            {LANGUAGES[language].name} {language === current && <span><Icon path={CHECK} /></span>}
+            {LANGUAGES[language].name} {language === current && <span><Icon name="check" /></span>}
           </button>
         </li>
       ))}
@@ -74,8 +75,8 @@ export function Languages({ onPick, onPickScript, showEnglish, onToggleEnglish }
         {script === "tamil" && <p className="fine">{t("soft-letters")}</p>}
       </li>
       <li>
-        <button onClick={onToggleEnglish} aria-pressed={showEnglish}>
-          {t("meaning-under-line")} <span>{t(showEnglish ? "on" : "off")}</span>
+        <button onClick={onToggleMeanings} aria-pressed={showMeanings}>
+          {t("meaning-under-line")} <span>{t(showMeanings ? "on" : "off")}</span>
         </button>
       </li>
     </ul>

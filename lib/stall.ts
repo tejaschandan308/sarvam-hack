@@ -19,21 +19,22 @@ export const roundAt = (done: number): Round => ({ line: orderOf(orderAt(done)).
 export function stallTask(done: number, events: Event[]): Task {
   const id = orderAt(done);
   const { task, reply, hint } = orderOf(id);
-  const hasSaid = (word: string, scene?: string) =>
-    events.some((event) => event.kind === "said" && event.word === word && (!scene || event.scene === scene));
-  const isSugar = id === "sugar";
   return {
     id,
     goal: task,
     status: null,
     line: reply,
     hint,
-    // They know most of this line already, so they can start it from memory even the first time.
-    unsure: isSugar && REUSED.every((word) => hasSaid(word)) ? [] : undefined,
-    reminder: isSugar && REUSED.every((word) => hasSaid(word, "auto")) ? REUSED : null,
+    isFamiliar: id === "sugar" && REUSED.every((word) => events.some((event) => event.kind === "said" && event.word === word && event.scene === "auto")),
     isFirst: !events.some(({ kind }) => kind === "said"),
   };
 }
+
+/** What picking the right words does. Nobody spoke, so there's nothing to check. */
+export const pickedAt = (done: number): Exclude<CoffeeResult, { heard: null }> => {
+  const { reply } = orderOf(orderAt(done));
+  return { heard: reply.roman, spoken: reply.kannada, outcome: "right", mistake: false };
+};
 
 /** help is how much of the line they could see. before is what they'd said up to now. */
 export function answerStall(

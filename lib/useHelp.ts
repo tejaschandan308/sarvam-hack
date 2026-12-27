@@ -7,9 +7,12 @@ import type { Help } from "./help.ts";
 export function useHelp(round: string, start: Help) {
   const [given, setGiven] = useState({ round, steps: 0 });
   const steps = given.round === round ? given.steps : 0;
+  const add = (more: number) => setGiven({ round, steps: steps + more });
   return {
     help: Math.min(start + steps, 2) as Help,
-    more: () => setGiven({ round, steps: steps + 1 }),
+    more: () => add(1),
+    /** The whole line. */
+    all: () => add(2),
     reset: () => setGiven({ round, steps: 0 }),
   };
 }

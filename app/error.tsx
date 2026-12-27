@@ -16,9 +16,9 @@ export default function Crashed({ error }: { error: Error }) {
   }, [error]);
   return (
     <main className="stage" lang={language}>
-      <section className="clay card">
+      <section className="crashed">
         <h2>{explain(text("crashed"), language)}</h2>
-        <Action onClick={() => location.reload()}>{explain(text("try-again"), language)}</Action>
+        <Action icon="again" onClick={() => location.reload()}>{explain(text("try-again"), language)}</Action>
       </section>
     </main>
   );

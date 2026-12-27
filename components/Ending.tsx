@@ -1,71 +1,113 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import type { Recap as Said } from "../lib/journey.ts";
-import type { Outcome } from "../lib/ride.ts";
-import { Action, ARROW } from "./Action.tsx";
-import { CHECK, Icon } from "./Play.tsx";
-import { Links, Recap } from "./Stage.tsx";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { App } from "../lib/useApp.ts";
+import type { Playback } from "../lib/talk.ts";
+import { quoting } from "../lib/words.ts";
+import { Action } from "./Action.tsx";
+import { Icon } from "./Icon.tsx";
+import { Play } from "./Play.tsx";
+import { Sentence } from "./Sentence.tsx";
 import { Biscuit, DrivingAuto, World } from "./World.tsx";
-import { useText } from "./useExplain.ts";
+import { PLACES } from "./places.ts";
+import { ScriptContext, useExplain, useText } from "./useExplain.ts";
 
-/** What this street scene is about, and the one thing to do next. */
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+type Props = App["ending"] & {
+  playback: Playback;
+  onStreet: () => void;
+  onReview: () => void;
+  onAgain: () => void;
+};
+
+/** What you did, one thing to take with you, and where to go next. After a ride, you see the auto off first. */
+export function Ending(props: Props) {
+  const { ride } = props;
+  const [skip, setSkip] = useState(false);
+  const [arrived, setArrived] = useState(ride === null);
+  const t = useText();
+  if (ride && ride.fare === null) return <DroveOff {...props} />;
+  if (arrived) return <Celebration {...props} />;
   return (
-    <section className="clay card">
-      <h2>{title}</h2>
-      {note && <p>{note}</p>}
-      {children}
-    </section>
+    <>
+      <World><DrivingAuto name="ride" leaves={false} skip={skip} onArrive={() => setArrived(true)} /></World>
+      <i className="rain" aria-hidden="true" />
+      <header className="hud middle"><p className="deal" role="status"><Icon name="check" /> {t("deal-at", { fare: `₹${ride!.fare}` })}</p></header>
+      <button className="skip" onClick={() => setSkip(true)}>{t("skip")}</button>
+    </>
   );
 }
 
-/** You drive off together, or he leaves without you. Then what you did, what you said, and what's next. */
-export function Ending({ fare, saved, exit, recap, next, onAgain, ...links }: Outcome & {
-  recap: Said;
-  /** The way on to the next place. */
-  next: ReactNode;
-  onAgain: () => void;
-} & Parameters<typeof Links>[0]) {
+function Celebration({ scene, ride, isAllKnown, next, ...rest }: Props) {
   const t = useText();
-  const [skip, setSkip] = useState(false);
-  const [arrived, setArrived] = useState(false);
-
+  const title = !ride ? t("stall-done") : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
     <>
-      <World>
-        {fare === null && <Biscuit />}
-        <DrivingAuto
-          name={fare === null ? "depart" : "ride"}
-          leaves={fare === null}
-          skip={skip}
-          onArrive={() => setArrived(true)}
-        />
-      </World>
-      <header className="hud middle">
-        <p className="clay pill" role="status">
-          {fare === null ? t("drove-off") : <><Icon path={CHECK} /> {t("deal-at", { fare: `₹${fare}` })}</>}
-        </p>
-      </header>
+      <div className={`party ${scene}`} aria-hidden="true">
+        <i className="rays" />
+        {Array.from({ length: 12 }, (_, i) => <i key={i} className="petal" />)}
+        <img className="prize" src={PLACES[scene].picture} width={512} height={512} alt="" />
+        <img className="joy" src="/art/learning/joy.webp" width={512} height={512} alt="" />
+      </div>
+      <After
+        title={title}
+        note={isAllKnown ? t("all-from-memory") : ride && ride.saved > 0 ? <><s>₹{ride.fare! + ride.saved}</s> <b>₹{ride.fare}</b></> : null}
+        action={<Action icon={PLACES[next.scene].icon} onClick={next.go}>{t("next")}: {t(PLACES[next.scene].go)}</Action>}
+        {...rest}
+      />
+    </>
+  );
+}
 
-      {fare === null ? (
-        <Card
-          title={t(exit === "bluff" ? "bluff" : "out-of-replies")}
-          note={t(exit === "bluff" ? "bluff-why" : "out-of-replies-why")}
-        >
-          <Recap {...recap} />
-          <Action icon={ARROW} onClick={onAgain}>{t("try-again")}</Action>
-          <Links {...links} />
-        </Card>
-      ) : arrived ? (
-        <Card title={saved > 0 ? t("you-saved", { fare: `₹${saved}` }) : t("you-paid", { fare: `₹${fare}` })}>
-          <Recap {...recap} />
-          {next}
-          <Links {...links} />
-        </Card>
-      ) : (
-        <button className="clay pill skip" onClick={() => setSkip(true)}>{t("skip")}</button>
-      )}
+/** He leaves without you. It says why, and you can go straight back. */
+function DroveOff({ ride, onAgain, scene, isAllKnown, next, ...rest }: Props) {
+  const t = useText();
+  const isBluff = ride!.exit === "bluff";
+  return (
+    <>
+      <World><Biscuit /><DrivingAuto name="depart" leaves skip={false} onArrive={() => {}} /></World>
+      <i className="rain" aria-hidden="true" />
+      <After
+        title={t(isBluff ? "bluff" : "out-of-replies")}
+        note={t(isBluff ? "bluff-why" : "out-of-replies-why")}
+        action={<Action icon="again" onClick={onAgain}>{t("try-again")}</Action>}
+        {...rest}
+      />
+    </>
+  );
+}
+
+function After({ title, note, action, takeaway, playback, onStreet, onReview }: {
+  title: string;
+  note: ReactNode;
+  action: ReactNode;
+} & Pick<Props, "takeaway" | "playback" | "onStreet" | "onReview">) {
+  const t = useText();
+  const explain = useExplain();
+  const script = useContext(ScriptContext);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The conversation is gone, so a screen reader carries on from here.
+  useEffect(() => heading.current!.focus({ preventScroll: true }), []);
+  return (
+    <>
+      <header className="hud end">
+        <button className="round" onClick={onReview} aria-label={t("review")}><Icon name="chat" /></button>
+      </header>
+      <section className="after">
+        <h2 ref={heading} tabIndex={-1}>{title}</h2>
+        {note && <p className="note">{note}</p>}
+        {takeaway && (
+          <div className="takeaway">
+            <p className="kicker">{t("take-with-you")}</p>
+            <div className="mine">
+              <Sentence line={{ ...takeaway.line, meaning: {} }} play={playback.play} />
+              <Play line={takeaway.line} voice="tutor" {...playback} />
+            </div>
+            <p>{quoting(explain(takeaway.note), script)}</p>
+          </div>
+        )}
+        {action}
+        <button className="link" onClick={onStreet}>{t("back-to-street")}</button>
+      </section>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "../lib/prefersStill.ts";
-import { CHECK, Icon } from "./Play.tsx";
+import { Icon } from "./Icon.tsx";
 
 const COUNT_MS = 900;
 const GREEN_MS = 2_600;
@@ -36,12 +36,10 @@ export function FareTag({ fare, isAgreed }: { fare: number; isAgreed: boolean })
 
   const isWon = drop > 0 || isAgreed;
   return (
-    <div className="fare-slot">
-      <div className={isWon ? "clay fare-tag won" : "clay fare-tag"}>
-        {isWon && <Icon path={CHECK} />}
-        ₹{shown}
-        {drop > 0 && <i key={fare}>−₹{drop}</i>}
-      </div>
+    <div className={isWon ? "fare-tag won" : "fare-tag"}>
+      {isWon && <Icon name="check" />}
+      ₹{shown}
+      {drop > 0 && <i key={fare}>−₹{drop}</i>}
     </div>
   );
 }
