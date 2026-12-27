@@ -15,6 +15,7 @@ import { useText } from "./useExplain.ts";
 const STOPS = {
   auto: { biscuit: [41, 74.2], door: [23, 73] },
   coffee: { biscuit: [47.5, 58.5], door: [68, 52] },
+  way: { biscuit: [50, 81], door: [70, 82] },
 } as const;
 
 /** Biscuit's trail, between the auto and the coffee stall. */
@@ -26,7 +27,7 @@ const spot = ([x, y]: readonly number[]) => ({ left: `${x}%`, top: `${y}%` });
 /** Where Biscuit was waiting the last time you saw the street, so you can watch him walk on from there. */
 let wasAt: Scene | null = null;
 
-/** The street is the way through the app. The gold marker is what to do next, and you can always go to either. */
+/** The street is the way through the app. The gold marker is what to do next, and you can always go to any of them. */
 export function Explore({ toward, next, isAllDone, places, onGo, onTab, language, onLanguage }: {
   /** The door you're walking up to. */
   toward: Scene;
@@ -49,7 +50,7 @@ export function Explore({ toward, next, isAllDone, places, onGo, onTab, language
     const from = wasAt;
     wasAt = next;
     if (!from || from === next || prefersStill()) return;
-    const steps = from === "auto" ? TRAIL : TRAIL.toReversed();
+    const steps = from === "way" || next === "way" ? [] : from === "auto" ? TRAIL : TRAIL.toReversed();
     const way = [STOPS[from].biscuit, ...steps, STOPS[next].biscuit];
     biscuit.current!.animate(way.map(spot), { duration: WALK_MS, easing: "ease-in-out" });
   }, []);
@@ -73,7 +74,7 @@ export function Explore({ toward, next, isAllDone, places, onGo, onTab, language
             alt=""
             style={spot(STOPS[next].biscuit)}
           />
-          {(["auto", "coffee"] as const).map((scene) => (
+          {(Object.keys(places) as Scene[]).map((scene) => (
             <button key={scene} className={`marker ${scene} ${scene === next ? "next" : ""}`} onClick={() => setOpen(scene)} aria-haspopup="dialog">
               <i><Icon name={PLACES[scene].icon} /></i>
               <span>{t(PLACES[scene].go)} <small>{t("level", { n: places[scene].number })}</small></span>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ORDERS } from "./coffee.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { journeyOf, type Level } from "./journey.ts";
 import { useBest, useProgress, useSeen, visit } from "./learning.ts";
@@ -11,25 +10,26 @@ import { prefersStill } from "./prefersStill.ts";
 import { romansIn, WHO, type Message } from "./results.ts";
 import { outcomeOfRide, scoreOf } from "./ride.ts";
 import { MAX_REPLIES, OPENING_LINE, PHRASES, type Scene } from "./scene.ts";
-import { useCoffee } from "./useCoffee.ts";
+import { roundAt } from "./stall.ts";
 import { useRide } from "./useRide.ts";
 import { useSettings } from "./useSettings.ts";
+import { useStall } from "./useStall.ts";
 import { loadClip, useVoice } from "./useVoice.ts";
 import { idsIn } from "./words.ts";
 
 const PUSH_IN_MS = 450;
 
-export type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "words";
+export type Screen = "home" | "pushing-in" | "talk" | "ending" | "coffee" | "way" | "words";
 export type Tab = "explore" | "words";
 /** What the sheet over the screen shows. menu is the list of the others. */
 export type View = "menu" | "choices" | "original" | "phrases" | "chat" | "help" | "language" | "review";
 
 /** What they say first, for the conversation in the menu. */
 const openingOf = (scene: Scene): Message =>
-  ({ from: "them", scene, line: scene === "auto" ? OPENING_LINE : ORDERS.coffee.says, fare: null });
+  ({ from: "them", scene, line: scene === "auto" ? OPENING_LINE : roundAt(0, scene).line, fare: null });
 
 /**
- * The whole app without how it looks: which screen you're on, the two conversations, the menu, your words and
+ * The whole app without how it looks: which screen you're on, the conversations, the menu, your words and
  * your settings. app/page.tsx draws it.
  */
 export function useApp() {
@@ -44,7 +44,8 @@ export function useApp() {
   const journey = journeyOf(useBest());
   const onMessages = (more: Message[]) => setMessages((all) => [...all, ...more]);
   const ride = useRide({ voice, language: settings.language, onMessages, onOver: finish });
-  const coffee = useCoffee({ voice, script: settings.script, onMessages, onOver: finish });
+  const about = { voice, script: settings.script, onMessages, onOver: finish };
+  const talks = { auto: ride, coffee: useStall("coffee", about), way: useStall("way", about) };
 
   // Have his first line ready, so he speaks the moment you walk up.
   useEffect(() => void loadClip(OPENING_LINE.kannada, "driver").catch(() => {}), []);
@@ -52,16 +53,15 @@ export function useApp() {
   useEffect(() => {
     if (screen !== "pushing-in") return;
     const timer = setTimeout(() => {
-      setScreen(toward.scene === "auto" ? "talk" : "coffee");
-      (toward.scene === "auto" ? ride : coffee).begin(toward.level);
+      setScreen(toward.scene === "auto" ? "talk" : toward.scene);
+      talks[toward.scene].begin(toward.level);
     }, prefersStill() ? 0 : PUSH_IN_MS);
     return () => clearTimeout(timer);
   }, [screen]);
 
   function leaveTo(to: Screen) {
     setView(null);
-    ride.end();
-    coffee.end();
+    for (const each of Object.values(talks)) each.end();
     setScreen(to);
   }
 
@@ -85,17 +85,18 @@ export function useApp() {
 
   /** On to whatever is next, straight from the end of a conversation. */
   function carryOn() {
-    if (scene === "coffee" || journey.next === "auto") return go(journey.next, { justRead });
+    const to = journey.next;
+    if (scene !== "auto" || to === "auto") return go(to, { justRead });
     // Straight after a ride, the review still has it.
-    leaveTo("coffee");
-    onMessages([openingOf("coffee")]);
-    visit("coffee", justRead);
-    coffee.begin(journey.places.coffee.number);
+    leaveTo(to);
+    onMessages([openingOf(to)]);
+    visit(to, justRead);
+    talks[to].begin(journey.places[to].number);
   }
 
   // The menu is about whoever you're with, and after a ride, about him.
   const scene: Scene = messages.at(-1)?.scene ?? "auto";
-  const { talk, summary } = scene === "auto" ? ride : coffee;
+  const { talk, summary } = talks[scene];
   /** On the screen right before the next conversation, so they can't recall it there. */
   const justRead = summary.takeaway?.words ?? [];
   const isRide = scene === "auto";
@@ -105,13 +106,13 @@ export function useApp() {
   const views: View[] = [
     ...(isRide && ride.choices.length > 0 ? ["choices" as const] : []),
     "original",
-    // At the coffee stall your own phrases would give the answer away.
+    // Anywhere else your own phrases would give the answer away.
     ...(isRide ? ["phrases" as const] : []),
     "chat",
     "language",
     "help",
   ];
-  const isTalking = screen === "talk" || screen === "coffee";
+  const isTalking = screen === "talk" || screen === "coffee" || screen === "way";
   /** Your line, when all of it is there. */
   const yours = talk.task.line ?? talk.task.cards?.whole ?? null;
 
@@ -141,10 +142,12 @@ export function useApp() {
     /** With Manju. */
     ride: { talk: ride.talk, fare: game.fare, isAgreed: game.status === "deal" },
     /** At the stall. */
-    coffee: { talk: coffee.talk },
+    coffee: { talk: talks.coffee.talk },
+    /** On the way home. */
+    way: { talk: talks.way.talk },
     /** Leaves for the ending, when it doesn't happen by itself. */
     finish,
-    /** After either of them. ride is null after a coffee. */
+    /** After any of them. ride is null after the others. */
     ending: {
       scene,
       ride: isRide ? outcomeOfRide(ride.ride) : null,

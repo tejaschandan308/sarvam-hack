@@ -17,7 +17,7 @@ import { useApp } from "../lib/useApp.ts";
 /** Which screen to draw. What happens on them is in lib/useApp.ts. */
 export default function Page() {
   const app = useApp();
-  const { screen, settings, playback, street, ride, coffee, ending, words, sheet, go, openTab } = app;
+  const { screen, settings, playback, street, ride, coffee, way, ending, words, sheet, go, openTab } = app;
   const { language, script } = settings;
   const onStreet = () => openTab("explore");
   const around = { showMeanings: settings.showMeanings, onBack: onStreet, onMenu: () => sheet.open("menu"), onOver: app.finish };
@@ -47,6 +47,7 @@ export default function Page() {
         />
       )}
       {screen === "coffee" && <Conversation talk={coffee.talk} portrait={<Character who="seller" {...coffee.talk} />} {...around} />}
+      {screen === "way" && <Conversation talk={way.talk} portrait={<Character who="manju" {...way.talk} />} {...around} />}
       {screen === "ending" && (
         <Ending {...ending} playback={playback} onStreet={onStreet} onReview={() => sheet.open("review")} />
       )}

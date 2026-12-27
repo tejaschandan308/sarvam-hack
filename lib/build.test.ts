@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerOf, backAfter, cardsFor, hintOn, isFull, isRight, nothingIn, place, slotsOf, without, wordsOf, wrongIn } from "./build.ts";
-import { ORDER_IDS, orderOf } from "./coffee.ts";
+import { ORDER_IDS } from "./coffee.ts";
+import { orderOf } from "./rounds.ts";
 import { LANGUAGES, type Language } from "./explain.ts";
 import { driverLine, hintFor, type Said } from "./negotiate.ts";
 import { OPENING_LINE, PHRASES, type Intent } from "./scene.ts";

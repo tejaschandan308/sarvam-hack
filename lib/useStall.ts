@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ORDER_IDS, orderOf } from "./coffee.ts";
 import type { Level } from "./journey.ts";
 import { progress, useProgress } from "./learning.ts";
-import type { CoffeeResult, Message } from "./results.ts";
+import { WHO, type CoffeeResult, type Message } from "./results.ts";
+import { orderOf, ROUNDS } from "./rounds.ts";
+import type { Stop } from "./scene.ts";
 import type { Script } from "./scripts.ts";
 import { answerStall, orderAt, pickedAt, roundAt, stallTask } from "./stall.ts";
 import { useTalk } from "./useTalk.ts";
 import { loadClip, type VoicePlayer } from "./useVoice.ts";
 
-/** Order a coffee, say how you like it, and pay. */
-export function useCoffee({ voice, script, onMessages, onOver }: {
+/** The coffee stall or the way home, one round after another. */
+export function useStall(at: Stop, { voice, script, onMessages, onOver }: {
   voice: VoicePlayer;
   /** Some letters are made from Kannada script, so the server has to send that too. */
   script: Script;
@@ -19,21 +20,21 @@ export function useCoffee({ voice, script, onMessages, onOver }: {
   onOver: () => void;
 }) {
   const [done, setDone] = useState(0);
-  const id = orderAt(done);
+  const id = orderAt(done, at);
   const { talk, summary, begin, end } = useTalk<CoffeeResult & { heard: string }>({
-    scene: "coffee",
+    scene: at,
     voice,
     url: "/api/coffee",
     fields: { order: id, script },
-    task: stallTask(done, useProgress()),
+    task: stallTask(done, useProgress(), at),
     done,
-    total: ORDER_IDS.length,
+    total: ROUNDS[at].length,
     onAnswer(result, { isShown }) {
-      const { done: next, ...answer } = answerStall(done, result, isShown, progress());
+      const { done: next, ...answer } = answerStall(done, result, isShown, progress(), at);
       setDone(next);
       return answer;
     },
-    picked: () => pickedAt(done),
+    picked: () => pickedAt(done, at),
     onMessages,
     onOver,
   });
@@ -42,7 +43,7 @@ export function useCoffee({ voice, script, onMessages, onOver }: {
   useEffect(() => {
     if (!isOn) return;
     // Saved files, so he can answer the moment we know what you said.
-    for (const { answer } of Object.values(orderOf(id).missed)) loadClip(answer.kannada, "seller").catch(() => {});
+    for (const { answer } of Object.values(orderOf(id).missed)) loadClip(answer.kannada, WHO[at].voice).catch(() => {});
   }, [id, isOn]);
 
   return {
@@ -50,7 +51,7 @@ export function useCoffee({ voice, script, onMessages, onOver }: {
     summary,
     begin(level: Level) {
       setDone(0);
-      begin(roundAt(0), level);
+      begin(roundAt(0, at), level);
     },
     end,
   };

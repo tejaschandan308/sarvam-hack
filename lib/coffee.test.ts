@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import lines from "../content/coffee.json" with { type: "json" };
-import { beatOf, ORDER_IDS, orderOf, outcomeOf, type OrderId } from "./coffee.ts";
+import { ORDER_IDS } from "./coffee.ts";
+import { beatOf, orderOf, outcomeOf, type OrderId } from "./rounds.ts";
 import { decide, type Speech } from "./judge.ts";
 
 const hear = (said: string, reply: string, kannada: Speech["kannada"] = "correct", understood = true, order: OrderId = "sugar") =>

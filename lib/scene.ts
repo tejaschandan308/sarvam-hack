@@ -10,7 +10,9 @@ export const MAX_REPLIES = 8;
 export const START_MONEY = 500;
 
 /** Where a conversation happens. Progress is saved with these, so don't rename one. */
-export type Scene = "auto" | "coffee";
+export type Scene = "auto" | "coffee" | "way";
+/** The ones that always go the same way. */
+export type Stop = Exclude<Scene, "auto">;
 
 export type Line = { kannada: string; roman: string; meaning: Meaning };
 

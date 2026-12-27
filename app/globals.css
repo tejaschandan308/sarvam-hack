@@ -180,6 +180,8 @@ button:disabled { cursor: default; }
 .marker.auto::after { left: 5.4rem; }
 .marker.coffee { top: 45.5%; right: var(--near); }
 .marker.coffee::after { right: 4.2rem; }
+.marker.way { top: 78%; right: var(--near); }
+.marker.way::after { right: 4.2rem; }
 .marker small { display: block; font-size: 0.82rem; font-weight: 700; opacity: 0.8; }
 .marker:active { filter: brightness(0.92); }
 
@@ -204,7 +206,7 @@ button:disabled { cursor: default; }
 
 /* ---- Talking to someone: they fill the screen, and your turn is at the bottom ---- */
 
-.stage.talk, .stage.coffee { --tall: 79cqh; overflow: hidden auto; }
+.stage.talk, .stage.coffee, .stage.way { --tall: 79cqh; overflow: hidden auto; }
 .portrait { position: absolute; inset: 0 0 auto; height: var(--tall); overflow: hidden; }
 /* A square as tall as the portrait. The head is placed on it in the picture's own proportions, and turns at the neck. */
 .character { --size: max(100cqw, var(--tall)); position: absolute; top: calc((var(--tall) - var(--size)) * 0.3); left: calc((100cqw - var(--size)) * var(--from-left)); width: var(--size); height: var(--size); }

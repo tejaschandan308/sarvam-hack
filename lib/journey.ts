@@ -1,11 +1,11 @@
 // How far they've got with each place on the street. Each one has three levels, and a level is done once every line in
 // it has been said that way. Nothing here touches the browser.
 
-import { ORDER_IDS, ORDERS, orderOf, type OrderId } from "./coffee.ts";
 import { meaningOf, type Meaning } from "./explain.ts";
 import { hintFor, LESSON } from "./negotiate.ts";
 import { PATTERNS } from "./patterns.ts";
 import { SCENES, type Event } from "./progress.ts";
+import { orderOf, ROUNDS, type OrderId } from "./rounds.ts";
 import { PHRASES, type Intent, type Line, type Scene } from "./scene.ts";
 import { word } from "./words.ts";
 
@@ -20,7 +20,7 @@ export type How = (typeof HOWS)[number];
 /** By lineKey: the furthest level they've got a line through, and when they last said it. It only ever goes up. */
 export type Best = Record<string, { how: How; time: number }>;
 
-const LINES: Record<Scene, readonly string[]> = { auto: LESSON, coffee: ORDER_IDS };
+const LINES: Record<Scene, readonly string[]> = { auto: LESSON, ...ROUNDS };
 const lineKey = (scene: Scene, id: string) => `${scene}/${id}`;
 
 const phraseOf = (id: string) => PHRASES.find(({ intent }) => intent === (id as Intent))!;
@@ -98,12 +98,12 @@ export type Journey = {
   places: Record<Scene, Place>;
   /** What to do next. It's only a suggestion, and every place stays open. */
   next: Scene;
-  /** Levels behind you in both places together, out of how many. */
+  /** Levels behind you in every place together, out of how many. */
   done: number;
   total: number;
 };
 
-/** Both places at one level, and then both at the next. After that, whichever they did longest ago. */
+/** Every place at one level, and then every place at the next. After that, whichever they did longest ago. */
 export function journeyOf(best: Best): Journey {
   const steps = SCENES.map((scene) => passed(best, scene));
   const least = Math.min(...steps);
@@ -131,6 +131,7 @@ type Spellings = Pick<Line, "roman" | "kannada">;
 const TAKEAWAYS: Record<Scene, (keyof typeof PATTERNS)[]> = {
   auto: ["ask_reduce", "meter", "too_costly", "destination"],
   coffee: ["sugar", "coffee", "pay"],
+  way: ["left", "stop", "straight"],
 };
 
 /**
@@ -162,7 +163,7 @@ export function parseBest(saved: string | null): Best | null {
     if (typeof best !== "object" || best === null || Array.isArray(best)) return {};
     return Object.fromEntries(Object.entries(best).filter(([key, value]) => {
       const [scene, id] = key.split("/");
-      const isLine = scene === "auto" ? PHRASES.some(({ intent }) => intent === id) : scene === "coffee" && Object.hasOwn(ORDERS, id ?? "");
+      const isLine = scene === "auto" ? PHRASES.some(({ intent }) => intent === id) : SCENES.includes(scene as Scene) && (LINES[scene as Scene]).includes(id);
       return isLine && HOWS.includes(value?.how) && Number.isFinite(value?.time);
     }));
   } catch {
@@ -192,16 +193,16 @@ export function bestBefore(events: Event[], finished: readonly Scene[]): Best {
   for (const { scene, visit, round, time, words } of all) {
     // A ride can go in any order. At the stall every round is one order, and the next only comes once it's done.
     const isPast = all.some((each) => each.scene === scene && each.visit === visit && each.round > round);
-    for (const id of scene === "auto" ? LINES.auto : ORDER_IDS.slice(round - 1, round)) {
+    for (const id of scene === "auto" ? LINES.auto : LINES[scene].slice(round - 1, round)) {
       const known = cluesOf(scene, id).filter((word) => words.has(word));
-      if (known.length === 0 && !(scene === "coffee" && isPast)) continue;
+      if (known.length === 0 && !(scene !== "auto" && isPast)) continue;
       const isRecalled = known.length > 0 && known.every((word) => words.get(word));
       best = withGo(best, scene, id, isRecalled ? "memory" : stepOf(best, scene, id) > 0 ? "hint" : "read", time);
     }
   }
   for (const scene of finished) {
     const time = Math.max(0, ...all.filter((each) => each.scene === scene).map((each) => each.time));
-    for (const id of scene === "auto" ? ["destination", "accept"] : ORDER_IDS) best = withGo(best, scene, id, "read", time);
+    for (const id of scene === "auto" ? ["destination", "accept"] : LINES[scene]) best = withGo(best, scene, id, "read", time);
   }
   return best;
 }

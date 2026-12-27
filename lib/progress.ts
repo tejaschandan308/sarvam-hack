@@ -27,7 +27,7 @@ export type Learned = {
 };
 
 /** The conversations on the street, in the order to do them. */
-export const SCENES: readonly Scene[] = ["auto", "coffee"];
+export const SCENES: readonly Scene[] = ["auto", "coffee", "way"];
 
 /** The conversations they'd got to the end of, from before lines were saved. Null when nothing was. */
 export function parseFinished(saved: string | null): Scene[] | null {
@@ -90,7 +90,7 @@ export function parse(saved: string | null): Event[] {
 function isEvent(value: any): value is Event {
   return (
     [value?.word, value?.turn, value?.date].every((each) => typeof each === "string") &&
-    (value.scene === "auto" || value.scene === "coffee") &&
+    SCENES.includes(value.scene) &&
     Number.isFinite(value.time) &&
     (value.kind === "heard" || (value.kind === "said" && (value.help === "none" || value.help === "shown")))
   );

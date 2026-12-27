@@ -1,9 +1,9 @@
 // One short line about how a sentence is built, right after they've said it, so they can build others like it.
 // The lines are in content/meanings, once per language. Have a native speaker check any change.
 
-import type { OrderId } from "./coffee.ts";
 import { meaningOf, type Meaning } from "./explain.ts";
 import type { Event } from "./progress.ts";
+import type { OrderId } from "./rounds.ts";
 import type { Intent, Scene } from "./scene.ts";
 
 /** By what they just did: the words each line quotes. They must never be the hint for the next round. */
@@ -16,6 +16,9 @@ export const PATTERNS: Partial<Record<Intent | OrderId, string[]>> = {
   coffee: ["kodi"],
   sugar: ["swalpa", "kadime"],
   pay: ["eshtaaytu"],
+  straight: ["hogi"],
+  left: ["tirugi"],
+  stop: ["illi"],
 };
 
 /** After that they've got it, and it would only be more to read. */

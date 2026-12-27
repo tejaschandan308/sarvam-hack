@@ -1,6 +1,6 @@
 // How they take what you just said. It follows what it did for you, never the words themselves.
 
-import type { Outcome } from "./coffee.ts";
+import type { Outcome } from "./order.ts";
 import type { Move } from "./negotiate.ts";
 
 export type Face = "listen" | "quote" | "laugh";

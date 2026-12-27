@@ -1,8 +1,8 @@
-import { beatOf, isOrderId, outcomeOf, SETTING } from "../../../lib/coffee.ts";
 import { judge } from "../../../lib/judge.ts";
 import { spend } from "../../../lib/limits.ts";
 import { BAD_RECORDING, errorMessage, NO_MORE_TODAY, readAudio } from "../../../lib/request.ts";
 import type { CoffeeResult } from "../../../lib/results.ts";
+import { beatOf, isOrderId, outcomeOf, settingOf } from "../../../lib/rounds.ts";
 import { isScript, SCRIPTS } from "../../../lib/scripts.ts";
 import { listen, wordForWord } from "../../../lib/sarvam.ts";
 
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
       respells ? wordForWord(recording.audio, recording.type) : "",
     ]);
     if (!transcript) return Response.json({ heard: null } satisfies CoffeeResult);
-    const verdict = await judge({ beat: beatOf(order), transcript, setting: SETTING });
+    const verdict = await judge({ beat: beatOf(order), transcript, setting: settingOf(order) });
     return Response.json({
       heard: transcript,
       spoken,
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       mistake: verdict.understood && verdict.kannadaToRepeat !== null,
     } satisfies CoffeeResult);
   } catch (error) {
-    console.error("Coffee order failed", error);
+    console.error("Round failed", error);
     return Response.json({ error: errorMessage(error) }, { status: 502 });
   }
 }

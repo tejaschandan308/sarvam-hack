@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ORDER_IDS } from "./coffee.ts";
+import { TURN_IDS } from "./way.ts";
 import { bestBefore, journeyOf, leftIn, levelEnd, levelFor, merged, parseBest, placeOf, takeawayOf, withGo, type Best, type How, type Level } from "./journey.ts";
 import { LESSON } from "./negotiate.ts";
 import type { Event } from "./progress.ts";
 import type { Scene } from "./scene.ts";
 
-const all = { auto: LESSON as string[], coffee: ORDER_IDS as string[] };
+const all = { auto: LESSON as string[], coffee: ORDER_IDS as string[], way: TURN_IDS as string[] };
 let time = 0;
 const play = (best: Best, scene: Scene, how: How, ids = all[scene]): Best => ids.reduce((so, id) => withGo(so, scene, id, how, ++time), best);
 const at = (best: Best, scene: Scene) => {
@@ -14,18 +15,18 @@ const at = (best: Best, scene: Scene) => {
   return `${number}: ${count}/${total}${isDone ? " done" : ""}`;
 };
 
-test("the suggested path takes each place through one level before the next, in six steps", () => {
+test("the suggested path takes each place through one level before the next, in nine steps", () => {
   let best: Best = {};
   const path = [];
   for (const how of ["read", "hint", "memory"] as const) {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const { next, places, done, total } = journeyOf(best);
       path.push(`${done}/${total} ${next} ${places[next].number}`);
       best = play(best, next, how);
     }
   }
-  assert.deepEqual(path, ["0/6 auto 1", "1/6 coffee 1", "2/6 auto 2", "3/6 coffee 2", "4/6 auto 3", "5/6 coffee 3"]);
-  assert.equal(journeyOf(best).done, 6);
+  assert.deepEqual(path, ["0/9 auto 1", "1/9 coffee 1", "2/9 way 1", "3/9 auto 2", "4/9 coffee 2", "5/9 way 2", "6/9 auto 3", "7/9 coffee 3", "8/9 way 3"]);
+  assert.equal(journeyOf(best).done, 9);
   // Then whichever was longest ago.
   assert.equal(journeyOf(best).next, "auto");
   assert.equal(journeyOf(play(best, "auto", "read")).next, "coffee");
@@ -97,7 +98,7 @@ test("one thing to take away, only from what they said, and a different one each
 
 test("the takeaway never gives away a line they're about to say on their own", () => {
   // Next is the coffee stall, on their own, where less sugar takes the same words.
-  const best = play(play(play({}, "auto", "memory"), "coffee", "hint"), "auto", "memory");
+  const best = play(play(play({}, "auto", "memory"), "way", "memory"), "coffee", "hint");
   const { next, places } = journeyOf(best);
   assert.deepEqual([next, places.coffee.number], ["coffee", 3]);
   for (const level of [1, 2, 3] as const) {

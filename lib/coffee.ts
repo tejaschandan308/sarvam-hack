@@ -2,36 +2,11 @@
 // also what their saved audio is made from. Have a native speaker check any change.
 
 import lines from "../content/coffee.json" with { type: "json" };
-import type { Beat, Reply } from "./beat.ts";
-import { meaningOf, text, type Meaning } from "./explain.ts";
-import type { Setting, Verdict } from "./judge.ts";
-import type { Line } from "./scene.ts";
+import { meaningOf, text } from "./explain.ts";
+import type { Setting } from "./judge.ts";
+import { lineFrom, type Order } from "./order.ts";
 
-function line(id: string): Line {
-  const { text: kannada, roman } = lines.find((each) => each.id === `coffee/${id}`)!;
-  return { kannada, roman, meaning: meaningOf("lines", `coffee/${id}`) };
-}
-
-/** Only "right" ends the round. none and more are about sugar. */
-export type Outcome = "right" | "none" | "more" | "other" | "unclear" | "english";
-type Miss = Exclude<Outcome, "right">;
-
-export type Order = {
-  /** What he says to you. */
-  says: Line;
-  /** The words that give the line away. */
-  hint: string[];
-  /** What to do, while the line itself is still hidden. */
-  task: Meaning;
-  /** The line to say. */
-  reply: Line;
-  /** What you got done. */
-  done: Meaning;
-  /** Why it isn't over yet, and what he says to that. */
-  missed: Partial<Record<Miss, { title: Meaning; answer: Line }>>;
-  // "en" is a note for the judge here, wider than a translation, so other ways of saying it count too.
-  replies: (Reply & { intent: Outcome })[];
-};
+const line = lineFrom(lines, "coffee");
 
 const UNCLEAR = { title: text("no-catch"), answer: line("unclear") };
 const ENGLISH = { title: text("not-kannada"), answer: line("english") };
@@ -87,10 +62,7 @@ export const ORDERS = {
   },
 } satisfies Record<string, Order>;
 
-export type OrderId = keyof typeof ORDERS;
-export const ORDER_IDS = Object.keys(ORDERS) as OrderId[];
-export const isOrderId = (value: unknown): value is OrderId => typeof value === "string" && Object.hasOwn(ORDERS, value);
-export const orderOf = (id: OrderId): Order => ORDERS[id];
+export const ORDER_IDS = Object.keys(ORDERS) as (keyof typeof ORDERS)[];
 
 export const GOODBYE = line("bye");
 
@@ -99,15 +71,3 @@ export const SETTING: Setting = {
   now: "",
   listener: "a coffee seller",
 };
-
-export function beatOf(id: OrderId): Beat {
-  const { says, replies } = orderOf(id);
-  return { character: { kn: says.kannada, latin: says.roman, en: says.meaning.en! }, replies, reactionHints: [] };
-}
-
-export function outcomeOf(id: OrderId, verdict: Verdict): Outcome {
-  const reply = orderOf(id).replies.find((each) => each.id === verdict.matchedReplyId);
-  if (reply) return reply.intent;
-  if (verdict.understood) return "other";
-  return verdict.inKannada ? "unclear" : "english";
-}

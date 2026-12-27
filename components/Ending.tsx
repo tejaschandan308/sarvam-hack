@@ -41,7 +41,7 @@ export function Ending(props: Props) {
 
 function Celebration({ scene, ride, level, next, again, ...rest }: Props) {
   const t = useText();
-  const title = !ride ? t("stall-done") : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
+  const title = !ride ? t(PLACES[scene].done) : ride.saved > 0 ? t("you-saved", { fare: `₹${ride.saved}` }) : t("you-paid", { fare: `₹${ride.fare}` });
   return (
     <>
       <div className={`party ${scene}`} aria-hidden="true">

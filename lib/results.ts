@@ -1,8 +1,8 @@
 // What the server sends back for a reply, and how a conversation is kept for the review.
 
-import type { Outcome } from "./coffee.ts";
 import type { Meaning, TextId } from "./explain.ts";
 import type { Exit, GameState, Move } from "./negotiate.ts";
+import type { Outcome } from "./order.ts";
 import type { Voice } from "./sarvam.ts";
 import type { Line, Scene } from "./scene.ts";
 
@@ -43,6 +43,7 @@ export type CoffeeResult = { heard: null } | { heard: string; spoken: string; ou
 export const WHO = {
   auto: { place: "manju", speaker: "manju", voice: "driver" },
   coffee: { place: "darshini", speaker: "coffee-seller", voice: "seller" },
+  way: { place: "manju", speaker: "manju", voice: "driver" },
 } satisfies Record<Scene, { place: TextId; speaker: TextId; voice: Voice }>;
 
 export type Message =
