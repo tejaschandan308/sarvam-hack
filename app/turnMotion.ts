@@ -19,3 +19,19 @@ export function receipt(from: Stage, to: Stage): Stage | null {
       from.money === null || to.money === null || from.money <= to.money) return null;
   return { ...to, scene: from.scene, round: from.round, deal: { ...from.deal, paid: from.money - to.money } };
 }
+
+/** These three stops have fixed rounds. Turn advances only on success and
+ * survives retries, replays and microphone state changes. The two alternate
+ * drives use the same round names as the original route. */
+export function sceneAction({ scene, turn, deal }: Pick<Stage, "scene" | "turn" | "deal">) {
+  if (scene === "coffee") return turn === 0 ? "waiting" : turn === 1 ? "sugar" : "served";
+  if (scene === "house") return ([undefined, "clean", "time", "thanks"] as const)[turn];
+  if (scene === "way") {
+    if (turn === 0) return "parked";
+    if (turn === 1) return "straight";
+    if (turn === 2) return deal.twist === "right" ? "right" : "left";
+    return deal.twist === "ahead" ? "ahead" : "stop";
+  }
+}
+
+export type SceneAction = ReturnType<typeof sceneAction>;

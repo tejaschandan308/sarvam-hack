@@ -1,0 +1,115 @@
+/* Coffee. The vendor, counter and separate face use the same square coordinates.
+   Leave room between his hand and the live feedback on short phones. */
+.talk[data-scene="coffee"]:has(.panel) .portrait { --tall: clamp(100cqw, 100cqh - 21.75rem, 71cqh); }
+/* Keep the cup and the seller in frame together during the goodbye. */
+.talk[data-scene="coffee"]:not(:has(.panel)) .portrait {
+  --tall: min(164cqw, 100cqh);
+  mask-image: linear-gradient(black 84%, transparent);
+}
+.talk[data-scene="coffee"] .seller { --from-left: .54; }
+.seller .service {
+  position: absolute; inset: 0;
+  background: url(/art/clay/seller-service.webp) 0 0 / 200% 100% no-repeat;
+}
+.seller[data-action="sugar"] .service { opacity: 0; }
+.seller[data-action="served"] .service { background-position: 100% 0; }
+.sugar-pinch { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seller[data-action="sugar"] .service { animation: take-order 155ms ease-out; }
+  .seller[data-action="served"] .service { animation: hand-over 230ms 265ms ease-out backwards; }
+  @keyframes take-order { from { opacity: 1; } }
+  @keyframes hand-over { from { opacity: 0; } 60% { opacity: 1; } }
+  .sugar-pinch { display: block; position: absolute; left: 51%; top: 54%; width: 1.1%; aspect-ratio: 1; }
+  .sugar-pinch i {
+    position: absolute; inset: 0; border-radius: 30%; background: ivory; box-shadow: 0 1px 2px #92451175;
+    animation: sprinkle 225ms 20ms ease-in both;
+  }
+  .sugar-pinch i:nth-child(2) { left: -110%; right: 110%; animation-delay: 53ms; }
+  .sugar-pinch i:nth-child(3) { left: 115%; right: -115%; animation-delay: 84ms; }
+  @keyframes sprinkle {
+    from { opacity: 0; transform: translate(-50%, -100%); }
+    12%, 85% { opacity: 1; }
+    to { opacity: 0; transform: translate(80%, 920%) rotate(95deg); }
+  }
+}
+
+/* A fixed camera inside the moving auto. Only the street travels.
+   Trace the canvas roof, pillar and wheel arch, keeping the face, glass
+   and Biscuit in their original coordinates. */
+.talk[data-scene="way"]:has(.panel) .portrait {
+  --roof: clamp(3.25rem, 14cqh - 1.75rem, 6.75rem);
+  --auto: clamp(80cqw, 100cqh - 29rem, 92cqw);
+  --tall: calc(var(--auto) + var(--roof));
+}
+.roadside { position: absolute; inset: 0; overflow: hidden; background: #e3bc77; }
+.street-pan {
+  position: absolute; inset: 0 auto 0 0; width: 300%;
+  background: url(/art/clay/way-street.webp) center / cover no-repeat;
+  transform: translateX(-41%);
+  transition: transform 600ms cubic-bezier(.26,.04,.24,1);
+}
+[data-drive="straight"] .street-pan { transform: translateX(-28%); }
+[data-drive="left"] .street-pan { transform: translateX(-12%); }
+[data-drive="right"] .street-pan { transform: translateX(-44%); }
+[data-drive="stop"] .street-pan { transform: translateX(-10%); transition-duration: 260ms; }
+[data-twist="right"] [data-drive="stop"] .street-pan { transform: translateX(-42%); }
+[data-drive="ahead"] .street-pan { transform: translateX(-2%); }
+.roadside + .manju {
+  --size: var(--auto);
+  left: 0; top: var(--roof);
+  transition-property: width, height, top, left;
+  clip-path: polygon(0 22%,2% 18.7%,6% 14%,10% 11%,15% 9%,22% 7%,32% 6%,46% 5.5%,60% 5.7%,
+    69% 6.4%,76% 8%,81% 10.5%,85% 14.5%,88% 20%,90.2% 26%,89.4% 27.5%,93.5% 65.5%,
+    94.8% 67%,94.8% 70.5%,94% 71.5%,95.2% 95%,97% 96.5%,98% 100%,0 100%);
+}
+.talk[data-scene="way"]:not(:has(.panel)) .manju { --size: 100cqh; left: calc((100cqw - 100cqh) / 2); top: 0; }
+.bend {
+  position: absolute; top: max(4.6rem, 15cqh); right: 4%; width: min(13cqw, 3.75rem);
+  aspect-ratio: 1; border-radius: 50%; border: 3px solid #fef6dc; background: #2c6597;
+  color: ivory; box-shadow: 0 3px #144064, 0 6px 8px #35240a52;
+  animation: arrive 280ms 180ms ease-out backwards;
+}
+.bend::after { content: ""; position: absolute; left: 44%; top: 107%; height: 19cqh; width: 12%; background: linear-gradient(90deg,#807665,#ebddc3,#7b6c56); }
+.bend svg { width: 100%; }
+[data-drive="right"] .bend svg { transform: scaleX(-1); }
+
+/* Only the cards guarantee eight. A spoken time can be any hour, so
+   keep the nod alone for voice and clear the clock on the next attempt. */
+.talk:not([data-phase="accepted"][data-input="cards"]) .wall-clock { display: none; }
+.wall-clock {
+  position: absolute; left: calc((100% - 100cqw) / 2 + 5cqw); top: 24%; width: 15cqw; aspect-ratio: 1;
+  background: radial-gradient(circle, #fff6d5 55%, transparent 56%),
+    repeating-conic-gradient(from -1.5deg, #835334 0 3deg, #fff6d5 3deg 30deg);
+  border: min(1.4cqw, 6px) solid #b04d27; border-radius: 50%;
+  box-shadow: 0 3px 0 #76371e, 1px 6px 7px #70320957, inset 0 2px 3px #8b452c7a;
+  animation: hang-clock 340ms ease-out;
+}
+.wall-clock::after { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: #ca5c2f; }
+.wall-clock i { position: absolute; bottom: 50%; left: 46.5%; width: 7%; height: 37%; border-radius: 1rem; background: #302c29; transform-origin: 50% 100%; }
+.wall-clock .minute { animation: minute 470ms ease-out; }
+.wall-clock .hour { height: 26%; transform: rotate(240deg); }
+@keyframes minute { from { transform: rotate(-65deg); } }
+@keyframes hang-clock { from { opacity: 0; transform: translateY(-7%) scale(.76); } 72% { transform: scale(1.04); } }
+.thanks {
+  position: absolute; width: 13cqw; left: calc((100% - 100cqw) / 2 + 5cqw); top: 21%;
+  filter: drop-shadow(0 2px 2px #5a240938); transform: rotate(-12deg);
+  animation: grateful 620ms ease-out;
+}
+@keyframes grateful {
+  from { opacity: 0; transform: translateY(60%) scale(.4); }
+  52% { transform: translateY(-7%) rotate(-16deg) scale(1.08); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .broom-glint { position: absolute; right: calc((100% - 100cqw) / 2 + 9cqw); top: 29%; width: 8cqw; aspect-ratio: 1; }
+  .broom-glint i {
+    position: absolute; inset: 0; background: #fffcdb;
+    clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    animation: gleam 415ms ease-in-out both;
+  }
+  .broom-glint i + i { inset: 98% 80% -50% -32%; animation-delay: 115ms; }
+  @keyframes gleam {
+    0%, 100% { transform: scale(0); opacity: 0; }
+    43% { transform: scale(1) rotate(18deg); opacity: 1; }
+  }
+}

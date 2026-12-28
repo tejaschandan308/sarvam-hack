@@ -1,3 +1,5 @@
+@import "./sceneMotion.css";
+
 /* Monsoon: a rainy Bengaluru evening. Every colour, radius, shadow and gap comes from here. */
 :root {
   color-scheme: light;
