@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { REACT_MS } from "../lib/reactions.ts";
-import { Character, picturesAt } from "../components/Character.tsx";
+import { picturesAt } from "../components/Character.tsx";
 import { Conversation } from "../components/Conversation.tsx";
 import { Ending } from "../components/Ending.tsx";
 import { Explore } from "../components/Explore.tsx";
@@ -17,6 +16,7 @@ import { NEIGHBOURHOODS } from "../lib/neighbourhoods.ts";
 import { markReady } from "../lib/reload.ts";
 import type { Stage } from "../lib/talk.ts";
 import { useApp } from "../lib/useApp.ts";
+import { useTurnMotion } from "./useTurnMotion.ts";
 import { useReplyEffects } from "./useReplyEffects.ts";
 
 /** Where the conversation is, for styles, motion and sound. What each one means is in docs/connect.md. */
@@ -44,6 +44,7 @@ export default function Page() {
   const { screen, settings, playback, street, talk, tag, ending, words, sheet, go, openTab } = app;
   const { language, script } = settings;
   const effects = useReplyEffects(screen === "talk" ? talk : null, sheet.view !== null);
+  const motion = useTurnMotion(talk, screen !== "talk" || sheet.view !== null);
   const onStreet = () => openTab("explore");
   const [returning, setReturning] = useState(false);
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function Page() {
         <Conversation
           talk={talk}
           pulse={effects.pulse}
-          portrait={<Character key={talk.scene} {...talk} pulse={effects.pulse} responseMs={REACT_MS} />}
+          motion={motion}
           beside={tag && <FareTag {...tag} />}
           {...around}
         />

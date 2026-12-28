@@ -284,23 +284,23 @@ button:disabled { cursor: default; }
 .character.manju { --from-left: 0.5; }
 .character.seller { --from-left: 0.72; }
 .character.lakshmi { --from-left: 0.5; }
-/* His tray has to show above what he says, and under the picture it's still his table. */
-.stage[data-scene="fruit"] { --tall: 56cqh; background: #4a2413; }
-.stage[data-scene="fruit"] .fare-tag { bottom: calc(4rem + max(0px, 100cqh - 41.5rem) * 0.45); }
 /* With nothing left to answer, they come closer and fill the screen. */
 .stage:not(:has(.panel)) { --tall: 100cqh; }
 .portrait, .character { transition: height 0.5s ease-out, width 0.5s ease-out, left 0.5s ease-out; }
 .character.fruit-seller, .character.grocer, .character.conductor { --from-left: 0.5; }
-/* Soften the cut when the errand moves from one stop to the next. */
-.stage[data-money] .character { animation: fade 240ms ease-out; }
-/* On a short screen the picture moves up, so the tray stays above his words, but never past his eyes. */
-.character.fruit-seller { --below: 22.5rem; top: max(var(--size) * -0.17, min(0px, 100cqh - var(--below) - var(--size) * 0.87)); transition-property: height, width, left, top; }
-.stage:has(.cards) .fruit-seller { --below: 25.5rem; }
-.stage:not(:has(.panel)) .fruit-seller { top: 0; }
+/* The incoming face stays neutral. The previous customer interaction
+   finishes first, inside the existing pause before speech. */
+.portrait[data-handoff] .character:first-child { animation: depart 105ms 300ms ease-in both; }
+.portrait[data-handoff] .character:last-child { animation: enter-stop 145ms 405ms ease-out backwards; }
+@keyframes depart { to { opacity: 0; transform: translateX(-3%); } }
+@keyframes enter-stop { from { opacity: 0; transform: translateX(3%); } }
+.how-slot[data-payment] .correct { animation: arrive 140ms ease-out, leave-counter 145ms 320ms ease-in forwards; }
+.air [data-leaving] { animation: leave-counter 180ms 315ms ease-in both; }
+@keyframes leave-counter { to { opacity: 0; transform: translateY(6px); } }
 /* Fruit lands in the tray one piece after another. Two pictures in one, the apple on the left. */
-.piece { position: absolute; left: calc(50% + var(--off) * 10.6%); top: 81%; width: 13.5%; aspect-ratio: 1; translate: -50% -68%; rotate: calc(var(--off) * 12deg + 3deg); background: url(/art/clay/fruit.webp) left / 200% 100%; filter: drop-shadow(1px 5px 4px #5a2a10a6); animation: land 0.55s calc(0.25s + var(--i) * 0.16s) ease-in backwards; }
+.piece { position: absolute; left: calc(50% + var(--off) * 10.6%); top: 81%; width: 13.5%; aspect-ratio: 1; translate: -50% -68%; rotate: calc(var(--off) * 12deg + 3deg); background: url(/art/clay/fruit.webp) left / 200% 100%; filter: drop-shadow(1px 5px 4px #5a2a10a6); animation: land 0.4s calc(0.045s + var(--i) * 0.125s) ease-in backwards; }
 .piece.orange { background-position: right; }
-@keyframes land { from { opacity: 0; transform: translateY(-190%) rotate(24deg); } 20% { opacity: 1; } 65% { transform: scale(1.05, 0.94); } 82% { transform: translateY(-9%); } }
+@keyframes land { from { opacity: 0; transform: translateY(-125%) rotate(19deg); } 20% { opacity: 1; } 64% { transform: scale(1.05, 0.93); } 82% { transform: translateY(-10%) rotate(-2deg); } }
 .character img { width: 100%; height: 100%; }
 .portrait::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f1c3180, transparent 20%, transparent 70%, #0f1c3180); }
 .head { position: absolute; }
@@ -346,9 +346,55 @@ button:disabled { cursor: default; }
 
 /* Room to see their face. What he's asking for hangs here. */
 .air { position: relative; flex: 1 0 min(11rem, 26cqh); }
-.tickets, .shopping { position: absolute; left: var(--side); bottom: 0.6rem; pointer-events: none; filter: drop-shadow(0 4px 5px #0a142966); }
-.shopping { width: min(5.5rem, 21cqw, 90%); max-height: 95%; object-fit: contain; object-position: bottom left; animation: set-down 470ms ease-out; }
-.tickets { width: min(4.8rem, 19cqw); aspect-ratio: 1.8; }
+/* The same counter space across all three stops, clear of captions and eyes. */
+.tickets, .shopping, .fruit-order {
+  position: absolute; left: var(--side); bottom: 0.7rem; pointer-events: none;
+  filter: drop-shadow(0 4px 5px #0a142966);
+}
+.fruit-order { width: min(30cqw, 8.25rem, 16cqh); aspect-ratio: 1; bottom: -0.15rem; }
+.fruit-order img { width: 100%; height: 100%; animation: set-down 230ms ease-out; }
+.fruit-order .piece { width: 36%; left: calc(50% + var(--off) * 27%); top: 56%; }
+.fruit-order b {
+  position: absolute; bottom: 9%; right: -3%; width: 1.5em; line-height: 1.5;
+  text-align: center; border-radius: 50%; color: var(--ink);
+  font-size: min(1.1rem, 4.3cqw); font-weight: 900;
+  display: grid;
+}
+.fruit-order b span {
+  grid-area: 1/1; background: var(--ivory); border-radius: 50%;
+  animation: count-in 125ms 300ms ease-out backwards;
+}
+.fruit-order b span:nth-child(2) { animation-delay: 425ms; }
+.fruit-order b span:nth-child(3) { animation-delay: 550ms; }
+@keyframes count-in { from { opacity: 0; transform: scale(0.75); } }
+/* Little sealed dairy sachets and a stitched rice sack. The two packets
+   remain on the counter even when the customer declines a carry bag. */
+.shopping { display: flex; align-items: flex-end; font-size: min(1rem, 3.7cqw, 1.9cqh); }
+.shopping i {
+  position: relative; width: 3em; height: 4.1em; border-radius: 9% 9% 21% 18%;
+  background: linear-gradient(105deg, #fff, #fbf7e8 55%, #dfceac);
+  border-block: 0.28em solid #448abc; rotate: -8deg;
+  box-shadow: inset 0 0.2em 0.25em #fff8, inset 0 -0.16em 0.2em #68421c35;
+  animation: set-down 400ms ease-out;
+}
+.shopping i::before, .shopping i::after { content: ""; position: absolute; }
+.shopping .milk::before {
+  background: #3487bb; width: 1.14em; height: 1.14em; top: 29%; left: 31%;
+  border-radius: 0 70% 65% 70%; rotate: 45deg;
+}
+.shopping .curd { border-color: #34876e; }
+.shopping .curd::before { background: #34876e; width: 60%; height: 24%; top: 42%; left: 20%; border-radius: 12% 12% 70% 70%; }
+.shopping .curd::after { width: 42%; height: 16%; top: 29%; left: 29%; border-radius: 50%; background: white; box-shadow: 0 -2px #68b494; }
+.shopping .rice {
+  width: 3.7em; height: 4.6em; margin-left: -0.25em; rotate: 6deg; border-radius: 19% 18% 27% 23%;
+  border-block: 0.27em dashed #aa6733; background: linear-gradient(110deg,#f6cc84,#ffdf9d 48%,#cc8c42);
+}
+.shopping .rice::before { inset: 15% 13%; border-radius: 50%; background: #a64023; }
+.shopping .rice::after {
+  width: 0.38em; height: 0.93em; left: 45%; top: 26%; border-radius: 100%; rotate: 32deg;
+  background: #fff9e7; box-shadow: -0.42em 0.58em #fff4d2, 0.43em 0.62em #fff4d2, 0 1.12em #fff9e7;
+}
+.tickets { width: min(5.7rem, 22cqw); aspect-ratio: 1.8; }
 .tickets i {
   position: absolute; inset: 0; display: flex; align-items: center; padding-left: 13%; border-radius: 8%;
   background: linear-gradient(90deg, #fff5d7 70%, #b9def0 70%); color: #1f557a;
@@ -359,13 +405,15 @@ button:disabled { cursor: default; }
 .tickets i + i { translate: 27% -33%; rotate: 9deg; animation-delay: 105ms; box-shadow: inset 0 0 0 1px #8c642f55; }
 .tickets .icon { width: 50%; height: auto; }
 .tickets i::before { content: ""; position: absolute; left: 70%; inset-block: 0; border-left: 1px dashed #1f557a99; }
-.tickets[data-paid="true"] i::after { content: ""; position: absolute; right: 11%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--navy); animation: punch 230ms ease-out; }
-@keyframes punch { from { transform: scale(2); } }
+.tickets[data-paid="true"] i::after { content: ""; position: absolute; right: 9%; width: 13%; aspect-ratio: 1; border-radius: 50%; background: var(--navy); box-shadow: inset 0 2px 2px #080d18b0, 0 1px 1px #fff; animation: punch 260ms ease-out; }
+.tickets[data-paid="true"] i { animation: stamp 285ms ease-out; }
+@keyframes stamp { 30% { transform: scale(0.91) rotate(-4deg); } 68% { transform: scale(1.04); } }
+@keyframes punch { 0%, 23% { transform: scale(0); } 40% { transform: scale(1.45); } }
 @keyframes issue { from { opacity: 0; transform: translate(32%, 34%) rotate(16deg); } }
 .fare-tag { position: absolute; right: var(--side); bottom: 0.6rem; min-height: 2.9rem; padding: 0.2rem 1.1rem; display: flex; align-items: center; gap: 0.35rem; border-radius: 1.5rem; background: var(--gold); color: var(--ink); box-shadow: 0 var(--edge) 0 var(--gold-edge), var(--lift); font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; transform-origin: 80% 0; animation: tag-in 0.45s ease-out; transition: background 0.3s, color 0.3s; }
-.fare-tag.won { background: var(--forest); color: var(--on-navy); box-shadow: 0 var(--edge) 0 #123725, var(--lift); animation: tag-swing 0.9s ease-in-out; }
+.fare-tag.won { background: var(--forest); color: var(--on-navy); box-shadow: 0 var(--edge) 0 #123725, var(--lift); animation: tag-swing 0.48s ease-in-out; }
 .fare-tag s { font-size: 0.72em; opacity: 0.8; }
-.fare-tag i { position: absolute; right: 0.5rem; top: -0.4rem; color: #fff; font-style: normal; font-size: 1.25rem; text-shadow: 0 1px 3px #000b, 0 0 10px #0008; animation: float-off 1.8s ease-out both; }
+.fare-tag i { position: absolute; right: 0.5rem; top: -0.4rem; color: #fff; font-style: normal; font-size: 1.25rem; text-shadow: 0 1px 3px #000b, 0 0 10px #0008; animation: float-off 0.66s ease-out both; }
 @keyframes tag-in { from { opacity: 0; transform: translateY(-1rem) rotate(-6deg); } 60% { transform: translateY(0.2rem) rotate(2deg); } }
 @keyframes tag-swing { 20% { transform: rotate(7deg) scale(1.08); } 45% { transform: rotate(-5deg) scale(1.08); } 70% { transform: rotate(3deg) scale(1.03); } }
 @keyframes float-off { from { opacity: 0; transform: translateY(0.6rem); } 20%, 65% { opacity: 1; } to { opacity: 0; transform: translateY(-2.2rem); } }
@@ -390,7 +438,7 @@ button:disabled { cursor: default; }
 .how.wrong { background: #fff0e8; color: #842e25; box-shadow: inset 0 0 0 1.5px #f1baa6, var(--lift); }
 .how.wrong .verdict { background: var(--brick); color: white; }
 .how.better .verdict { background: var(--gold-soft); color: #754210; }
-.how .verdict i { position: absolute; inset: 0; border: 2px solid #28875e; border-radius: inherit; animation: echo 520ms ease-out both; }
+.how .verdict i { position: absolute; inset: 0; border: 2px solid #28875e; border-radius: inherit; animation: echo 385ms ease-out both; }
 .how .verdict i.retry { border-color: var(--brick); }
 .how .verdict:has(.retry) .icon { animation: nudge 300ms ease-out; }
 .how.correct .verdict:has(i) .icon { stroke-dasharray: 23; animation: draw-check 230ms ease-out; }
@@ -401,10 +449,10 @@ button:disabled { cursor: default; }
   --tint: 26 159 102;
   position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 3px 0 rgb(var(--tint) / 90%), inset 0 10px 24px rgb(var(--tint) / 16%);
-  animation: answer-flash 1.3s ease-out both;
+  animation: answer-flash 0.62s ease-out both;
 }
 .answer-flash.retry { --tint: 207 77 46; }
-@keyframes answer-flash { 0% { opacity: 0; } 10%, 42% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes answer-flash { 0% { opacity: 0; } 14%, 32% { opacity: 1; } 100% { opacity: 0; } }
 .how .fine { font-weight: 500; }
 .how button { min-height: 2.75rem; padding: 0; color: var(--forest); text-align: left; }
 .how button .icon { vertical-align: -0.35em; }
@@ -677,7 +725,7 @@ button:disabled { cursor: default; }
 
 /* Keep faces above the dialogue on shorter screens. Keep the same framing
    between turns, even when feedback or a translation adds another line. */
-.talk:has(.panel):not([data-scene="fruit"]) .portrait {
+.talk:has(.panel) .portrait {
   --tall: clamp(100cqw, 100cqh - 17rem, 79cqh);
   mask-image: linear-gradient(black calc(100% - 4rem), transparent);
 }
@@ -717,6 +765,20 @@ button:disabled { cursor: default; }
   .talk .bubble { margin-inline: 0.6rem; gap: 0.25rem; }
   .talk .how { padding-inline: 0.4rem; gap: 0.4rem; }
   .talk .air { flex-basis: 20cqh; }
+}
+
+/* Give the reaction the first beat. Keep replay, cards and mic interactive. */
+.talk:not([data-turn="0"]) .bubble {
+  animation: prompt-in 245ms 285ms ease-out backwards;
+}
+.talk[data-money]:is([data-round="pick"], [data-round="milk"]) .bubble { animation-delay: 390ms; }
+@keyframes prompt-in { from { opacity: 0; transform: translateY(4px); } }
+.talk .bubble:focus-within, .talk .bubble:active { animation-delay: 0ms; }
+.talk[data-scene="fruit"] .fare-tag { font-size: min(1.3rem, 5cqw); padding-inline: 0.7rem; gap: 0.22rem; }
+.talk[data-scene="fruit"] .fare-tag.won .icon { display: none; }
+@media (max-width: 360px) {
+  .talk .cards { column-gap: 0.4rem; }
+  .talk .cards button { padding-inline: 0.44rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

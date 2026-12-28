@@ -12,7 +12,8 @@ import { Sentence } from "./Sentence.tsx";
 import { ScriptContext, useExplain, useSpell, useText } from "./useExplain.ts";
 
 /** Your side of the round: what to do, the line or its words, and the way to answer. */
-export function Reply({ talk, showMeanings }: {
+export function Reply({ talk, showMeanings, errors }: {
+  errors: number[];
   talk: Talk;
   /** What each word means, under your line. */
   showMeanings: boolean;
@@ -56,7 +57,7 @@ export function Reply({ talk, showMeanings }: {
         </div>
       )}
       {line && needsTip && !showMeanings && <p className="fine">{t("tap-a-word")}</p>}
-      {cards && <Build cards={cards} isIdle={isIdle} talk={talk} showMeanings={showMeanings} />}
+      {cards && <Build errors={errors} cards={cards} isIdle={isIdle} talk={talk} showMeanings={showMeanings} />}
       {words && (
         <ul className="words-hint">
           {words.map((word) => (
@@ -91,7 +92,7 @@ export function Reply({ talk, showMeanings }: {
 }
 
 /** The line with its blanks, and the words to fill them from. Tap one to put it in, and again to take it out. */
-function Build({ cards, isIdle, talk, showMeanings }: { cards: Cards; isIdle: boolean; talk: Talk; showMeanings: boolean }) {
+function Build({ cards, errors, isIdle, talk, showMeanings }: { cards: Cards; errors: number[]; isIdle: boolean; talk: Talk; showMeanings: boolean }) {
   const { whole, slots, words, placed, wrong, clues, gone, pick, takeBack } = cards;
   const t = useText();
   const spell = useSpell();
@@ -107,7 +108,7 @@ function Build({ cards, isIdle, talk, showMeanings }: { cards: Cards; isIdle: bo
     const word = blank !== null && words.find(({ id }) => id !== null && id === placed[blank]);
     if (!word) return null;
     return (
-      <button className={wrong.includes(blank) ? "in wrong" : "in"} onClick={() => takeBack(blank)} disabled={!isIdle} aria-label={t("put-back", { word: spell(word) })}>
+      <button className={errors.includes(blank) ? "in wrong" : "in"} onClick={() => takeBack(blank)} disabled={!isIdle} aria-label={t("put-back", { word: spell(word) })}>
         <Kannada line={place === 0 ? { ...word, roman: word.roman[0].toUpperCase() + word.roman.slice(1) } : word} />
       </button>
     );

@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Pulse } from "../app/replyCue.ts";
+import type { TurnMotion } from "../app/useTurnMotion.ts";
+import { prefersStill } from "../lib/prefersStill.ts";
 import { WHO } from "../lib/results.ts";
 import type { Talk } from "../lib/talk.ts";
 import { Action } from "./Action.tsx";
 import { Bubble } from "./Bubble.tsx";
+import { Character } from "./Character.tsx";
 import { Feedback } from "./Feedback.tsx";
 import { Icon } from "./Icon.tsx";
+import { Purchase } from "./Purchase.tsx";
 import { Reply } from "./Reply.tsx";
 import { Steps } from "./Steps.tsx";
-import { PLACES } from "./places.ts";
 import { useExplain, useText } from "./useExplain.ts";
 
 /** They fill the screen. What they said floats over them, and your turn to answer is right under it. */
-export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBack, onMenu, onOver }: {
+export function Conversation({ talk, pulse, motion, beside, showMeanings, onBack, onMenu, onOver }: {
   talk: Talk;
   pulse: Pulse | null;
-  portrait: ReactNode;
+  motion: TurnMotion;
   /** Next to them, clear of their face. */
   beside?: ReactNode;
   showMeanings: boolean;
@@ -30,7 +33,27 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
   const { place } = WHO[talk.scene];
   const t = useText();
   const explain = useExplain();
+  const { outgoing, isPayment, responseMs, errors } = motion;
   const panel = useRef<HTMLElement>(null);
+
+  // Ease in the next task after the reaction. The mic and buttons remain
+  // live, and another turn or a mic press cancels the old animation.
+  const turn = talk.stage.turn;
+  useLayoutEffect(() => {
+    if (!turn || !panel.current || prefersStill()) return;
+    const entries = Array.from(panel.current.querySelectorAll<HTMLElement>(".aim, .mine, .cards, .slots, .words-hint"));
+    const motions = entries.map(node => node.animate?.(
+      [{ opacity: 0.56, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }],
+      { duration: 210, delay: responseMs / 2, easing: "ease-out", fill: "backwards" },
+    ));
+    const cancel = () => motions.forEach(motion => motion?.cancel());
+    const el = panel.current;
+    el.addEventListener("pointerdown", cancel, { once: true });
+    return () => {
+      el.removeEventListener("pointerdown", cancel);
+      cancel();
+    };
+  }, [turn, responseMs]);
 
   // The button you pressed was swapped for another, so carry on from the next thing to press.
   useEffect(() => {
@@ -43,9 +66,16 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
   // A failed card check leaves the preceding voice result in the lesson.
   // Its feedback belongs to the cards alone, including while they reset.
   const cardMiss = talk.stage.input === "cards" && talk.reaction.gesture === "shake";
+  const showReceipt = isPayment && !result?.pattern && !cardMiss && talk.stage.phase === "accepted";
   return (
     <>
-      <div className="portrait" aria-hidden="true">{portrait}</div>
+      <div className="portrait" aria-hidden="true" data-handoff={outgoing ? "leaving" : undefined}>
+        {outgoing && (
+          <Character key={outgoing.scene} {...talk} stage={outgoing} scene={outgoing.scene}
+            isTalking={false} pulse={pulse} responseMs={responseMs * 0.55} />
+        )}
+        <Character key={talk.scene} {...talk} pulse={isPayment && pulse?.cue !== "retry" ? null : pulse} responseMs={responseMs} />
+      </div>
       <header className="hud">
         <button className="round" onClick={onBack} aria-label={t("leave", { place: t(place) })}><Icon name="close" /></button>
         <Steps label={t("rounds-done")} done={done} total={total} />
@@ -53,11 +83,11 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
         <button className="round" onClick={onMenu} disabled={mic.state !== "idle"} aria-label={t("menu")}><Icon name="dots" /></button>
       </header>
       <div className="air">
-        <Purchase stage={talk.stage} />
+        <Purchase stage={outgoing ?? talk.stage} leaving={!!outgoing} />
         {beside}
       </div>
       {/* Always here, so a screen reader reads out each result. */}
-      <div className="how-slot" role="status" aria-atomic="true">
+      <div className="how-slot" data-payment={showReceipt || undefined} role="status" aria-atomic="true">
         {result && !cardMiss && <Feedback result={result} play={talk.play} pulse={pulse} />}
         {mic.notice && <div className="how unheard"><Icon name="again" /><p>{explain(mic.notice)}</p></div>}
       </div>
@@ -65,24 +95,9 @@ export function Conversation({ talk, pulse, portrait, beside, showMeanings, onBa
       {(!round.isLast || talk.isStuck) && (
         <section className="panel" ref={panel}>
           {pulse && <i key={pulse.id} aria-hidden="true" className={`answer-flash ${pulse.cue}`} />}
-          {round.isLast ? <Action icon="arrow" onClick={onOver}>{t("continue")}</Action> : <Reply talk={talk} showMeanings={showMeanings} />}
+          {round.isLast ? <Action icon="arrow" onClick={onOver}>{t("continue")}</Action> : <Reply errors={errors} talk={talk} showMeanings={showMeanings} />}
         </section>
       )}
     </>
   );
-}
-
-/** Keep the purchase in view across retries. On the errand it leaves with the seller. */
-export function Purchase({ stage: { scene, deal, round } }: Pick<Talk, "stage">) {
-  if (scene === "bus" && deal.item === "ticket" && deal.quantity) {
-    return (
-      <div className="tickets" data-paid={deal.paid !== null} aria-hidden="true">
-        {Array.from({ length: deal.quantity }, (_, i) => <i key={i}><Icon name="bus" /></i>)}
-      </div>
-    );
-  }
-  if (scene === "shop" && round === "total" && deal.item === "rice") {
-    return <img className="shopping" src={PLACES.shop.picture} alt="" />;
-  }
-  return null;
 }

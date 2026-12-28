@@ -18,7 +18,7 @@ export function picturesAt(scene: Scene): string[] {
   const who = AT[scene];
   if (who === "manju") return [who, "manju-listen", "manju-quote", "manju-laugh"];
   if (who === "seller" || who === "lakshmi") return [who, `${who}-smile`];
-  return scene === "fruit" ? [who, "fruit"] : [who];
+  return scene === "fruit" ? [who, "fruit", `${who}-poses`] : [who, `${who}-poses`];
 }
 
 type Props = Pick<Talk, "scene" | "stage" | "isTalking" | "face" | "reaction"> & { pulse: Pulse | null; responseMs: number };
@@ -57,7 +57,6 @@ function useGesture(pulse: Pulse | null, responseMs: number) {
 
 export function Character({ scene, stage, isTalking, face, reaction, pulse, responseMs }: Props) {
   const who = AT[scene];
-  const { item, quantity } = stage.deal;
   const listening = stage.phase === "listening";
   const retry = stage.phase === "retry" || (stage.input === "cards" && reaction.gesture === "shake");
   const accepted = stage.phase === "accepted" || stage.phase === "complete";
@@ -84,7 +83,6 @@ export function Character({ scene, stage, isTalking, face, reaction, pulse, resp
           />
         </div>
       </div>
-      {scene === "fruit" && (item === "apple" || item === "orange") && quantity && <Tray item={item} count={quantity} />}
     </div>
   );
 }

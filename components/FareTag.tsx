@@ -5,7 +5,7 @@ import { prefersStill } from "../lib/prefersStill.ts";
 import { Icon } from "./Icon.tsx";
 import { useText } from "./useExplain.ts";
 
-const COUNT_MS = 900;
+const COUNT_MS = 450;
 const GREEN_MS = 2_600;
 
 /**
@@ -26,7 +26,7 @@ export function FareTag({ amount: fare, before: old = null, isAgreed, isYours }:
     let frame = 0;
     const start = performance.now();
     const count = (now: number) => {
-      const done = prefersStill() ? 1 : Math.min(1, Math.max(0, now - start) / COUNT_MS);
+      const done = prefersStill() ? 1 : Math.min(1, Math.max(0, now - start) / (isYours ? 300 : COUNT_MS));
       // Slows down as it gets there.
       setShown(Math.round(from - (from - fare) * (1 - (1 - done) ** 3)));
       if (done < 1) frame = requestAnimationFrame(count);
@@ -36,7 +36,7 @@ export function FareTag({ amount: fare, before: old = null, isAgreed, isYours }:
       clearTimeout(settle);
       cancelAnimationFrame(frame);
     };
-  }, [fare]);
+  }, [fare, isYours]);
 
   const t = useText();
   const isWon = !isYours && (drop > 0 || isAgreed);
